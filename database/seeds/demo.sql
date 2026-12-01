@@ -1,0 +1,2 @@
+-- demo.sql
+-- Placeholder: datos de demostración.

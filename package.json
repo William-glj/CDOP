@@ -1,0 +1,10 @@
+{
+  "name": "conserjeria-digital",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema de objetos perdidos y hallazgos (scaffold).",
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down"
+  }
+}
