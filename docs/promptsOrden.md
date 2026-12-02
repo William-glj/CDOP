@@ -1,13 +1,134 @@
 # Proceso de IA
 
-> Placeholder. Describir el uso de modelos/IA (p. ej. matching de coincidencias,
-> embeddings, clasificación de objetos, etc.).
+> Registro de trazabilidad de prompts (*Vibe Coding*). Cada prompt que genera o modifica código se anota al final siguiendo la plantilla definida en `AGENTS.md`.
 
-## Desarrollador: Nombre de quien hace el push/comit - Fecha
-
----
-Prompt <Enviado>
+## Desarrollador: William-glj - 2026-12-02 16:45  - Backend
 
 ---
+Prompt: Vamos a iniciar la implementación de la **Fase 1: Esquema de Base de Datos y Núcleo del Dominio en el Backend** para el proyecto **Conserjería Digital** utilizando Node.js, TypeScript estricto (`strict: true`, cero `any`) y PostgreSQL (`pg`), respetando exactamente la estructura de carpetas ya existente en `backend/src/` (`auth/`, `coincidencias/`, `db/`, `hallazgos/`, `http/`, `perdidas/`, `reclamaciones/`).
 
-Resumen de los archivos modificados y de los cambios generados
+### 1. Inspección Previa y Regla de Confirmación
+Antes de escribir código, inspecciona `database/`, `backend/src/db/migrate.ts`, `backend/src/db/pool.ts`, `backend/src/http/errores.ts` y los archivos `*.repository.ts` / `*.routes.ts` / `*.service.ts` ya existentes:
+- Si son *placeholders* vacíos o comentarios iniciales (`TODO`), **complétalos directamente** sin detenerte.
+- Si alguno ya contiene lógica de negocio o definiciones implementadas, **detente y pregúntame antes de modificarlo** tal como exige `AGENTS.md`.
+
+### 2. Modelo de Datos y Migración SQL (`database/` + `src/db/migrate.ts`)
+Alineado con `src/db/migrate.ts`, define el esquema relacional en PostgreSQL con tipos enumerados (`ENUM`), claves foráneas, restricciones e índices para las 4 entidades:
+1. **`usuarios`**: `id` (UUID/SERIAL), `nombre`, `email` (único), `password_hash` (nullable si usa Google), `google_id` (nullable, único), `rol` (`'ALUMNO' | 'CONSERJERIA'`), `creado_en`.
+2. **`perdidas`**: `id`, `alumno_id` (FK -> `usuarios.id`), `categoria`, `descripcion`, `fecha_estimada`, `zonas_posibles` (`TEXT[]` o `JSONB`), `estado` (`'ABIERTA' | 'RESUELTA' | 'CERRADA'`, por defecto `'ABIERTA'`), `creado_en`.
+3. **`hallazgos`**: `id`, `conserje_id` (FK -> `usuarios.id`), `categoria`, `descripcion_publica`, `nota_privada` (texto obligatorio solo visible para conserjería), `zona_encuentro`, `fecha_encuentro`, `estado` (`'EN_CUSTODIA' | 'RESERVADO' | 'ENTREGADO'`, por defecto `'EN_CUSTODIA'`), `creado_en`.
+4. **`reclamaciones`**: `id`, `perdida_id` (FK -> `perdidas.id`), `hallazgo_id` (FK -> `hallazgos.id`), `alumno_id` (FK -> `usuarios.id`), `respuesta_verificacion`, `estado` (`'PENDIENTE' | 'APROBADA' | 'RECHAZADA'`, por defecto `'PENDIENTE'`), `fecha_aprobacion` (nullable), `fecha_entrega` (nullable), `creado_en`.
+
+### 3. Entidades, DTOs y Capas del Backend (`backend/src/`)
+Implementa el reflejo tipado de las entidades y completa las capas (`@Repository` -> `*.repository.ts`, `@Service` -> `*.service.ts`, `@Controller` -> `*.routes.ts`) respetando `src/http/errores.ts` para el manejo de excepciones HTTP:
+
+1. **Entidades y DTOs (`src/dto/` y `src/types/`):**
+   - Define interfaces estrictas para `UsuarioEntity`, `PerdidaEntity`, `HallazgoEntity` y `ReclamacionEntity`, junto con sus DTOs de entrada y salida.
+   - **Regla Crítica de Privacidad:** Crea `HallazgoPublicoDTO` (`Omit<HallazgoEntity, 'nota_privada'>`) para el rol `ALUMNO`, y `HallazgoAdminDTO` (con todos los campos) exclusivo para `CONSERJERIA`.
+
+2. **Capa de Repositorio (`hallazgos.repository.ts`, `perdidas.repository.ts`, `reclamaciones.repository.ts` y repositorio de usuarios en `auth/`):**
+   - Completa las consultas SQL parametrizadas (`$1, $2...`) usando `src/db/pool.ts`.
+   - En `reclamaciones.repository.ts`, implementa la operación transaccional con bloqueo de fila (`SELECT ... FOR UPDATE` sobre `hallazgos`) para garantizar que solo exista una reclamación aprobada por hallazgo.
+
+3. **Capa de Servicio (`hallazgos.service.ts` [crear], `perdidas.service.ts` [crear], `reclamaciones.service.ts` [completar]):**
+   - **Alumnado (`ALUMNO`):** Crear, listar y cerrar sus propias pérdidas (validando propiedad), consultar hallazgos/coincidencias sanitizados mediante `HallazgoPublicoDTO` (sin exponer jamás `nota_privada`), crear reclamaciones aportando prueba privada y consultar el estado de sus solicitudes.
+   - **Conserjería (`CONSERJERIA`):** Registrar hallazgos con `nota_privada`, revisar reclamaciones comparando la respuesta del alumno con `nota_privada`, aprobar una reclamación (pasando hallazgo a `RESERVADO`, aprobando esa reclamación y rechazando automáticamente las demás pendientes del mismo hallazgo) o rechazarla, y confirmar la entrega física (pasando hallazgo a `ENTREGADO` y pérdida vinculada a `RESUELTA`).
+
+4. **Capa de Controlador/Rutas (`hallazgos.routes.ts`, `perdidas.routes.ts`, `reclamaciones.routes.ts`):**
+   - Conecta los *endpoints* REST en Express delegando toda la lógica a los servicios, aplicando validación de entrada, guardias de rol (`auth.middleware.ts`) y respuestas de error estandarizadas con `src/http/errores.ts`.
+
+- **Tokens gastados:** ≈ 55.000 (estimado)
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `database/migrations/001_initial_schema.sql`: esquema relacional completo (ENUMs, 4 tablas, FKs, CHECKs, índices, índice único de reclamación por par pérdida/hallazgo).
+- `database/seeds/demo.sql`: seed con usuarios de demo (conserjería y alumno).
+- `backend/src/types/entities.ts` (nuevo): entidades tipadas (`UsuarioEntity`, `PerdidaEntity`, `HallazgoEntity`, `ReclamacionEntity`) y tipos enumerados.
+- `backend/src/dto/*.dto.ts` (nuevo): DTOs de entrada (schemas Zod) y salida; `HallazgoPublicoDTO`/`HallazgoAdminDTO` con sanitizador `aHallazgoPublico` que elimina `nota_privada`.
+- `backend/src/config.ts`: carga de variables de entorno (port, DATABASE_URL, JWT_SECRET).
+- `backend/src/db/pool.ts`: pool de PostgreSQL + helper transaccional `withTransaction` y tipo `DbClient`.
+- `backend/src/db/migrate.ts`: runner de migraciones con tabla `schema_migrations` y detección de base ya inicializada.
+- `backend/src/http/errores.ts`: jerarquía de errores HTTP y middleware centralizado de manejo de errores (incluye ZodError → 400).
+- `backend/src/http/request.ts` (nuevo): helper `param` para extraer parámetros de ruta como string (Express 5).
+- `backend/src/auth/jwt.service.ts` (nuevo): firma y verificación de JWT.
+- `backend/src/auth/usuarios.repository.ts` (nuevo): acceso a datos de usuarios.
+- `backend/src/auth/auth.service.ts`: register/login con bcrypt y JWT.
+- `backend/src/auth/auth.middleware.ts`: middleware `autenticar` + guardia `requireRole`.
+- `backend/src/auth/auth.routes.ts`: endpoints `/api/auth/registro` y `/api/auth/login`.
+- `backend/src/perdidas/*` (repository/service/routes): CRUD de pérdidas con validación de propiedad.
+- `backend/src/hallazgos/*` (repository/service/routes): registro de hallazgos y vistas pública/admin (sanitización de `nota_privada`).
+- `backend/src/reclamaciones/*` (repository/service/routes): creación, revisión, aprobación transaccional con `FOR UPDATE`, rechazo y confirmación de entrega.
+- `backend/src/coincidencias/*` (service/routes): motor de matching bidireccional pérdida↔hallazgo.
+- `backend/src/app.ts`: configuración de Express (cors, json, rutas, 404 y manejador de errores).
+- `backend/src/server.ts`: arranque del servidor HTTP.
+- `backend/package.json` + `backend/package-lock.json`: dependencias añadidas (express, pg, zod, jsonwebtoken, bcryptjs, cors, dotenv + devDeps).
+
+## Desarrollador: William-glj - 2026-12-02 18:01 - Backend
+
+---
+Prompt: Actúa como un arquitecto de software senior siguiendo estrictamente todas las reglas definidas en `AGENTS.md` (incluyendo la regla de inmutabilidad del código durante las pruebas y el registro obligatorio de este turno en `docs/promptsOrden.md`).
+
+Estamos trabajando **exclusivamente en `backend/` y `database/`** (no toques nada de `frontend/`). Vamos a ejecutar la **Fase 2: Auditoría Completa MVC/CRUD, Cierre de Seguridad, Google OAuth2 y Suite Exhaustiva de Pruebas (Happy Path + Casos Negativos y Fallos Controlados)**.
+
+---
+
+### 1. Auditoría Previa de Arquitectura MVC, CRUDs y Datos Seed
+Antes de escribir los tests, inspecciona todo `backend/src/` y `database/` y presenta un breve informe de verificación respondiendo a estos 3 puntos (y completando lo que falte antes de congelar el código):
+1. **Controladores (`*.routes.ts`) y Modelos (`src/types/entities.ts` + `src/dto/*.dto.ts`):** Verifica que todas las rutas (`auth`, `perdidas`, `hallazgos`, `reclamaciones`, `coincidencias`) actúen como controladores puros (validación Zod + guardias de rol + delegación a servicio, sin SQL directo) y que todos los modelos y DTOs reflejen fielmente las tablas de PostgreSQL.
+2. **Completitud de Repositorios y Servicios (`*.repository.ts` y `*.service.ts`):** Comprueba que cada entidad (`usuarios`, `perdidas`, `hallazgos`, `reclamaciones`) tiene implementadas y conectadas todas sus operaciones **CRUD** necesarias (`Create`, `Read` por ID y listados filtrados, `Update` de estado/campos y `Delete`/cierre lógico según reglas de negocio). Si falta algún método CRUD en algún repositorio, servicio o ruta, impleméntalo ahora.
+3. **Muestra de Datos en Base de Datos (`database/seeds/demo.sql`):** Revisa `database/seeds/demo.sql` y asegúrate de que contiene una muestra de prueba completa y realista (al menos 2 alumnos, 1-2 cuentas de conserjería, varias pérdidas abiertas/cerradas, hallazgos en custodia con su `nota_privada` y alguna reclamación de ejemplo).
+
+---
+
+### 2. Ajustes de Seguridad y Trazabilidad
+1. **Bloqueo de auto-registro como Conserjería:** Modifica `POST /api/auth/registro` (y su DTO de entrada) para que ignore o rechace cualquier campo `rol` enviado por el cliente y asigne siempre `'ALUMNO'`. Las cuentas `'CONSERJERIA'` solo existirán mediante `database/seeds/demo.sql` o inserción directa en base de datos.
+2. **Autenticación con Google OAuth2:** Implementa `POST /api/auth/google` recibiendo el `idToken` de Google, verificándolo contra Google (`google-auth-library` o endpoint `tokeninfo`), vinculando o creando el usuario mediante `google_id` y `email` (con rol `'ALUMNO'`) y devolviendo el mismo JWT de sesión de la aplicación.
+3. **Alineación de `AGENTS.md`:** Actualiza en `AGENTS.md` cualquier referencia a `docs/promptOrden.md` para que apunte exactamente a `docs/promptsOrden.md`.
+
+---
+
+### 3. Suite Exhaustiva de Pruebas del Backend (`backend/tests/`)
+Una vez completados los pasos 1 y 2, **congela el código de producción** y crea los tres niveles de testing exigidos en `AGENTS.md` usando **Vitest** y **Supertest** (`strict: true`, cero `any`), cubriendo tanto los **flujos válidos (Happy Path)** como **pruebas de error, inserciones inválidas y fallos controlados**:
+
+1. **`backend/tests/unit/` (Tests unitarios por clase/módulo + fallos controlados):**
+   - **`auth.service.test.ts` & `jwt.service.test.ts`:** Registro válido, intento de escalada de privilegios a `CONSERJERIA`, login con contraseña incorrecta, usuario inexistente, token de Google inválido/expirado, y verificación/expiración/manipulación de firma en tokens JWT.
+   - **`perdidas.service.test.ts`:** CRUD completo de pérdidas y fallos controlados: intento de leer, editar o cerrar una pérdida perteneciente a otro alumno (`ForbiddenError`), cerrar una pérdida ya cerrada o resuelta, y búsqueda de ID inexistente (`NotFoundError`).
+   - **`hallazgos.service.test.ts`:** CRUD completo de hallazgos, verificación estricta de que `aHallazgoPublico` elimina `nota_privada`, y errores al intentar modificar o entregar un hallazgo inexistente o en estado inválido.
+   - **`reclamaciones.service.test.ts`:** Creación válida, intento de reclamar una pérdida ajena, intento de reclamar un hallazgo que ya está `RESERVADO` o `ENTREGADO`, duplicado sobre el mismo par pérdida/hallazgo, intento de aprobar una reclamación ya rechazada/aprobada, y confirmar entrega sin aprobación previa.
+   - **`coincidencias.service.test.ts`:** Motor de coincidencias bidireccional (prioridad por zona, compatibilidad de fechas, palabras clave y comportamiento controlado cuando no hay resultados o las listas están vacías).
+
+2. **`backend/tests/api/` (Tests de controladores HTTP, validaciones Zod y RBAC con `Supertest`):**
+   - **Pruebas de inserciones inválidas y payloads malformados (`400 Bad Request`):** Campos obligatorios vacíos o ausentes (`descripcion`, `nota_privada`, `respuesta_verificacion`), emails con formato inválido, contraseñas cortas, fechas con formato erróneo, tipos de datos incorrectos (números en lugar de strings, arrays vacíos en `zonas_posibles`) e intentos de inyección de campos extra no permitidos en los DTOs.
+   - **Pruebas de errores de autenticación, autorización y estado (`401`, `403`, `404`, `409`):** Peticiones sin cabecera `Authorization`, con token malformado o expirado (`401`); un `ALUMNO` intentando acceder a rutas exclusivas de `CONSERJERIA` (`POST /hallazgos`, aprobar/rechazar/entregar reclamaciones) (`403`); solicitudes sobre UUIDs/IDs inexistentes (`404`) y conflictos de negocio (`409` al duplicar email en registro o duplicar reclamación).
+   - **Auditoría de fuga de datos:** Inspección profunda de los JSON devueltos a un `ALUMNO` en todos los endpoints confirmando que `nota_privada` nunca viaja en la respuesta.
+
+3. **`backend/tests/integration/` (Tests reales contra PostgreSQL + errores de integridad y concurrencia):**
+   - **`crud-repositorios.integration.test.ts`:** CRUD completo de `usuarios`, `perdidas`, `hallazgos` y `reclamaciones`, además de fallos controlados en base de datos: violación de clave única (`email` o par `perdida_id` + `hallazgo_id`), violación de clave foránea (`alumno_id`, `perdida_id` o `hallazgo_id` inexistente), violación de `CHECK` en `usuarios` (sin `password_hash` ni `google_id`) y simulación de fallo intermedio en `withTransaction` verificando `ROLLBACK`.
+   - **`concurrencia-aprobacion.integration.test.ts`:** Test real de concurrencia lanzando dos peticiones simultáneas (`Promise.all`) para aprobar dos reclamaciones distintas sobre un mismo hallazgo, verificando que el bloqueo `SELECT ... FOR UPDATE` permite exactamente una aprobación (`200`), rechaza la segunda (`409`) y deja las demás reclamaciones del hallazgo en estado `RECHAZADA`.
+
+---
+
+### Validación Final
+Ejecuta `npm run build` y `npm test` dentro de `backend/` para confirmar que toda la compilación y el 100% de las pruebas (tanto casos de éxito como fallos controlados) pasan en verde, y registra este turno completo en `docs/promptsOrden.md`. al finalizar haz un analisis del esqueleto @backend\ y @database\ y haz una sugerencia.
+
+- **Tokens gastados:** ≈ 90.000 (estimado)
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `AGENTS.md`: alineada la referencia de trazabilidad a `docs/promptsOrden.md`.
+- `backend/src/auth/usuarios.repository.ts`: añadidos `findByGoogleId` y `vincularGoogleId` para OAuth2.
+- `backend/src/auth/googleAuth.service.ts` (nuevo): verificación de `idToken` de Google vía `google-auth-library`.
+- `backend/src/auth/auth.service.ts`: registro siempre `ALUMNO` (sin `rol` del cliente); nuevo `loginConGoogle`.
+- `backend/src/auth/auth.routes.ts`: nuevo endpoint `POST /api/auth/google`.
+- `backend/src/auth/jwt.service.ts`: `verificarToken` envuelve errores de `jwt.verify` en `UnauthorizedError`.
+- `backend/src/dto/usuario.dto.ts`: `registroSchema` sin `rol` + `googleLoginSchema`.
+- `backend/src/perdidas/*`: nuevo `actualizar` (repo) + `editarPerdida` (service) + `PATCH /:id` (ruta); `cerrarPerdida` solo cierra `ABIERTA`.
+- `backend/src/coincidencias/coincidencias.service.ts`: añadida puntuación por compatibilidad de fechas.
+- `backend/src/reclamaciones/reclamaciones.service.ts`: orden de bloqueo corregido (hallazgo → reclamación) para evitar deadlock en aprobaciones concurrentes.
+- `database/seeds/demo.sql`: muestra completa (2 alumnos, 1 conserje, 3 pérdidas, 3 hallazgos, 1 reclamación).
+- `backend/vitest.config.ts`, `backend/tsconfig.test.json`, `backend/tests/*`: suite completa (unit 72, api 35, integración 11 = 118 tests) + helpers y configuración.
+- `backend/package.json`: añadidas `google-auth-library`, `supertest` y `@types/supertest`.

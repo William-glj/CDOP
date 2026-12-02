@@ -1,0 +1,228 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../src/db/pool.js', () => ({
+  pool: {},
+  withTransaction: vi.fn(
+    async (fn: (client: unknown) => Promise<unknown>): Promise<unknown> => fn({}),
+  ),
+}));
+vi.mock('../../src/reclamaciones/reclamaciones.repository.js');
+vi.mock('../../src/perdidas/perdidas.repository.js');
+vi.mock('../../src/hallazgos/hallazgos.repository.js');
+
+import {
+  aprobarReclamacion,
+  confirmarEntrega,
+  crearReclamacion,
+  rechazarReclamacion,
+} from '../../src/reclamaciones/reclamaciones.service.js';
+import * as reclamacionesRepo from '../../src/reclamaciones/reclamaciones.repository.js';
+import * as perdidasRepo from '../../src/perdidas/perdidas.repository.js';
+import * as hallazgosRepo from '../../src/hallazgos/hallazgos.repository.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../src/http/errores.js';
+import { hallazgo, perdida, reclamacion } from './fixtures.js';
+
+const ALUMNO = '00000000-0000-0000-0000-000000000001';
+const OTRO = '00000000-0000-0000-0000-000000000999';
+
+const inputCrear = {
+  perdida_id: 'p1',
+  hallazgo_id: 'h1',
+  respuesta_verificacion: 'Pegatina roja en la tapa',
+};
+
+describe('reclamaciones.service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('crearReclamacion', () => {
+    it('crea una reclamación válida', async () => {
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(
+        perdida({ alumno_id: ALUMNO }),
+      );
+      vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
+      vi.mocked(reclamacionesRepo.existe).mockResolvedValue(false);
+      const creada = reclamacion();
+      vi.mocked(reclamacionesRepo.crear).mockResolvedValue(creada);
+
+      const res = await crearReclamacion(ALUMNO, inputCrear);
+      expect(res.estado).toBe('PENDIENTE');
+    });
+
+    it('rechaza reclamar una pérdida ajena (ForbiddenError)', async () => {
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(
+        perdida({ alumno_id: OTRO }),
+      );
+      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(ForbiddenError);
+    });
+
+    it('rechaza pérdida inexistente (NotFoundError)', async () => {
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(null);
+      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(NotFoundError);
+    });
+
+    it('rechaza hallazgo inexistente (NotFoundError)', async () => {
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(
+        perdida({ alumno_id: ALUMNO }),
+      );
+      vi.mocked(hallazgosRepo.findById).mockResolvedValue(null);
+      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(NotFoundError);
+    });
+
+    it('rechaza un hallazgo ya reservado o entregado (ConflictError)', async () => {
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(
+        perdida({ alumno_id: ALUMNO }),
+      );
+      vi.mocked(hallazgosRepo.findById).mockResolvedValue(
+        hallazgo({ estado: 'RESERVADO' }),
+      );
+      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(ConflictError);
+    });
+
+    it('rechaza duplicado sobre el mismo par pérdida/hallazgo (ConflictError)', async () => {
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(
+        perdida({ alumno_id: ALUMNO }),
+      );
+      vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
+      vi.mocked(reclamacionesRepo.existe).mockResolvedValue(true);
+      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(ConflictError);
+    });
+  });
+
+  describe('aprobarReclamacion', () => {
+    it('aprueba una reclamación pendiente y reserva el hallazgo', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(reclamacion());
+      vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(hallazgo());
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(reclamacion());
+      vi.mocked(hallazgosRepo.actualizarEstado).mockResolvedValue(
+        hallazgo({ estado: 'RESERVADO' }),
+      );
+      vi.mocked(reclamacionesRepo.marcarAprobada).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA', fecha_aprobacion: new Date() }),
+      );
+      vi.mocked(reclamacionesRepo.rechazarPendientesDeHallazgo).mockResolvedValue([]);
+
+      const res = await aprobarReclamacion('r1');
+
+      expect(res.estado).toBe('APROBADA');
+      expect(hallazgosRepo.actualizarEstado).toHaveBeenCalledWith(
+        hallazgo().id,
+        'RESERVADO',
+        expect.anything(),
+      );
+      expect(reclamacionesRepo.rechazarPendientesDeHallazgo).toHaveBeenCalled();
+    });
+
+    it('rechaza aprobar un hallazgo ya reservado (ConflictError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(reclamacion());
+      vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(
+        hallazgo({ estado: 'RESERVADO' }),
+      );
+      await expect(aprobarReclamacion('r1')).rejects.toThrow(ConflictError);
+    });
+
+    it('rechaza aprobar una reclamación ya aprobada/rechazada (ConflictError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(reclamacion());
+      vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(hallazgo());
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA' }),
+      );
+      await expect(aprobarReclamacion('r1')).rejects.toThrow(ConflictError);
+    });
+
+    it('rechaza aprobar una reclamación inexistente (NotFoundError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(null);
+      await expect(aprobarReclamacion('r1')).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('rechazarReclamacion', () => {
+    it('rechaza una reclamación pendiente', async () => {
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(reclamacion());
+      vi.mocked(reclamacionesRepo.marcarRechazada).mockResolvedValue(
+        reclamacion({ estado: 'RECHAZADA' }),
+      );
+
+      const res = await rechazarReclamacion('r1');
+      expect(res.estado).toBe('RECHAZADA');
+    });
+
+    it('rechaza rechazar una reclamación no pendiente (ConflictError)', async () => {
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA' }),
+      );
+      await expect(rechazarReclamacion('r1')).rejects.toThrow(ConflictError);
+    });
+
+    it('rechaza reclamación inexistente (NotFoundError)', async () => {
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(null);
+      await expect(rechazarReclamacion('r1')).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('confirmarEntrega', () => {
+    it('confirma la entrega de una reclamación aprobada', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA' }),
+      );
+      vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(
+        hallazgo({ estado: 'RESERVADO' }),
+      );
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA' }),
+      );
+      vi.mocked(hallazgosRepo.actualizarEstado).mockResolvedValue(
+        hallazgo({ estado: 'ENTREGADO' }),
+      );
+      vi.mocked(perdidasRepo.actualizarEstado).mockResolvedValue(
+        perdida({ estado: 'RESUELTA' }),
+      );
+      vi.mocked(reclamacionesRepo.confirmarEntrega).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA', fecha_entrega: new Date() }),
+      );
+
+      const res = await confirmarEntrega('r1');
+
+      expect(res.fecha_entrega).not.toBeNull();
+      expect(hallazgosRepo.actualizarEstado).toHaveBeenCalledWith(
+        hallazgo().id,
+        'ENTREGADO',
+        expect.anything(),
+      );
+      expect(perdidasRepo.actualizarEstado).toHaveBeenCalledWith(
+        perdida().id,
+        'RESUELTA',
+        expect.anything(),
+      );
+    });
+
+    it('rechaza confirmar entrega sin aprobación previa (BadRequestError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(reclamacion());
+      vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(hallazgo());
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(reclamacion());
+      await expect(confirmarEntrega('r1')).rejects.toThrow(BadRequestError);
+    });
+
+    it('rechaza confirmar una entrega ya realizada (ConflictError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA', fecha_entrega: new Date() }),
+      );
+      vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(hallazgo());
+      vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
+        reclamacion({ estado: 'APROBADA', fecha_entrega: new Date() }),
+      );
+      await expect(confirmarEntrega('r1')).rejects.toThrow(ConflictError);
+    });
+
+    it('rechaza confirmar entrega de reclamación inexistente (NotFoundError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(null);
+      await expect(confirmarEntrega('r1')).rejects.toThrow(NotFoundError);
+    });
+  });
+});

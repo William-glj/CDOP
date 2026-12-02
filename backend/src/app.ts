@@ -1,2 +1,29 @@
-// app.ts — Placeholder: configuración de Express (middlewares y rutas).
-export {};
+import cors from 'cors';
+import express from 'express';
+import { authRouter } from './auth/auth.routes.js';
+import { coincidenciasRouter } from './coincidencias/coincidencias.routes.js';
+import { hallazgosRouter } from './hallazgos/hallazgos.routes.js';
+import { manejadorErrores } from './http/errores.js';
+import { perdidasRouter } from './perdidas/perdidas.routes.js';
+import { reclamacionesRouter } from './reclamaciones/reclamaciones.routes.js';
+
+export const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', (_req, res) => {
+  res.json({ estado: 'ok' });
+});
+
+app.use('/api/auth', authRouter);
+app.use('/api/perdidas', perdidasRouter);
+app.use('/api/hallazgos', hallazgosRouter);
+app.use('/api/coincidencias', coincidenciasRouter);
+app.use('/api/reclamaciones', reclamacionesRouter);
+
+app.use((_req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada' });
+});
+
+app.use(manejadorErrores);

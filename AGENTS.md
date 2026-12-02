@@ -5,16 +5,16 @@
 - `frontend/` — Vanilla TypeScript SPA (**Vite** + Tailwind CSS). Custom `History API` router in `src/core/router.ts`, modularized by role (`alumno/`, `conserjeria/`). Configured for Vercel (`vercel.json`).
 - `database/` — PostgreSQL relational schema, migrations, and seeds (`schema.sql` / SQL migrations), runnable via `docker-compose.yml`.
 - `e2e/` — End-to-End tests using **Playwright** (`e2e/specs/`).
-- `docs/` — Technical documentation and *Vibe Coding* prompt traceability log (`docs/promptOrden.md`).
+- `docs/` — Technical documentation and *Vibe Coding* prompt traceability log (`docs/promptsOrden.md`).
 - **Repo Status:** Initial scaffold. Most files are placeholders pending full implementation. Ensure a clean root `.gitignore` (`node_modules/`, `dist/`, `.env`, coverage reports, IDE files) is maintained.
 
 ---
 
-## Mandatory Prompt Traceability (`docs/promptOrden.md`)
-- **Automatic Turn Logging:** Whenever a prompt is submitted or executed that generates or modifies code/files, the agent MUST automatically append an entry at the end of `docs/promptOrden.md` strictly following this template:
+## Mandatory Prompt Traceability (`docs/promptsOrden.md`)
+- **Automatic Turn Logging:** Whenever a prompt is submitted or executed that generates or modifies code/files, the agent MUST automatically append an entry at the end of `docs/promptsOrden.md` strictly following this template:
 
 ```markdown
-## Desarrollador: <Developer (from Name config git user.name)> - <Date (YYYY-MM-DD HH:mm)>
+## Desarrollador: <Developer (from Name config git user.name)> - <Date (YYYY-MM-DD HH:mm)> - <Zone (Backend or Frontend)>
 
 ---
 Prompt: <Full prompt sent verbatim>
@@ -81,4 +81,3 @@ Resumen de los archivos modificados y de los cambios generados:
   - **End-to-End Tests (`e2e/specs/` with `Playwright`):** Critical user flows—including `permisos.spec.ts` (role-based route protection) and the dual-session lifecycle (`Alumno` reports loss & submits claim → `Conserjeria` verifies private note, approves claim, and confirms physical handover)—MUST be covered against the running stack.
 
 
-  
