@@ -25,3 +25,6 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+
+# Registro temporal (excepción de trazabilidad)
+cambiosEnsucio.md
