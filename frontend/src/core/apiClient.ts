@@ -1,8 +1,12 @@
-// Cliente HTTP sobre fetch: añade el token, serializa JSON y normaliza los errores.
+// Cliente HTTP sobre fetch: añade el token y la entidad activa, serializa JSON
+// y normaliza los errores.
 import type {
   AuthResponse,
   Coincidencia,
   CoincidenciaPerdida,
+  EstadoHallazgo,
+  EstadoPerdida,
+  EstadoReclamacion,
   HallazgoAdmin,
   HallazgoInput,
   HallazgoPublico,
@@ -14,7 +18,7 @@ import type {
   ReclamacionInput,
   RegistroInput,
 } from '../types/entities';
-import { obtenerSesion } from './sesion';
+import { obtenerEntidadActiva, obtenerSesion } from './state';
 
 export interface DetalleError {
   campo: string;
@@ -33,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-type Metodo = 'GET' | 'POST' | 'PATCH';
+type Metodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 const MENSAJES_POR_ESTADO: Record<number, string> = {
   400: 'Los datos enviados no son válidos',
@@ -100,6 +104,10 @@ export async function peticion<T>(ruta: string, metodo: Metodo = 'GET', cuerpo?:
   const sesion = obtenerSesion();
   if (sesion) cabeceras.Authorization = `Bearer ${sesion.token}`;
 
+  // El CLIENTE envía su entidad activa; el GESTOR la lleva en su propio JWT.
+  const entidad = obtenerEntidadActiva();
+  if (entidad) cabeceras['X-Entidad-Id'] = entidad.id;
+
   let respuesta: Response;
   try {
     respuesta = await fetch(`${configuracion.baseUrl}${ruta}`, {
@@ -115,7 +123,6 @@ export async function peticion<T>(ruta: string, metodo: Metodo = 'GET', cuerpo?:
 
   if (!respuesta.ok) {
     const { mensaje, detalle } = extraerError(datos, respuesta.status);
-    // Solo se cierra la sesión si había una (un login fallido también devuelve 401).
     if (respuesta.status === 401 && sesion) configuracion.alNoAutorizado?.();
     throw new ApiError(respuesta.status, mensaje, detalle);
   }
@@ -123,7 +130,7 @@ export async function peticion<T>(ruta: string, metodo: Metodo = 'GET', cuerpo?:
   return datos as T;
 }
 
-const id = (valor: string): string => encodeURIComponent(valor);
+export const id = (valor: string): string => encodeURIComponent(valor);
 
 export const api = {
   auth: {
@@ -133,11 +140,14 @@ export const api = {
   },
   perdidas: {
     listar: () => peticion<Perdida[]>('/api/perdidas'),
+    listarTodas: () => peticion<Perdida[]>('/api/perdidas/admin'),
     obtener: (perdidaId: string) => peticion<Perdida>(`/api/perdidas/${id(perdidaId)}`),
     crear: (datos: PerdidaInput) => peticion<Perdida>('/api/perdidas', 'POST', datos),
     editar: (perdidaId: string, datos: PerdidaInput) =>
       peticion<Perdida>(`/api/perdidas/${id(perdidaId)}`, 'PATCH', datos),
     cerrar: (perdidaId: string) => peticion<Perdida>(`/api/perdidas/${id(perdidaId)}/cerrar`, 'POST'),
+    corregirEstado: (perdidaId: string, estado: EstadoPerdida) =>
+      peticion<Perdida>(`/api/perdidas/${id(perdidaId)}/estado`, 'PATCH', { estado }),
   },
   hallazgos: {
     listarPublicos: () => peticion<HallazgoPublico[]>('/api/hallazgos'),
@@ -145,6 +155,8 @@ export const api = {
     listarAdmin: () => peticion<HallazgoAdmin[]>('/api/hallazgos/admin'),
     obtenerAdmin: (hallazgoId: string) => peticion<HallazgoAdmin>(`/api/hallazgos/admin/${id(hallazgoId)}`),
     crear: (datos: HallazgoInput) => peticion<HallazgoAdmin>('/api/hallazgos', 'POST', datos),
+    corregirEstado: (hallazgoId: string, estado: EstadoHallazgo) =>
+      peticion<HallazgoAdmin>(`/api/hallazgos/${id(hallazgoId)}/estado`, 'PATCH', { estado }),
   },
   coincidencias: {
     paraPerdida: (perdidaId: string) =>
@@ -163,5 +175,7 @@ export const api = {
       peticion<Reclamacion>(`/api/reclamaciones/${id(reclamacionId)}/rechazar`, 'POST'),
     entregar: (reclamacionId: string) =>
       peticion<Reclamacion>(`/api/reclamaciones/${id(reclamacionId)}/entregar`, 'POST'),
+    corregirEstado: (reclamacionId: string, estado: EstadoReclamacion) =>
+      peticion<Reclamacion>(`/api/reclamaciones/${id(reclamacionId)}/estado`, 'PATCH', { estado }),
   },
 };

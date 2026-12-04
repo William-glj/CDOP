@@ -1,7 +1,7 @@
 // Tipos que reflejan los DTOs que devuelve la API (backend/src/dto).
 // Las fechas llegan serializadas como cadenas ISO.
 
-export type Rol = 'ALUMNO' | 'CONSERJERIA';
+export type Rol = 'SUPERADMIN' | 'GESTOR' | 'CLIENTE';
 
 export type EstadoPerdida = 'ABIERTA' | 'RESUELTA' | 'CERRADA';
 export type EstadoHallazgo = 'EN_CUSTODIA' | 'RESERVADO' | 'ENTREGADO';
@@ -13,6 +13,7 @@ export interface Usuario {
   nombre: string;
   email: string;
   rol: Rol;
+  entidad_id: string | null;
   creado_en: string;
 }
 
@@ -21,13 +22,35 @@ export interface AuthResponse {
   usuario: Usuario;
 }
 
+export interface EntidadPublica {
+  id: string;
+  nombre: string;
+  tipo: string;
+  slug: string;
+}
+
+export interface Entidad extends EntidadPublica {
+  activa: boolean;
+  creado_en: string;
+}
+
+export interface Zona {
+  id: string;
+  entidad_id: string;
+  nombre: string;
+  descripcion: string | null;
+  activa: boolean;
+  creado_en: string;
+}
+
 export interface Perdida {
   id: string;
-  alumno_id: string;
+  entidad_id: string;
+  zona_id: string | null;
+  usuario_id: string;
   categoria: string;
   descripcion: string;
   fecha_estimada: string | null;
-  zonas_posibles: string[];
   estado: EstadoPerdida;
   creado_en: string;
 }
@@ -35,25 +58,27 @@ export interface Perdida {
 /** Vista pública de un hallazgo: NUNCA incluye `nota_privada`. */
 export interface HallazgoPublico {
   id: string;
-  conserje_id: string;
+  entidad_id: string;
+  zona_id: string | null;
+  gestor_id: string;
   categoria: string;
   descripcion_publica: string;
-  zona_encuentro: string;
   fecha_encuentro: string;
   estado: EstadoHallazgo;
   creado_en: string;
 }
 
-/** Vista de conserjería: incluye la nota privada de verificación. */
+/** Vista de gestor/superadmin: incluye la nota privada de verificación. */
 export interface HallazgoAdmin extends HallazgoPublico {
   nota_privada: string;
 }
 
 export interface Reclamacion {
   id: string;
-  perdida_id: string;
+  entidad_id: string;
+  perdida_id: string | null;
   hallazgo_id: string;
-  alumno_id: string;
+  usuario_id: string;
   respuesta_verificacion: string;
   estado: EstadoReclamacion;
   fecha_aprobacion: string | null;
@@ -63,7 +88,7 @@ export interface Reclamacion {
 
 export interface ReclamacionDetalle {
   reclamacion: Reclamacion;
-  perdida: Perdida;
+  perdida: Perdida | null;
   hallazgo: HallazgoAdmin;
 }
 
@@ -94,19 +119,30 @@ export interface PerdidaInput {
   categoria: string;
   descripcion: string;
   fecha_estimada?: string;
-  zonas_posibles: string[];
+  zona_id?: string;
 }
 
 export interface HallazgoInput {
   categoria: string;
   descripcion_publica: string;
   nota_privada: string;
-  zona_encuentro: string;
+  zona_id: string;
   fecha_encuentro: string;
 }
 
 export interface ReclamacionInput {
-  perdida_id: string;
   hallazgo_id: string;
+  perdida_id?: string;
   respuesta_verificacion: string;
+}
+
+export interface EntidadInput {
+  nombre: string;
+  tipo: string;
+  slug: string;
+}
+
+export interface ZonaInput {
+  nombre: string;
+  descripcion?: string;
 }

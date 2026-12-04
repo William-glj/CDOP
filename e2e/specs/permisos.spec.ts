@@ -1,9 +1,9 @@
 // Protección de rutas por rol, autenticación y privacidad de la nota privada.
 import { expect, test } from '@playwright/test';
-import { entrarComoConserje, iniciarSesion, registrarAlumno } from './helpers';
+import { entrarComoCliente, entrarComoGestor, entrarComoSuperadmin, iniciarSesion, registrarCliente } from './helpers';
 
 test.describe('Rutas protegidas sin sesión', () => {
-  for (const ruta of ['/perdidas', '/reclamaciones', '/conserjeria/reclamaciones', '/conserjeria/hallazgos']) {
+  for (const ruta of ['/perdidas', '/reclamaciones', '/gestor/reclamaciones', '/gestor/hallazgos', '/admin']) {
     test(`${ruta} redirige al login`, async ({ page }) => {
       await page.goto(ruta);
       await expect(page).toHaveURL(`/login?next=${encodeURIComponent(ruta)}`);
@@ -12,11 +12,11 @@ test.describe('Rutas protegidas sin sesión', () => {
   }
 
   test('tras iniciar sesión vuelve a la página que se pedía', async ({ page }) => {
-    await page.goto('/conserjeria/hallazgos');
-    await page.getByLabel('Email').fill('conserje@demo.edu');
+    await page.goto('/gestor/hallazgos');
+    await page.getByLabel('Email').fill('gestor@instituto.demo');
     await page.getByLabel('Contraseña').fill('Password123!');
     await page.getByTestId('boton-entrar').click();
-    await expect(page).toHaveURL('/conserjeria/hallazgos');
+    await expect(page).toHaveURL('/gestor/hallazgos');
   });
 
   test('una ruta inexistente muestra 404', async ({ page }) => {
@@ -27,7 +27,7 @@ test.describe('Rutas protegidas sin sesión', () => {
 
 test.describe('Autenticación', () => {
   test('el login con contraseña incorrecta muestra un error y no entra', async ({ page }) => {
-    await iniciarSesion(page, 'conserje@demo.edu', 'contraseña-mala');
+    await iniciarSesion(page, 'gestor@instituto.demo', 'contraseña-mala');
     await expect(page.getByTestId('error-login')).toContainText('Credenciales inválidas');
     await expect(page).toHaveURL(/\/login/);
   });
@@ -45,14 +45,14 @@ test.describe('Autenticación', () => {
     expect(peticiones).toBe(0);
   });
 
-  test('el registro crea siempre una cuenta de alumnado', async ({ page }) => {
-    await registrarAlumno(page);
+  test('el registro crea siempre una cuenta de cliente', async ({ page }) => {
+    await registrarCliente(page);
     await expect(page.getByRole('navigation', { name: 'Principal' })).toContainText('Mis pérdidas');
     await expect(page.getByRole('navigation', { name: 'Principal' })).not.toContainText('Hallazgos');
   });
 
   test('cerrar sesión vuelve al login y bloquea las rutas privadas', async ({ page }) => {
-    await registrarAlumno(page);
+    await registrarCliente(page);
     await page.getByTestId('cerrar-sesion').click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/perdidas');
@@ -61,21 +61,39 @@ test.describe('Autenticación', () => {
 });
 
 test.describe('Control de acceso por rol', () => {
-  test('un alumno no puede entrar en las páginas de conserjería', async ({ page }) => {
-    await registrarAlumno(page);
-    await page.goto('/conserjeria/reclamaciones');
+  test('un cliente no puede entrar en las páginas del gestor', async ({ page }) => {
+    await registrarCliente(page);
+    await page.goto('/gestor/reclamaciones');
     await expect(page).toHaveURL('/403');
     await expect(page.getByTestId('pagina-403')).toBeVisible();
   });
 
-  test('conserjería no puede entrar en las páginas del alumnado', async ({ page }) => {
-    await entrarComoConserje(page);
+  test('un cliente no puede entrar en el panel del superadmin', async ({ page }) => {
+    await registrarCliente(page);
+    await page.goto('/admin');
+    await expect(page).toHaveURL('/403');
+  });
+
+  test('un gestor no puede entrar en las páginas del cliente', async ({ page }) => {
+    await entrarComoGestor(page);
     await page.goto('/perdidas');
     await expect(page).toHaveURL('/403');
   });
 
-  test('la API rechaza (403) a un alumno aunque llame directamente al endpoint', async ({ page }) => {
-    await registrarAlumno(page);
+  test('un gestor no puede entrar en el panel del superadmin', async ({ page }) => {
+    await entrarComoGestor(page);
+    await page.goto('/admin');
+    await expect(page).toHaveURL('/403');
+  });
+
+  test('el superadmin no puede entrar en las páginas del cliente', async ({ page }) => {
+    await entrarComoSuperadmin(page);
+    await page.goto('/perdidas');
+    await expect(page).toHaveURL('/403');
+  });
+
+  test('la API rechaza (403) a un cliente aunque llame directamente al endpoint admin', async ({ page }) => {
+    await registrarCliente(page);
     const estado = await page.evaluate(async () => {
       const sesion = JSON.parse(localStorage.getItem('cdop.sesion') ?? '{}') as { token?: string };
       const r = await fetch('http://localhost:4000/api/hallazgos/admin', {
@@ -86,8 +104,8 @@ test.describe('Control de acceso por rol', () => {
     expect(estado).toBe(403);
   });
 
-  test('el alumnado nunca recibe la nota privada de los hallazgos', async ({ page }) => {
-    await registrarAlumno(page);
+  test('el cliente nunca recibe la nota privada de los hallazgos', async ({ page }) => {
+    await entrarComoCliente(page);
     const respuesta = page.waitForResponse((r) => /\/api\/hallazgos$/.test(r.url()) && r.request().method() === 'GET');
     await page.getByRole('link', { name: 'Objetos encontrados', exact: true }).click();
     const cuerpo = await (await respuesta).text();
@@ -98,7 +116,7 @@ test.describe('Control de acceso por rol', () => {
 });
 
 test('la navegación es SPA: los enlaces no recargan la página', async ({ page }) => {
-  await registrarAlumno(page);
+  await entrarComoCliente(page);
   await page.evaluate(() => {
     (window as unknown as { marcaSpa: boolean }).marcaSpa = true;
   });

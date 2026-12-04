@@ -1,4 +1,4 @@
-// Alumno: listado de sus pérdidas, alta de nuevas y cierre.
+// CLIENTE: listado de sus pérdidas, alta de nuevas y cierre.
 import { formularioPerdida } from '../components/formularios';
 import {
   boton,
@@ -12,12 +12,19 @@ import {
   toast,
   vacio,
 } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
+import { obtenerEntidadActiva } from '../core/state';
+import { zonasService } from '../services/zonas.service';
 import type { Perdida } from '../types/entities';
 import { formatearFecha } from '../utils/formato';
 
-export function tarjetaPerdida(perdida: Perdida, alCerrar: (p: Perdida) => Promise<void>): HTMLElement {
+export function tarjetaPerdida(
+  perdida: Perdida,
+  zonaNombre: (zonaId: string | null) => string | null,
+  alCerrar: (p: Perdida) => Promise<void>,
+): HTMLElement {
+  const zona = zonaNombre(perdida.zona_id);
   return tarjeta(
     [
       h(
@@ -36,7 +43,7 @@ export function tarjetaPerdida(perdida: Perdida, alCerrar: (p: Perdida) => Promi
         { class: 'mt-3 text-sm text-slate-500' },
         perdida.fecha_estimada ? `Perdido hacia el ${formatearFecha(perdida.fecha_estimada)}` : 'Fecha desconocida',
       ),
-      h('div', { class: 'mt-2 flex flex-wrap gap-1' }, perdida.zonas_posibles.map(chip)),
+      zona ? h('div', { class: 'mt-2 flex flex-wrap gap-1' }, chip(zona)) : null,
       h(
         'div',
         { class: 'mt-4 flex flex-wrap gap-2' },
@@ -55,17 +62,26 @@ export function tarjetaPerdida(perdida: Perdida, alCerrar: (p: Perdida) => Promi
   );
 }
 
-export async function vistaMisPerdidas(_ctx: ContextoRuta): Promise<HTMLElement> {
+export async function vistaMisPerdidas(ctx: ContextoRuta): Promise<HTMLElement> {
+  if (!obtenerEntidadActiva()) {
+    ctx.navegar('/entidades', { reemplazar: true });
+    return h('div');
+  }
+
+  const zonas = await zonasService.listar();
+  const nombreZona = new Map(zonas.map((z) => [z.id, z.nombre]));
+  const zonaNombre = (zonaId: string | null): string | null => (zonaId ? (nombreZona.get(zonaId) ?? null) : null);
+
   const lista = h('div', { class: 'grid gap-4 md:grid-cols-2', 'data-testid': 'lista-perdidas' });
   const zonaFormulario = h('div');
 
   const recargar = async (): Promise<void> => {
-    const perdidas = await api.perdidas.listar();
-    const abiertas = perdidas.filter((p) => p.estado === 'ABIERTA');
-    const resto = perdidas.filter((p) => p.estado !== 'ABIERTA');
+    const actuales = await api.perdidas.listar();
+    const abiertas = actuales.filter((p) => p.estado === 'ABIERTA');
+    const resto = actuales.filter((p) => p.estado !== 'ABIERTA');
     lista.replaceChildren(
-      ...(perdidas.length > 0
-        ? [...abiertas, ...resto].map((p) => tarjetaPerdida(p, cerrar))
+      ...(actuales.length > 0
+        ? [...abiertas, ...resto].map((p) => tarjetaPerdida(p, zonaNombre, cerrar))
         : [vacio('Todavía no has reportado ninguna pérdida.', botonNueva())]),
     );
   };
@@ -85,6 +101,7 @@ export async function vistaMisPerdidas(_ctx: ContextoRuta): Promise<HTMLElement>
       tarjeta([
         h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Reportar una pérdida'),
         formularioPerdida({
+          zonas,
           textoBoton: 'Guardar pérdida',
           alCancelar: () => zonaFormulario.replaceChildren(),
           alEnviar: async (datos) => {
@@ -107,7 +124,7 @@ export async function vistaMisPerdidas(_ctx: ContextoRuta): Promise<HTMLElement>
   return pagina(
     {
       titulo: 'Mis pérdidas',
-      subtitulo: 'Reporta lo que has perdido y revisa si conserjería tiene algo parecido.',
+      subtitulo: 'Reporta lo que has perdido y revisa si hay algo parecido en tu centro.',
       acciones: botonNueva(),
     },
     zonaFormulario,

@@ -3,10 +3,10 @@ import './styles.css';
 import { crearNavbar } from './components/navbar';
 import { vista404, vistaError } from './components/paginas';
 import { h, toast } from './components/ui';
-import { configurarApi } from './core/api';
+import { configurarApi } from './core/apiClient';
 import { Router } from './core/router';
 import { rutas } from './core/rutas';
-import { cerrarSesion, rolActual, suscribirse } from './core/sesion';
+import { cerrarSesion, rolActual, suscribirse } from './core/state';
 
 const raiz = document.querySelector<HTMLDivElement>('#app');
 if (!raiz) throw new Error('No se encontró el contenedor #app');
@@ -25,7 +25,7 @@ const router = new Router(contenido, rutas, {
   noEncontrada: vista404,
   vistaError,
   alCambiar: (pathname) => navbar.actualizar(pathname),
-  tituloBase: 'Conserjería Digital',
+  tituloBase: 'Objetos Perdidos',
 });
 
 configurarApi({
@@ -45,7 +45,7 @@ raiz.replaceChildren(
   h(
     'footer',
     { class: 'border-t border-slate-200 py-6 text-center text-xs text-slate-400' },
-    'Conserjería Digital · Objetos perdidos del centro',
+    'Objetos Perdidos · Plataforma multi-entidad de objetos perdidos',
   ),
 );
 

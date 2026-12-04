@@ -1,7 +1,8 @@
-// Alumno: estado de sus reclamaciones.
+// CLIENTE: estado de sus reclamaciones.
 import { dato, enlace, h, insigniaEstado, pagina, tarjeta, vacio } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
+import { obtenerEntidadActiva } from '../core/state';
 import type { HallazgoPublico, Perdida, Reclamacion } from '../types/entities';
 import { formatearFecha, resumir } from '../utils/formato';
 
@@ -11,9 +12,9 @@ export function mensajeEstadoReclamacion(reclamacion: Reclamacion): string {
   }
   switch (reclamacion.estado) {
     case 'PENDIENTE':
-      return 'Conserjería está comprobando tu prueba de propiedad.';
+      return 'El gestor está comprobando tu prueba de propiedad.';
     case 'APROBADA':
-      return 'Aprobada: pasa por conserjería a recoger tu objeto.';
+      return 'Aprobada: pasa por el mostrador a recoger tu objeto.';
     case 'RECHAZADA':
       return 'No se ha podido verificar que el objeto sea tuyo.';
   }
@@ -59,7 +60,12 @@ function tarjetaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoPublico
   );
 }
 
-export async function vistaMisReclamaciones(_ctx: ContextoRuta): Promise<HTMLElement> {
+export async function vistaMisReclamaciones(ctx: ContextoRuta): Promise<HTMLElement> {
+  if (!obtenerEntidadActiva()) {
+    ctx.navegar('/entidades', { reemplazar: true });
+    return h('div');
+  }
+
   const [reclamaciones, perdidas] = await Promise.all([api.reclamaciones.mias(), api.perdidas.listar()]);
   const hallazgos = await hallazgosPorId([...new Set(reclamaciones.map((r) => r.hallazgo_id))]);
   const perdidasPorId = new Map(perdidas.map((p) => [p.id, p]));
@@ -71,7 +77,7 @@ export async function vistaMisReclamaciones(_ctx: ContextoRuta): Promise<HTMLEle
       : h(
           'div',
           { class: 'grid gap-4', 'data-testid': 'lista-reclamaciones' },
-          reclamaciones.map((r) => tarjetaReclamacion(r, hallazgos.get(r.hallazgo_id), perdidasPorId.get(r.perdida_id))),
+          reclamaciones.map((r) => tarjetaReclamacion(r, hallazgos.get(r.hallazgo_id), perdidasPorId.get(r.perdida_id ?? ''))),
         ),
   );
 }

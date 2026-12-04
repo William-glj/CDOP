@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { filtrarHallazgos, nivelAfinidad, vistaCatalogoHallazgos, vistaDetallePerdida } from '../src/alumno/coincidencias';
-import { mensajeEstadoReclamacion } from '../src/alumno/reclamaciones';
+import { filtrarHallazgos, nivelAfinidad, vistaCatalogoHallazgos, vistaDetallePerdida } from '../src/cliente/coincidencias';
+import { mensajeEstadoReclamacion } from '../src/cliente/reclamaciones';
 import { vistaLogin } from '../src/auth/login';
-import { cumpleFiltro, vistaDetalleReclamacion } from '../src/conserjeria/devoluciones';
-import { api, ApiError } from '../src/core/api';
+import { cumpleFiltro, vistaDetalleReclamacion } from '../src/gestor/devoluciones';
+import { api, ApiError } from '../src/core/apiClient';
 import type { ContextoRuta } from '../src/core/router';
-import { obtenerSesion } from '../src/core/sesion';
+import { guardarEntidadActiva, obtenerSesion } from '../src/core/state';
+import { zonasService } from '../src/services/zonas.service';
 import type { HallazgoAdmin, HallazgoPublico, Perdida, Reclamacion, ReclamacionDetalle } from '../src/types/entities';
 import { esperar, respuestaAuth } from './helpers';
 
@@ -25,23 +26,28 @@ function enviar(form: HTMLFormElement | null): void {
   form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 }
 
+const zona = { id: 'z1', entidad_id: 'e1', nombre: 'Biblioteca', descripcion: null, activa: true, creado_en: '2026-12-01T10:00:00.000Z' };
+const zonas = [zona];
+
 const perdida: Perdida = {
   id: 'p1',
-  alumno_id: 'u1',
+  entidad_id: 'e1',
+  zona_id: 'z1',
+  usuario_id: 'u1',
   categoria: 'Electrónica',
   descripcion: 'Portátil negro con funda gris',
   fecha_estimada: '2026-12-01',
-  zonas_posibles: ['Biblioteca'],
   estado: 'ABIERTA',
   creado_en: '2026-12-01T10:00:00.000Z',
 };
 
 const hallazgo: HallazgoPublico = {
   id: 'h1',
-  conserje_id: 'c1',
+  entidad_id: 'e1',
+  zona_id: 'z1',
+  gestor_id: 'g1',
   categoria: 'Electrónica',
   descripcion_publica: 'Portátil negro encontrado en la biblioteca',
-  zona_encuentro: 'Biblioteca',
   fecha_encuentro: '2026-12-02',
   estado: 'EN_CUSTODIA',
   creado_en: '2026-12-02T10:00:00.000Z',
@@ -49,9 +55,10 @@ const hallazgo: HallazgoPublico = {
 
 const reclamacion: Reclamacion = {
   id: 'r1',
+  entidad_id: 'e1',
   perdida_id: 'p1',
   hallazgo_id: 'h1',
-  alumno_id: 'u1',
+  usuario_id: 'u1',
   respuesta_verificacion: 'Tiene una pegatina roja en la tapa',
   estado: 'PENDIENTE',
   fecha_aprobacion: null,
@@ -75,18 +82,18 @@ describe('vistaLogin', () => {
   });
 
   it('inicia sesión y redirige al destino "next"', async () => {
-    const respuesta = respuestaAuth('ALUMNO');
+    const respuesta = respuestaAuth('CLIENTE');
     const login = vi.spyOn(api.auth, 'login').mockResolvedValue(respuesta);
     const ctx = contexto({}, 'next=/hallazgos');
     const vista = vistaLogin(ctx);
 
-    escribir(vista, '[name="email"]', 'alumno@demo.edu');
+    escribir(vista, '[name="email"]', 'cliente@demo.com');
     escribir(vista, '[name="password"]', 'Password123!');
     enviar(vista.querySelector('form'));
     await esperar();
 
-    expect(login).toHaveBeenCalledWith({ email: 'alumno@demo.edu', password: 'Password123!' });
-    expect(obtenerSesion()?.usuario.rol).toBe('ALUMNO');
+    expect(login).toHaveBeenCalledWith({ email: 'cliente@demo.com', password: 'Password123!' });
+    expect(obtenerSesion()?.usuario.rol).toBe('CLIENTE');
     expect(ctx.navegar).toHaveBeenCalledWith('/hallazgos', { reemplazar: true });
   });
 
@@ -95,7 +102,7 @@ describe('vistaLogin', () => {
     const ctx = contexto();
     const vista = vistaLogin(ctx);
 
-    escribir(vista, '[name="email"]', 'alumno@demo.edu');
+    escribir(vista, '[name="email"]', 'cliente@demo.com');
     escribir(vista, '[name="password"]', 'mala');
     enviar(vista.querySelector('form'));
     await esperar();
@@ -106,11 +113,11 @@ describe('vistaLogin', () => {
   });
 });
 
-describe('alumnado', () => {
+describe('cliente', () => {
   it('filtra hallazgos por categoría y texto sin importar tildes', () => {
-    const otro: HallazgoPublico = { ...hallazgo, id: 'h2', categoria: 'Papelería', descripcion_publica: 'Estuche', zona_encuentro: 'Cafetería' };
-    expect(filtrarHallazgos([hallazgo, otro], '', 'cafeteria').map((x) => x.id)).toEqual(['h2']);
-    expect(filtrarHallazgos([hallazgo, otro], 'Electrónica', '').map((x) => x.id)).toEqual(['h1']);
+    const otro: HallazgoPublico = { ...hallazgo, id: 'h2', categoria: 'Papelería', descripcion_publica: 'Estuche azul' };
+    expect(filtrarHallazgos([hallazgo, otro], '', 'portatil').map((x) => x.id)).toEqual(['h1']);
+    expect(filtrarHallazgos([hallazgo, otro], 'Papelería', '').map((x) => x.id)).toEqual(['h2']);
     expect(filtrarHallazgos([hallazgo, otro], '', '')).toHaveLength(2);
   });
 
@@ -121,6 +128,8 @@ describe('alumnado', () => {
   });
 
   it('el catálogo permite reclamar un objeto aportando una prueba', async () => {
+    guardarEntidadActiva({ id: 'e1', nombre: 'Instituto' });
+    vi.spyOn(zonasService, 'listar').mockResolvedValue(zonas);
     vi.spyOn(api.hallazgos, 'listarPublicos').mockResolvedValue([hallazgo]);
     vi.spyOn(api.perdidas, 'listar').mockResolvedValue([perdida]);
     vi.spyOn(api.reclamaciones, 'mias').mockResolvedValue([]);
@@ -141,6 +150,8 @@ describe('alumnado', () => {
   });
 
   it('el detalle de una pérdida indica si ya se reclamó la coincidencia', async () => {
+    guardarEntidadActiva({ id: 'e1', nombre: 'Instituto' });
+    vi.spyOn(zonasService, 'listar').mockResolvedValue(zonas);
     vi.spyOn(api.perdidas, 'obtener').mockResolvedValue(perdida);
     vi.spyOn(api.reclamaciones, 'mias').mockResolvedValue([reclamacion]);
     vi.spyOn(api.coincidencias, 'paraPerdida').mockResolvedValue([{ hallazgo, puntuacion: 9 }]);
@@ -157,7 +168,7 @@ describe('alumnado', () => {
   });
 });
 
-describe('conserjería', () => {
+describe('gestor', () => {
   const hallazgoAdmin: HallazgoAdmin = { ...hallazgo, nota_privada: 'Pegatina roja en la tapa' };
   const detalle = (cambios: Partial<Reclamacion> = {}, estadoHallazgo: HallazgoAdmin['estado'] = 'EN_CUSTODIA'): ReclamacionDetalle => ({
     reclamacion: { ...reclamacion, ...cambios },
@@ -173,6 +184,7 @@ describe('conserjería', () => {
   });
 
   it('muestra la nota privada junto a la respuesta y permite aprobar', async () => {
+    vi.spyOn(zonasService, 'listar').mockResolvedValue(zonas);
     vi.spyOn(api.reclamaciones, 'detalle').mockResolvedValue(detalle());
     const aprobar = vi.spyOn(api.reclamaciones, 'aprobar').mockResolvedValue({ ...reclamacion, estado: 'APROBADA' });
     const ctx = contexto({ id: 'r1' });
@@ -188,10 +200,11 @@ describe('conserjería', () => {
     await esperar();
 
     expect(aprobar).toHaveBeenCalledWith('r1');
-    expect(ctx.navegar).toHaveBeenCalledWith('/conserjeria/reclamaciones/r1', { reemplazar: true });
+    expect(ctx.navegar).toHaveBeenCalledWith('/gestor/reclamaciones/r1', { reemplazar: true });
   });
 
   it('muestra el error 409 si otra persona aprobó antes', async () => {
+    vi.spyOn(zonasService, 'listar').mockResolvedValue(zonas);
     vi.spyOn(api.reclamaciones, 'detalle').mockResolvedValue(detalle());
     vi.spyOn(api.reclamaciones, 'aprobar').mockRejectedValue(new ApiError(409, 'El hallazgo ya fue asignado a otra reclamación'));
     const vista = await vistaDetalleReclamacion(contexto({ id: 'r1' }));
@@ -204,6 +217,7 @@ describe('conserjería', () => {
   });
 
   it('ofrece la acción adecuada según el estado', async () => {
+    vi.spyOn(zonasService, 'listar').mockResolvedValue(zonas);
     const detalleSpy = vi.spyOn(api.reclamaciones, 'detalle');
 
     detalleSpy.mockResolvedValue(detalle({ estado: 'APROBADA' }, 'RESERVADO'));

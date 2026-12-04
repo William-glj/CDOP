@@ -1,11 +1,18 @@
-// Estado de sesión del usuario (token JWT + datos públicos) persistido en localStorage.
+// Estado de la sesión (token JWT + datos públicos) y de la entidad activa del
+// CLIENTE, persistidos en localStorage.
 import type { AuthResponse, Rol, Usuario } from '../types/entities';
 
 export const CLAVE_SESION = 'cdop.sesion';
+export const CLAVE_ENTIDAD = 'cdop.entidadActiva';
 
 export interface Sesion {
   token: string;
   usuario: Usuario;
+}
+
+export interface EntidadActiva {
+  id: string;
+  nombre: string;
 }
 
 type Oyente = (sesion: Sesion | null) => void;
@@ -13,7 +20,7 @@ type Oyente = (sesion: Sesion | null) => void;
 const oyentes = new Set<Oyente>();
 
 function esRol(valor: unknown): valor is Rol {
-  return valor === 'ALUMNO' || valor === 'CONSERJERIA';
+  return valor === 'SUPERADMIN' || valor === 'GESTOR' || valor === 'CLIENTE';
 }
 
 function esSesion(valor: unknown): valor is Sesion {
@@ -45,10 +52,7 @@ export function decodificarPayload(token: string): Record<string, unknown> | nul
   }
 }
 
-/**
- * Indica si el token ha caducado (o es ilegible). La validación real la hace
- * siempre el backend; esto solo evita mostrar como "logueado" a quien ya no lo está.
- */
+/** Indica si el token ha caducado (o es ilegible). La validación real es del backend. */
 export function tokenExpirado(token: string, ahora: number = Date.now()): boolean {
   const payload = decodificarPayload(token);
   if (!payload) return true;
@@ -83,6 +87,7 @@ export function guardarSesion(respuesta: AuthResponse): void {
 
 export function cerrarSesion(): void {
   localStorage.removeItem(CLAVE_SESION);
+  limpiarEntidadActiva();
   notificar(null);
 }
 
@@ -96,4 +101,37 @@ export function suscribirse(oyente: Oyente): () => void {
   return () => {
     oyentes.delete(oyente);
   };
+}
+
+// --- Entidad activa (solo CLIENTE) ---
+
+function esEntidadActiva(valor: unknown): valor is EntidadActiva {
+  if (typeof valor !== 'object' || valor === null) return false;
+  const e = valor as Record<string, unknown>;
+  return typeof e.id === 'string' && typeof e.nombre === 'string';
+}
+
+export function obtenerEntidadActiva(): EntidadActiva | null {
+  const guardada = localStorage.getItem(CLAVE_ENTIDAD);
+  if (!guardada) return null;
+  try {
+    const datos: unknown = JSON.parse(guardada);
+    if (esEntidadActiva(datos)) return datos;
+  } catch {
+    // JSON corrupto: se descarta.
+  }
+  localStorage.removeItem(CLAVE_ENTIDAD);
+  return null;
+}
+
+export function guardarEntidadActiva(entidad: EntidadActiva): void {
+  localStorage.setItem(CLAVE_ENTIDAD, JSON.stringify(entidad));
+}
+
+export function limpiarEntidadActiva(): void {
+  localStorage.removeItem(CLAVE_ENTIDAD);
+}
+
+export function hayEntidadActiva(): boolean {
+  return obtenerEntidadActiva() !== null;
 }

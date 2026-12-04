@@ -9,11 +9,11 @@ export function crearToken(payload: Record<string, unknown>): string {
   return `${base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${base64url(JSON.stringify(payload))}.firma`;
 }
 
-export function respuestaAuth(rol: Rol = 'ALUMNO', expiraEnSegundos = 3600): AuthResponse {
+export function respuestaAuth(rol: Rol = 'CLIENTE', expiraEnSegundos = 3600): AuthResponse {
   const exp = Math.floor(Date.now() / 1000) + expiraEnSegundos;
   return {
     token: crearToken({ sub: 'u1', email: 'a@demo.edu', rol, exp }),
-    usuario: { id: 'u1', nombre: 'Ana', email: 'a@demo.edu', rol, creado_en: '2026-12-01T10:00:00.000Z' },
+    usuario: { id: 'u1', nombre: 'Ana', email: 'a@demo.edu', rol, entidad_id: null, creado_en: '2026-12-01T10:00:00.000Z' },
   };
 }
 

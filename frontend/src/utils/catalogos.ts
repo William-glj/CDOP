@@ -1,4 +1,5 @@
-// Listas cerradas para los formularios (las zonas coinciden con las del seed de demo).
+// Listas cerradas para los formularios (las zonas ya no son fijas: dependen de
+// la entidad y se obtienen de la API).
 
 export const CATEGORIAS = [
   'Electrónica',
@@ -9,15 +10,4 @@ export const CATEGORIAS = [
   'Documentación',
   'Deporte',
   'Otros',
-] as const;
-
-export const ZONAS = [
-  'Biblioteca',
-  'Cafetería',
-  'Gimnasio',
-  'Patio',
-  'Pasillo principal',
-  'Aula 3B',
-  'Laboratorio',
-  'Salón de actos',
 ] as const;

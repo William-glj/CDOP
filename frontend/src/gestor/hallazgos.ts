@@ -1,4 +1,4 @@
-// Conserjería: registrar objetos encontrados, listarlos (con nota privada) y ver posibles dueños.
+// GESTOR: registrar objetos encontrados, listarlos (con nota privada) y ver posibles dueños.
 import {
   alerta,
   boton,
@@ -18,14 +18,35 @@ import {
   vacio,
   valorCampo,
 } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
-import type { EstadoHallazgo, HallazgoAdmin, HallazgoInput } from '../types/entities';
-import { CATEGORIAS, ZONAS } from '../utils/catalogos';
+import { zonasService } from '../services/zonas.service';
+import type { EstadoHallazgo, HallazgoAdmin, HallazgoInput, Zona } from '../types/entities';
+import { CATEGORIAS } from '../utils/catalogos';
 import { fechaHoy, formatearFecha, pluralizar } from '../utils/formato';
 import { hayErrores, validarHallazgo } from '../utils/validacion';
 
+const CLASE_SELECT =
+  'mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-slate-900 shadow-sm ' +
+  'ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm';
+
+function selectorZonas(zonas: Zona[]): HTMLElement {
+  return h(
+    'div',
+    {},
+    h('label', { for: 'campo-zona_id', class: 'block text-sm font-medium text-slate-700' }, 'Zona de encuentro'),
+    h(
+      'select',
+      { id: 'campo-zona_id', name: 'zona_id', class: CLASE_SELECT },
+      h('option', { value: '' }, 'Selecciona…'),
+      zonas.map((zona) => h('option', { value: zona.id }, zona.nombre)),
+    ),
+    h('p', { id: 'error-zona_id', class: 'mt-1 hidden text-sm text-rose-600', 'data-error-de': 'zona_id' }),
+  );
+}
+
 export function formularioHallazgo(opciones: {
+  zonas: Zona[];
   alEnviar: (datos: HallazgoInput) => Promise<void>;
   alCancelar: () => void;
 }): HTMLFormElement {
@@ -39,14 +60,14 @@ export function formularioHallazgo(opciones: {
       'div',
       { class: 'grid gap-4 sm:grid-cols-3' },
       campo({ etiqueta: 'Categoría', nombre: 'categoria', tipo: 'select', opciones: CATEGORIAS }),
-      campo({ etiqueta: 'Zona de encuentro', nombre: 'zona_encuentro', tipo: 'select', opciones: ZONAS }),
+      selectorZonas(opciones.zonas),
       campo({ etiqueta: 'Fecha', nombre: 'fecha_encuentro', tipo: 'date', valor: fechaHoy(), max: fechaHoy() }),
     ),
     campo({
       etiqueta: 'Descripción pública',
       nombre: 'descripcion_publica',
       tipo: 'textarea',
-      placeholder: 'Lo que verá el alumnado. Ej.: Mochila negra de deporte',
+      placeholder: 'Lo que verá el cliente. Ej.: Mochila negra de deporte',
       ayuda: 'No incluyas detalles que permitan a cualquiera "demostrar" que es suyo.',
     }),
     h(
@@ -57,7 +78,7 @@ export function formularioHallazgo(opciones: {
         nombre: 'nota_privada',
         tipo: 'textarea',
         placeholder: 'Ej.: Llavero de Totoro en la cremallera, libro de Física dentro',
-        ayuda: 'Solo la ve conserjería. Sirve para comprobar que quien reclama es el dueño real.',
+        ayuda: 'Solo la ve el gestor. Sirve para comprobar que quien reclama es el dueño real.',
       }),
     ),
     zonaError,
@@ -71,7 +92,7 @@ export function formularioHallazgo(opciones: {
 
     const datos: HallazgoInput = {
       categoria: valorCampo(form, 'categoria'),
-      zona_encuentro: valorCampo(form, 'zona_encuentro'),
+      zona_id: valorCampo(form, 'zona_id'),
       fecha_encuentro: valorCampo(form, 'fecha_encuentro'),
       descripcion_publica: valorCampo(form, 'descripcion_publica'),
       nota_privada: valorCampo(form, 'nota_privada'),
@@ -95,7 +116,11 @@ export function formularioHallazgo(opciones: {
   return form;
 }
 
-async function cargarPosiblesDuenos(hallazgo: HallazgoAdmin, destino: HTMLElement): Promise<void> {
+async function cargarPosiblesDuenos(
+  hallazgo: HallazgoAdmin,
+  destino: HTMLElement,
+  nombreZona: Map<string, string>,
+): Promise<void> {
   const coincidencias = await api.coincidencias.paraHallazgo(hallazgo.id);
   destino.replaceChildren(
     coincidencias.length === 0
@@ -117,7 +142,7 @@ async function cargarPosiblesDuenos(hallazgo: HallazgoAdmin, destino: HTMLElemen
                 'div',
                 { class: 'mt-1 flex flex-wrap gap-1' },
                 chip(perdida.categoria),
-                perdida.zonas_posibles.map(chip),
+                perdida.zona_id ? chip(nombreZona.get(perdida.zona_id) ?? 'Zona') : null,
                 perdida.fecha_estimada ? chip(formatearFecha(perdida.fecha_estimada)) : null,
               ),
             ),
@@ -126,8 +151,12 @@ async function cargarPosiblesDuenos(hallazgo: HallazgoAdmin, destino: HTMLElemen
   );
 }
 
-export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
+export function tarjetaHallazgoAdmin(
+  hallazgo: HallazgoAdmin,
+  nombreZona: Map<string, string>,
+): HTMLElement {
   const zonaDuenos = h('div', { class: 'mt-3' });
+  const zonaEncuentro = hallazgo.zona_id ? (nombreZona.get(hallazgo.zona_id) ?? 'Zona') : 'Zona';
 
   const botonDuenos = boton('Ver posibles dueños', { variante: 'secundario', pequeno: true, testid: 'ver-duenos' });
   botonDuenos.addEventListener('click', () => {
@@ -138,7 +167,7 @@ export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
     }
     void conCarga(botonDuenos, async () => {
       try {
-        await cargarPosiblesDuenos(hallazgo, zonaDuenos);
+        await cargarPosiblesDuenos(hallazgo, zonaDuenos, nombreZona);
       } catch (error) {
         zonaDuenos.replaceChildren(alerta('error', mensajeDeError(error)));
       }
@@ -160,7 +189,7 @@ export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
         ),
         insigniaEstado(hallazgo.estado),
       ),
-      h('p', { class: 'mt-2 text-sm text-slate-500' }, `${hallazgo.zona_encuentro} · ${formatearFecha(hallazgo.fecha_encuentro)}`),
+      h('p', { class: 'mt-2 text-sm text-slate-500' }, `${zonaEncuentro} · ${formatearFecha(hallazgo.fecha_encuentro)}`),
       h(
         'p',
         { class: 'mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900', 'data-testid': 'nota-privada' },
@@ -177,8 +206,9 @@ export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
 
 type FiltroHallazgo = 'TODOS' | EstadoHallazgo;
 
-export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTMLElement> {
-  let hallazgos = await api.hallazgos.listarAdmin();
+export async function vistaHallazgosGestor(_ctx: ContextoRuta): Promise<HTMLElement> {
+  const [hallazgos, zonas] = await Promise.all([api.hallazgos.listarAdmin(), zonasService.listar()]);
+  const nombreZona = new Map(zonas.map((z) => [z.id, z.nombre]));
   let filtro: FiltroHallazgo = 'EN_CUSTODIA';
 
   const lista = h('div', { class: 'grid gap-4 md:grid-cols-2', 'data-testid': 'lista-hallazgos-admin' });
@@ -187,7 +217,9 @@ export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTM
   const pintar = (): void => {
     const visibles = filtro === 'TODOS' ? hallazgos : hallazgos.filter((x) => x.estado === filtro);
     lista.replaceChildren(
-      ...(visibles.length > 0 ? visibles.map(tarjetaHallazgoAdmin) : [vacio('No hay hallazgos en este estado.')]),
+      ...(visibles.length > 0
+        ? visibles.map((h) => tarjetaHallazgoAdmin(h, nombreZona))
+        : [vacio('No hay hallazgos en este estado.')]),
     );
   };
 
@@ -196,12 +228,15 @@ export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTM
       tarjeta([
         h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Registrar objeto encontrado'),
         formularioHallazgo({
+          zonas,
           alCancelar: () => zonaFormulario.replaceChildren(),
           alEnviar: async (datos) => {
             await api.hallazgos.crear(datos);
             toast('Hallazgo registrado');
             zonaFormulario.replaceChildren();
-            hallazgos = await api.hallazgos.listarAdmin();
+            const actuales = await api.hallazgos.listarAdmin();
+            hallazgos.length = 0;
+            hallazgos.push(...actuales);
             pintar();
           },
         }),
@@ -215,7 +250,7 @@ export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTM
   return pagina(
     {
       titulo: 'Hallazgos',
-      subtitulo: 'Objetos que conserjería tiene o ha tenido en custodia.',
+      subtitulo: 'Objetos que tu entidad tiene o ha tenido en custodia.',
       acciones: boton('+ Registrar hallazgo', { alPulsar: mostrarFormulario, testid: 'nuevo-hallazgo' }),
     },
     zonaFormulario,

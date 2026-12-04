@@ -1,7 +1,7 @@
 // Componentes de interfaz reutilizables. Todos devuelven nodos del DOM nativos.
 // El texto se inserta siempre como nodo de texto (nunca con innerHTML), así que
 // los datos que escribe el usuario no pueden inyectar HTML (protección XSS).
-import { ApiError } from '../core/api';
+import { ApiError } from '../core/apiClient';
 import type { Estado } from '../types/entities';
 import { infoEstado } from '../utils/formato';
 import type { Errores } from '../utils/validacion';

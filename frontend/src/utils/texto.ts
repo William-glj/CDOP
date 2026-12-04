@@ -1,4 +1,4 @@
-// Ayudas de texto para conserjería: compara la respuesta del alumno con la nota privada.
+// Ayudas de texto para el gestor: compara la respuesta del cliente con la nota privada.
 
 const PALABRAS_VACIAS = new Set([
   'con', 'del', 'las', 'los', 'una', 'uno', 'unos', 'unas', 'por', 'para', 'que',
@@ -22,7 +22,7 @@ export function palabrasSignificativas(texto: string): Set<string> {
 
 /**
  * Porcentaje (0-1) de palabras de la nota privada que aparecen en la respuesta.
- * Es solo una pista visual: la decisión final la toma siempre la persona de conserjería.
+ * Es solo una pista visual: la decisión final la toma siempre la persona del gestor.
  */
 export function similitudPalabras(respuesta: string, notaPrivada: string): number {
   const referencia = palabrasSignificativas(notaPrivada);

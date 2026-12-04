@@ -1,4 +1,4 @@
-import { obtenerSesion } from '../core/sesion';
+import { obtenerEntidadActiva, obtenerSesion } from '../core/state';
 import type { Rol } from '../types/entities';
 import { boton, h } from './ui';
 
@@ -8,14 +8,20 @@ interface EnlaceMenu {
 }
 
 const MENU: Record<Rol | 'INVITADO', EnlaceMenu[]> = {
-  ALUMNO: [
+  CLIENTE: [
     { texto: 'Mis pérdidas', href: '/perdidas' },
     { texto: 'Objetos encontrados', href: '/hallazgos' },
     { texto: 'Mis reclamaciones', href: '/reclamaciones' },
   ],
-  CONSERJERIA: [
-    { texto: 'Reclamaciones', href: '/conserjeria/reclamaciones' },
-    { texto: 'Hallazgos', href: '/conserjeria/hallazgos' },
+  GESTOR: [
+    { texto: 'Reclamaciones', href: '/gestor/reclamaciones' },
+    { texto: 'Hallazgos', href: '/gestor/hallazgos' },
+    { texto: 'Zonas', href: '/gestor/zonas' },
+    { texto: 'Mi entidad', href: '/gestor/entidad' },
+  ],
+  SUPERADMIN: [
+    { texto: 'Entidades', href: '/admin' },
+    { texto: 'Supervisión', href: '/admin/supervision' },
   ],
   INVITADO: [
     { texto: 'Entrar', href: '/login' },
@@ -30,6 +36,12 @@ export function enlacesPara(rol: Rol | null): EnlaceMenu[] {
 /** Un enlace está activo si coincide con la ruta o es un prefijo de ella ("/perdidas/123"). */
 export function esActivo(href: string, pathname: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function textoRol(rol: Rol): string {
+  if (rol === 'SUPERADMIN') return 'Superadmin';
+  if (rol === 'GESTOR') return 'Gestor/a';
+  return 'Cliente';
 }
 
 export function crearNavbar(opciones: { alCerrarSesion: () => void }): {
@@ -57,6 +69,8 @@ export function crearNavbar(opciones: { alCerrarSesion: () => void }): {
       );
     });
 
+    const entidad = obtenerEntidadActiva();
+
     const usuario = sesion
       ? h(
           'div',
@@ -65,7 +79,13 @@ export function crearNavbar(opciones: { alCerrarSesion: () => void }): {
             'div',
             { class: 'text-right leading-tight' },
             h('p', { class: 'text-sm font-medium text-slate-800', 'data-testid': 'usuario-nombre' }, sesion.usuario.nombre),
-            h('p', { class: 'text-xs text-slate-500' }, rol === 'CONSERJERIA' ? 'Conserjería' : 'Alumno/a'),
+            h(
+              'p',
+              { class: 'text-xs text-slate-500' },
+              sesion.usuario.rol === 'CLIENTE' && entidad
+                ? `${textoRol(sesion.usuario.rol)} · ${entidad.nombre}`
+                : textoRol(sesion.usuario.rol),
+            ),
           ),
           boton('Salir', { variante: 'secundario', pequeno: true, alPulsar: opciones.alCerrarSesion, testid: 'cerrar-sesion' }),
         )
@@ -79,7 +99,7 @@ export function crearNavbar(opciones: { alCerrarSesion: () => void }): {
           'a',
           { href: '/', class: 'flex items-center gap-2 text-lg font-bold text-slate-900' },
           h('span', { class: 'grid h-8 w-8 place-items-center rounded-lg bg-indigo-600 text-sm text-white', 'aria-hidden': 'true' }, 'CD'),
-          'Conserjería Digital',
+          'Objetos Perdidos',
         ),
         h('nav', { class: 'flex flex-wrap gap-1', 'aria-label': 'Principal' }, enlaces),
         usuario,

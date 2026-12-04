@@ -1,8 +1,7 @@
-// Conserjería: revisar reclamaciones (aprobar / rechazar) y confirmar la entrega física.
+// GESTOR: revisar reclamaciones (aprobar / rechazar) y confirmar la entrega física.
 import {
   alerta,
   botonConfirmable,
-  chip,
   claseBoton,
   dato,
   enlace,
@@ -15,8 +14,9 @@ import {
   toast,
   vacio,
 } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
+import { zonasService } from '../services/zonas.service';
 import type { HallazgoAdmin, Reclamacion, ReclamacionDetalle } from '../types/entities';
 import { formatearFecha, resumir } from '../utils/formato';
 import { similitudPalabras } from '../utils/texto';
@@ -68,12 +68,12 @@ function filaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoAdmin): HT
       'div',
       { class: 'flex items-center gap-3' },
       insigniaEstado(reclamacion.estado),
-      h('a', { href: `/conserjeria/reclamaciones/${reclamacion.id}`, class: claseBoton('secundario', true), 'data-testid': 'revisar' }, 'Revisar'),
+      h('a', { href: `/gestor/reclamaciones/${reclamacion.id}`, class: claseBoton('secundario', true), 'data-testid': 'revisar' }, 'Revisar'),
     ),
   );
 }
 
-export async function vistaReclamacionesConserjeria(ctx: ContextoRuta): Promise<HTMLElement> {
+export async function vistaReclamacionesGestor(ctx: ContextoRuta): Promise<HTMLElement> {
   const [reclamaciones, hallazgos] = await Promise.all([api.reclamaciones.todas(), api.hallazgos.listarAdmin()]);
   const hallazgosPorId = new Map(hallazgos.map((x) => [x.id, x]));
   const parametro = ctx.query.get('estado');
@@ -103,8 +103,7 @@ export async function vistaReclamacionesConserjeria(ctx: ContextoRuta): Promise<
       filtro,
       (valor) => {
         filtro = valor;
-        // Se refleja el filtro en la URL sin añadir entradas al historial.
-        window.history.replaceState(null, '', `/conserjeria/reclamaciones?estado=${valor}`);
+        window.history.replaceState(null, '', `/gestor/reclamaciones?estado=${valor}`);
         pintar();
       },
     ),
@@ -156,7 +155,7 @@ function accionesReclamacion(detalle: ReclamacionDetalle, recargar: () => void):
     ];
   } else if (reclamacion.estado === 'APROBADA' && !reclamacion.fecha_entrega) {
     contenido = [
-      h('p', { class: 'text-sm text-slate-600' }, 'Cuando el alumno/a recoja el objeto, confirma la entrega. Su pérdida se marcará como resuelta.'),
+      h('p', { class: 'text-sm text-slate-600' }, 'Cuando el cliente recoja el objeto, confirma la entrega. Su pérdida se marcará como resuelta.'),
       botonConfirmable(
         'Confirmar entrega',
         '¿Entregado? Pulsa otra vez',
@@ -178,26 +177,28 @@ function accionesReclamacion(detalle: ReclamacionDetalle, recargar: () => void):
 
 export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLElement> {
   const detalle = await api.reclamaciones.detalle(ctx.params.id);
+  const [zonas] = await Promise.all([zonasService.listar()]);
+  const nombreZona = new Map(zonas.map((z) => [z.id, z.nombre]));
   const { reclamacion, perdida, hallazgo } = detalle;
-  const recargar = (): void => ctx.navegar(`/conserjeria/reclamaciones/${reclamacion.id}`, { reemplazar: true });
+  const recargar = (): void => ctx.navegar(`/gestor/reclamaciones/${reclamacion.id}`, { reemplazar: true });
 
   return pagina(
     {
       titulo: 'Revisar reclamación',
       subtitulo: `Recibida el ${formatearFecha(reclamacion.creado_en)}`,
-      acciones: h('div', { class: 'flex items-center gap-3' }, insigniaEstado(reclamacion.estado), enlace('← Todas las reclamaciones', '/conserjeria/reclamaciones')),
+      acciones: h('div', { class: 'flex items-center gap-3' }, insigniaEstado(reclamacion.estado), enlace('← Todas las reclamaciones', '/gestor/reclamaciones')),
     },
     h(
       'div',
       { class: 'grid gap-4 md:grid-cols-2' },
       tarjeta([
-        h('p', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500' }, 'Respuesta del alumno/a'),
-        h('p', { class: 'mt-2 text-lg text-slate-900', 'data-testid': 'respuesta-alumno' }, reclamacion.respuesta_verificacion),
+        h('p', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500' }, 'Respuesta del cliente'),
+        h('p', { class: 'mt-2 text-lg text-slate-900', 'data-testid': 'respuesta-cliente' }, reclamacion.respuesta_verificacion),
       ]),
       h(
         'article',
         { class: 'rounded-xl bg-amber-50 p-5 shadow-sm ring-1 ring-amber-200' },
-        h('p', { class: 'text-xs font-medium uppercase tracking-wide text-amber-700' }, '🔒 Nota privada de conserjería'),
+        h('p', { class: 'text-xs font-medium uppercase tracking-wide text-amber-700' }, '🔒 Nota privada del gestor'),
         h('p', { class: 'mt-2 text-lg text-amber-950', 'data-testid': 'nota-privada' }, hallazgo.nota_privada),
       ),
     ),
@@ -212,21 +213,23 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
           { class: 'mt-4 grid gap-4 sm:grid-cols-2' },
           dato('Descripción', hallazgo.descripcion_publica),
           dato('Categoría', hallazgo.categoria),
-          dato('Zona', hallazgo.zona_encuentro),
+          dato('Zona', hallazgo.zona_id ? (nombreZona.get(hallazgo.zona_id) ?? '—') : '—'),
           dato('Fecha', formatearFecha(hallazgo.fecha_encuentro)),
         ),
       ]),
-      tarjeta([
-        h('div', { class: 'flex items-center justify-between' }, h('h2', { class: 'font-semibold text-slate-900' }, 'Pérdida reportada'), insigniaEstado(perdida.estado)),
-        h(
-          'dl',
-          { class: 'mt-4 grid gap-4 sm:grid-cols-2' },
-          dato('Descripción', perdida.descripcion),
-          dato('Categoría', perdida.categoria),
-          dato('Zonas', h('div', { class: 'flex flex-wrap gap-1' }, perdida.zonas_posibles.map(chip))),
-          dato('Fecha aprox.', formatearFecha(perdida.fecha_estimada)),
-        ),
-      ]),
+      perdida
+        ? tarjeta([
+            h('div', { class: 'flex items-center justify-between' }, h('h2', { class: 'font-semibold text-slate-900' }, 'Pérdida reportada'), insigniaEstado(perdida.estado)),
+            h(
+              'dl',
+              { class: 'mt-4 grid gap-4 sm:grid-cols-2' },
+              dato('Descripción', perdida.descripcion),
+              dato('Categoría', perdida.categoria),
+              dato('Zona', perdida.zona_id ? (nombreZona.get(perdida.zona_id) ?? '—') : '—'),
+              dato('Fecha aprox.', formatearFecha(perdida.fecha_estimada)),
+            ),
+          ])
+        : tarjeta([h('h2', { class: 'font-semibold text-slate-900' }, 'Pérdida'), h('p', { class: 'mt-2 text-sm text-slate-500' }, 'Sin pérdida asociada.')]),
     ),
     accionesReclamacion(detalle, recargar),
   );

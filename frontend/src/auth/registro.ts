@@ -11,7 +11,7 @@ import {
   mostrarErrores,
   valorCampo,
 } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
 import { hayErrores, PASSWORD_MINIMA, validarRegistro } from '../utils/validacion';
 import { entrar, marcoAuth } from './login';
@@ -57,7 +57,7 @@ export function vistaRegistro(ctx: ContextoRuta): HTMLElement {
 
     void conCarga(enviar, async () => {
       try {
-        // El rol no se envía: el backend asigna siempre ALUMNO.
+        // El rol no se envía: el backend asigna siempre CLIENTE.
         entrar(ctx, await api.auth.registro({ nombre: datos.nombre, email: datos.email, password: datos.password }));
       } catch (error) {
         mostrarErrores(form, erroresDeApi(error));
@@ -68,7 +68,7 @@ export function vistaRegistro(ctx: ContextoRuta): HTMLElement {
 
   return marcoAuth(
     'Crea tu cuenta',
-    'Las cuentas nuevas son de alumnado. Las de conserjería las da de alta el centro.',
+    'Las cuentas nuevas son de cliente. Las de gestor y superadmin las da de alta la plataforma.',
     form,
     h('p', { class: 'mt-6 text-center text-sm text-slate-500' }, '¿Ya tienes cuenta? ', enlace('Inicia sesión', '/login')),
   );

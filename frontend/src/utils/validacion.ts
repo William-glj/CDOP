@@ -25,21 +25,6 @@ export function hayErrores(errores: Errores): boolean {
   return Object.keys(errores).length > 0;
 }
 
-/** "Biblioteca, cafetería ,, Gimnasio" → ["Biblioteca", "cafetería", "Gimnasio"] sin duplicados. */
-export function parsearZonas(texto: string): string[] {
-  const vistas = new Set<string>();
-  const zonas: string[] = [];
-  for (const trozo of texto.split(',')) {
-    const zona = trozo.trim();
-    const clave = zona.toLowerCase();
-    if (zona && !vistas.has(clave)) {
-      vistas.add(clave);
-      zonas.push(zona);
-    }
-  }
-  return zonas;
-}
-
 export function validarLogin(datos: { email: string; password: string }): Errores {
   const errores: Errores = {};
   if (!datos.email.trim()) errores.email = 'Introduce tu email';
@@ -77,14 +62,13 @@ export function validarPerdida(datos: {
   categoria: string;
   descripcion: string;
   fecha_estimada: string;
-  zonas_posibles: string[];
+  zona_id: string;
 }): Errores {
   const errores: Errores = {};
   if (!datos.categoria.trim()) errores.categoria = 'Elige una categoría';
   if (datos.descripcion.trim().length < 5) errores.descripcion = 'Describe el objeto (mínimo 5 caracteres)';
   const errorFecha = validarFechaPasada(datos.fecha_estimada, false);
   if (errorFecha) errores.fecha_estimada = errorFecha;
-  if (datos.zonas_posibles.length === 0) errores.zonas_posibles = 'Indica al menos una zona';
   return errores;
 }
 
@@ -92,7 +76,7 @@ export function validarHallazgo(datos: {
   categoria: string;
   descripcion_publica: string;
   nota_privada: string;
-  zona_encuentro: string;
+  zona_id: string;
   fecha_encuentro: string;
 }): Errores {
   const errores: Errores = {};
@@ -103,7 +87,7 @@ export function validarHallazgo(datos: {
   if (datos.nota_privada.trim().length < 3) {
     errores.nota_privada = 'Añade un detalle privado para verificar al dueño';
   }
-  if (!datos.zona_encuentro.trim()) errores.zona_encuentro = 'Indica dónde se encontró';
+  if (!datos.zona_id.trim()) errores.zona_id = 'Indica dónde se encontró';
   const errorFecha = validarFechaPasada(datos.fecha_encuentro, true);
   if (errorFecha) errores.fecha_encuentro = errorFecha;
   return errores;

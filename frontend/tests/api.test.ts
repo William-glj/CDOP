@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, configurarApi, peticion } from '../src/core/api';
-import { guardarSesion } from '../src/core/sesion';
+import { api, ApiError, configurarApi, peticion } from '../src/core/apiClient';
+import { guardarEntidadActiva, guardarSesion } from '../src/core/state';
 import { respuestaAuth, respuestaJson } from './helpers';
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -37,14 +37,24 @@ describe('peticion', () => {
     guardarSesion(sesion);
     fetchMock.mockResolvedValue(respuestaJson({ id: 'p1' }, 201));
 
-    await api.perdidas.crear({ categoria: 'Ropa', descripcion: 'Sudadera', zonas_posibles: ['Patio'] });
+    await api.perdidas.crear({ categoria: 'Ropa', descripcion: 'Sudadera', zona_id: 'z1' });
 
     const { init } = ultimaLlamada();
     const cabeceras = init.headers as Record<string, string>;
     expect(init.method).toBe('POST');
     expect(cabeceras.Authorization).toBe(`Bearer ${sesion.token}`);
     expect(cabeceras['Content-Type']).toBe('application/json');
-    expect(JSON.parse(String(init.body))).toEqual({ categoria: 'Ropa', descripcion: 'Sudadera', zonas_posibles: ['Patio'] });
+    expect(JSON.parse(String(init.body))).toEqual({ categoria: 'Ropa', descripcion: 'Sudadera', zona_id: 'z1' });
+  });
+
+  it('envía la cabecera X-Entidad-Id cuando el cliente tiene una entidad activa', async () => {
+    guardarEntidadActiva({ id: 'e1', nombre: 'Instituto' });
+    fetchMock.mockResolvedValue(respuestaJson([]));
+
+    await api.perdidas.listar();
+
+    const cabeceras = ultimaLlamada().init.headers as Record<string, string>;
+    expect(cabeceras['X-Entidad-Id']).toBe('e1');
   });
 
   it('codifica los identificadores en la URL', async () => {

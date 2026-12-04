@@ -11,10 +11,10 @@ import {
   toast,
   valorCampo,
 } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import { destinoSeguro, rutaInicio } from '../core/router';
 import type { ContextoRuta } from '../core/router';
-import { guardarSesion } from '../core/sesion';
+import { guardarSesion } from '../core/state';
 import type { AuthResponse } from '../types/entities';
 import { hayErrores, validarLogin } from '../utils/validacion';
 import { googleDisponible, montarBotonGoogle } from './google';
@@ -87,7 +87,7 @@ export function vistaLogin(ctx: ContextoRuta): HTMLElement {
 
   return marcoAuth(
     'Inicia sesión',
-    'Accede para reportar pérdidas o gestionar los objetos encontrados.',
+    'Reporta objetos perdidos o gestiona los de tu centro.',
     form,
     ...(googleDisponible()
       ? [
@@ -109,8 +109,9 @@ export function vistaLogin(ctx: ContextoRuta): HTMLElement {
       h(
         'ul',
         { class: 'mt-2 space-y-1' },
-        h('li', {}, 'Conserjería: conserje@demo.edu'),
-        h('li', {}, 'Alumno: alumno@demo.edu'),
+        h('li', {}, 'Superadmin: superadmin@demo.com'),
+        h('li', {}, 'Gestor: gestor@instituto.demo'),
+        h('li', {}, 'Cliente: cliente@demo.com'),
         h('li', {}, 'Contraseña: Password123!'),
       ),
     ),

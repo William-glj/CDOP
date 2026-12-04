@@ -34,8 +34,9 @@ interface RutaCompilada {
 }
 
 export function rutaInicio(rol: Rol | null): string {
-  if (rol === 'ALUMNO') return '/perdidas';
-  if (rol === 'CONSERJERIA') return '/conserjeria/reclamaciones';
+  if (rol === 'CLIENTE') return '/entidades';
+  if (rol === 'GESTOR') return '/gestor/reclamaciones';
+  if (rol === 'SUPERADMIN') return '/admin';
   return '/login';
 }
 

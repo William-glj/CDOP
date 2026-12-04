@@ -1,7 +1,7 @@
 // Páginas del sistema: 403, 404 y error de carga.
-import { ApiError } from '../core/api';
+import { ApiError } from '../core/apiClient';
 import { rutaInicio } from '../core/router';
-import { rolActual } from '../core/sesion';
+import { rolActual } from '../core/state';
 import { claseBoton, h, mensajeDeError } from './ui';
 
 function paginaSistema(codigo: string, titulo: string, mensaje: string, testid: string): HTMLElement {

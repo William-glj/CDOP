@@ -1,8 +1,8 @@
 // Formularios compartidos entre varias vistas (pérdidas y reclamaciones).
-import type { Perdida, PerdidaInput } from '../types/entities';
-import { CATEGORIAS, ZONAS } from '../utils/catalogos';
+import type { Perdida, PerdidaInput, Zona } from '../types/entities';
+import { CATEGORIAS } from '../utils/catalogos';
 import { aFechaInput, fechaHoy, resumir } from '../utils/formato';
-import { hayErrores, parsearZonas, validarPerdida, validarReclamacion } from '../utils/validacion';
+import { hayErrores, validarPerdida, validarReclamacion } from '../utils/validacion';
 import {
   alerta,
   boton,
@@ -16,37 +16,43 @@ import {
   valorCampo,
 } from './ui';
 
+const CLASE_SELECT =
+  'mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-slate-900 shadow-sm ' +
+  'ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm';
+
+/** Selector dinámico de zona: las opciones dependen de la entidad activa. */
+function selectorZona(zonas: Zona[]): HTMLElement {
+  const id = 'campo-zona_id';
+  return h(
+    'div',
+    {},
+    h('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, 'Zona donde pudo ser'),
+    h(
+      'select',
+      { id, name: 'zona_id', class: CLASE_SELECT },
+      h('option', { value: '' }, 'No estoy seguro/a'),
+      zonas.map((zona) => h('option', { value: zona.id }, zona.nombre)),
+    ),
+    h('p', { id: 'error-zona_id', class: 'mt-1 hidden text-sm text-rose-600', 'data-error-de': 'zona_id' }),
+  );
+}
+
 export function formularioPerdida(opciones: {
+  zonas: Zona[];
   inicial?: Perdida;
   textoBoton: string;
   alEnviar: (datos: PerdidaInput) => Promise<void>;
   alCancelar?: () => void;
 }): HTMLFormElement {
-  const { inicial } = opciones;
-  const zonasIniciales = new Set(inicial?.zonas_posibles ?? []);
-  const otrasZonas = (inicial?.zonas_posibles ?? []).filter((z) => !(ZONAS as readonly string[]).includes(z));
+  const { inicial, zonas } = opciones;
+  const zonaInicial = inicial?.zona_id ?? '';
 
   const zonaError = h('div');
   const enviar = boton(opciones.textoBoton, { tipo: 'submit', testid: 'guardar-perdida' });
-
-  const casillas = h(
-    'div',
-    { class: 'mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4' },
-    ZONAS.map((zona) =>
-      h(
-        'label',
-        { class: 'flex items-center gap-2 text-sm text-slate-700' },
-        h('input', {
-          type: 'checkbox',
-          name: 'zonas',
-          value: zona,
-          checked: zonasIniciales.has(zona),
-          class: 'h-4 w-4 rounded border-slate-300 text-indigo-600',
-        }),
-        zona,
-      ),
-    ),
-  );
+  const zonaSelector = selectorZona(zonas);
+  // Dejar preseleccionada la zona inicial.
+  const selectZona = zonaSelector.querySelector<HTMLSelectElement>('select');
+  if (selectZona && zonaInicial) selectZona.value = zonaInicial;
 
   const form = h(
     'form',
@@ -70,23 +76,7 @@ export function formularioPerdida(opciones: {
       placeholder: 'Ej.: Sudadera azul marino con capucha, talla M',
       valor: inicial?.descripcion,
     }),
-    h(
-      'fieldset',
-      {},
-      h('legend', { class: 'block text-sm font-medium text-slate-700' }, '¿Dónde pudo ser?'),
-      casillas,
-      h(
-        'div',
-        { class: 'mt-3' },
-        campo({
-          etiqueta: 'Otras zonas (separadas por comas)',
-          nombre: 'otras_zonas',
-          valor: otrasZonas.join(', '),
-          placeholder: 'Ej.: Aula 2A, Vestuarios',
-        }),
-      ),
-      h('p', { class: 'mt-1 hidden text-sm text-rose-600', 'data-error-de': 'zonas_posibles' }),
-    ),
+    zonaSelector,
     zonaError,
     h(
       'div',
@@ -101,14 +91,13 @@ export function formularioPerdida(opciones: {
     limpiarErrores(form);
     zonaError.replaceChildren();
 
-    const marcadas = new FormData(form).getAll('zonas').map(String);
-    const zonas = parsearZonas([...marcadas, valorCampo(form, 'otras_zonas')].join(','));
     const fecha = valorCampo(form, 'fecha_estimada');
+    const zonaId = valorCampo(form, 'zona_id');
     const borrador = {
       categoria: valorCampo(form, 'categoria'),
       descripcion: valorCampo(form, 'descripcion'),
       fecha_estimada: fecha,
-      zonas_posibles: zonas,
+      zona_id: zonaId,
     };
 
     const errores = validarPerdida(borrador);
@@ -120,8 +109,8 @@ export function formularioPerdida(opciones: {
     const datos: PerdidaInput = {
       categoria: borrador.categoria,
       descripcion: borrador.descripcion,
-      zonas_posibles: borrador.zonas_posibles,
       ...(fecha ? { fecha_estimada: fecha } : {}),
+      ...(zonaId ? { zona_id: zonaId } : {}),
     };
 
     void conCarga(enviar, async () => {
@@ -139,7 +128,7 @@ export function formularioPerdida(opciones: {
 
 /**
  * Formulario para reclamar un hallazgo. Si se pasan varias pérdidas abiertas,
- * el alumno elige a cuál corresponde; si solo hay una, va fija.
+ * el cliente elige a cuál corresponde; si solo hay una, va fija.
  */
 export function formularioReclamacion(opciones: {
   perdidas: Perdida[];
@@ -178,7 +167,7 @@ export function formularioReclamacion(opciones: {
       nombre: 'respuesta_verificacion',
       tipo: 'textarea',
       placeholder: 'Ej.: Tiene una pegatina roja en la tapa y mis iniciales por dentro',
-      ayuda: 'Describe un detalle que no aparezca en la descripción pública. Conserjería lo comparará con su nota privada.',
+      ayuda: 'Describe un detalle que no aparezca en la descripción pública. El gestor lo comparará con su nota privada.',
     }),
     zonaError,
     h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'secundario', alPulsar: opciones.alCancelar }), enviar),

@@ -5,7 +5,6 @@ import {
   esEmail,
   esFechaValida,
   hayErrores,
-  parsearZonas,
   validarHallazgo,
   validarLogin,
   validarPerdida,
@@ -47,11 +46,6 @@ describe('validacion', () => {
     expect(esFechaValida('28/02/2026')).toBe(false);
   });
 
-  it('parsea zonas quitando vacíos y duplicados', () => {
-    expect(parsearZonas('Biblioteca, cafetería ,, biblioteca,Patio')).toEqual(['Biblioteca', 'cafetería', 'Patio']);
-    expect(parsearZonas('')).toEqual([]);
-  });
-
   it('valida el login', () => {
     expect(validarLogin({ email: '', password: '' })).toEqual({ email: 'Introduce tu email', password: 'Introduce tu contraseña' });
     expect(hayErrores(validarLogin({ email: 'a@b.es', password: 'x' }))).toBe(false);
@@ -67,29 +61,28 @@ describe('validacion', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 2, 12));
     try {
-      expect(validarPerdida({ categoria: '', descripcion: 'abc', fecha_estimada: '2026-12-03', zonas_posibles: [] })).toEqual({
+      expect(validarPerdida({ categoria: '', descripcion: 'abc', fecha_estimada: '2026-12-03', zona_id: '' })).toEqual({
         categoria: 'Elige una categoría',
         descripcion: 'Describe el objeto (mínimo 5 caracteres)',
         fecha_estimada: 'La fecha no puede ser futura',
-        zonas_posibles: 'Indica al menos una zona',
       });
       expect(
-        validarPerdida({ categoria: 'Ropa', descripcion: 'Sudadera azul', fecha_estimada: '', zonas_posibles: ['Patio'] }),
+        validarPerdida({ categoria: 'Ropa', descripcion: 'Sudadera azul', fecha_estimada: '', zona_id: 'z1' }),
       ).toEqual({});
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('valida un hallazgo (la fecha y la nota privada son obligatorias)', () => {
+  it('valida un hallazgo (la fecha, la zona y la nota privada son obligatorias)', () => {
     const errores = validarHallazgo({
       categoria: 'Ropa',
       descripcion_publica: 'Sudadera azul',
       nota_privada: '',
-      zona_encuentro: 'Patio',
+      zona_id: '',
       fecha_encuentro: '',
     });
-    expect(Object.keys(errores).sort()).toEqual(['fecha_encuentro', 'nota_privada']);
+    expect(Object.keys(errores).sort()).toEqual(['fecha_encuentro', 'nota_privada', 'zona_id']);
   });
 
   it('valida una reclamación', () => {

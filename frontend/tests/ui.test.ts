@@ -12,7 +12,7 @@ import {
   toast,
   valorCampo,
 } from '../src/components/ui';
-import { ApiError } from '../src/core/api';
+import { ApiError } from '../src/core/apiClient';
 
 beforeEach(() => {
   document.body.replaceChildren();
@@ -128,8 +128,8 @@ describe('otros componentes', () => {
 
   it('el menú depende del rol y marca el enlace activo', () => {
     expect(enlacesPara(null).map((e) => e.href)).toEqual(['/login', '/registro']);
-    expect(enlacesPara('CONSERJERIA').map((e) => e.href)).toContain('/conserjeria/hallazgos');
-    expect(enlacesPara('ALUMNO').map((e) => e.href)).not.toContain('/conserjeria/hallazgos');
+    expect(enlacesPara('GESTOR').map((e) => e.href)).toContain('/gestor/hallazgos');
+    expect(enlacesPara('CLIENTE').map((e) => e.href)).not.toContain('/gestor/hallazgos');
     expect(esActivo('/perdidas', '/perdidas/12')).toBe(true);
     expect(esActivo('/perdidas', '/perdidasx')).toBe(false);
   });

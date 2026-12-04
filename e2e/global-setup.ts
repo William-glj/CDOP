@@ -1,6 +1,6 @@
 // Prepara la base de datos para los E2E: aplica el esquema si falta y carga el
-// seed de demo (idempotente: usa ON CONFLICT DO NOTHING). Así existe siempre la
-// cuenta de conserjería, que no se puede crear desde la app.
+// seed de demo (idempotente: usa ON CONFLICT DO NOTHING). Así existen siempre las
+// cuentas de demo (superadmin, gestor y cliente), que no se pueden crear desde la app.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

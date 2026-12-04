@@ -1,8 +1,7 @@
-// Alumno: detalle de una pérdida con sus coincidencias y catálogo de objetos encontrados.
+// CLIENTE: detalle de una pérdida con sus coincidencias y catálogo de objetos encontrados.
 import { formularioPerdida, formularioReclamacion } from '../components/formularios';
 import {
   boton,
-  chip,
   dato,
   enlace,
   h,
@@ -12,8 +11,10 @@ import {
   toast,
   vacio,
 } from '../components/ui';
-import { api } from '../core/api';
+import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
+import { obtenerEntidadActiva } from '../core/state';
+import { zonasService } from '../services/zonas.service';
 import type { HallazgoPublico, Perdida, Reclamacion } from '../types/entities';
 import { CATEGORIAS } from '../utils/catalogos';
 import { formatearFecha, pluralizar } from '../utils/formato';
@@ -48,6 +49,7 @@ function barraAfinidad(puntuacion: number): HTMLElement {
 /** Tarjeta de hallazgo (vista pública) con el botón para reclamarlo. */
 function tarjetaHallazgo(opciones: {
   hallazgo: HallazgoPublico;
+  zonaNombre: string | null;
   puntuacion?: number;
   perdidasAbiertas: Perdida[];
   yaReclamado: boolean;
@@ -104,7 +106,7 @@ function tarjetaHallazgo(opciones: {
       h(
         'p',
         { class: 'mt-2 text-sm text-slate-500' },
-        `Encontrado en ${hallazgo.zona_encuentro} el ${formatearFecha(hallazgo.fecha_encuentro)}`,
+        `Encontrado${opciones.zonaNombre ? ` en ${opciones.zonaNombre}` : ''} el ${formatearFecha(hallazgo.fecha_encuentro)}`,
       ),
       opciones.puntuacion !== undefined ? barraAfinidad(opciones.puntuacion) : null,
       zonaAccion,
@@ -121,11 +123,22 @@ function hallazgosReclamados(reclamaciones: Reclamacion[], perdidaId?: string): 
 }
 
 export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElement> {
+  if (!obtenerEntidadActiva()) {
+    ctx.navegar('/entidades', { reemplazar: true });
+    return h('div');
+  }
+
   const perdidaId = ctx.params.id;
-  const [perdida, reclamaciones] = await Promise.all([api.perdidas.obtener(perdidaId), api.reclamaciones.mias()]);
+  const [perdida, reclamaciones, zonas] = await Promise.all([
+    api.perdidas.obtener(perdidaId),
+    api.reclamaciones.mias(),
+    zonasService.listar(),
+  ]);
+  const nombreZona = new Map(zonas.map((z) => [z.id, z.nombre]));
   const abierta = perdida.estado === 'ABIERTA';
   const coincidencias = abierta ? await api.coincidencias.paraPerdida(perdidaId) : [];
   const reclamados = hallazgosReclamados(reclamaciones, perdidaId);
+  const zonaPerdida = nombreZona.get(perdida.zona_id ?? '') ?? null;
 
   const zonaResumen = h('div');
   const pintarResumen = (): void => {
@@ -147,7 +160,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
           { class: 'mt-4 grid gap-4 sm:grid-cols-3' },
           dato('Categoría', perdida.categoria),
           dato('Fecha aproximada', formatearFecha(perdida.fecha_estimada)),
-          dato('Zonas', h('div', { class: 'flex flex-wrap gap-1' }, perdida.zonas_posibles.map(chip))),
+          dato('Zona', zonaPerdida ?? '—'),
         ),
       ]),
     );
@@ -158,6 +171,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
       tarjeta([
         h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Editar pérdida'),
         formularioPerdida({
+          zonas,
           inicial: perdida,
           textoBoton: 'Guardar cambios',
           alCancelar: pintarResumen,
@@ -175,7 +189,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
 
   const reclamar = async (datos: { perdida_id: string; respuesta_verificacion: string }, hallazgoId: string): Promise<void> => {
     await api.reclamaciones.crear({ ...datos, hallazgo_id: hallazgoId });
-    toast('Reclamación enviada. Conserjería la revisará pronto.');
+    toast('Reclamación enviada. El gestor la revisará pronto.');
     ctx.navegar('/reclamaciones');
   };
 
@@ -189,6 +203,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
           coincidencias.map((c) =>
             tarjetaHallazgo({
               hallazgo: c.hallazgo,
+              zonaNombre: nombreZona.get(c.hallazgo.zona_id ?? '') ?? null,
               puntuacion: c.puntuacion,
               perdidasAbiertas: [perdida],
               yaReclamado: reclamados.has(c.hallazgo.id),
@@ -217,16 +232,23 @@ export function filtrarHallazgos(hallazgos: HallazgoPublico[], categoria: string
   return hallazgos.filter((hallazgo) => {
     if (categoria && hallazgo.categoria !== categoria) return false;
     if (!termino) return true;
-    return normalizarTexto(`${hallazgo.descripcion_publica} ${hallazgo.zona_encuentro} ${hallazgo.categoria}`).includes(termino);
+    return normalizarTexto(`${hallazgo.descripcion_publica} ${hallazgo.categoria}`).includes(termino);
   });
 }
 
 export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLElement> {
-  const [hallazgos, perdidas, reclamaciones] = await Promise.all([
+  if (!obtenerEntidadActiva()) {
+    ctx.navegar('/entidades', { reemplazar: true });
+    return h('div');
+  }
+
+  const [hallazgos, perdidas, reclamaciones, zonas] = await Promise.all([
     api.hallazgos.listarPublicos(),
     api.perdidas.listar(),
     api.reclamaciones.mias(),
+    zonasService.listar(),
   ]);
+  const nombreZona = new Map(zonas.map((z) => [z.id, z.nombre]));
   const enCustodia = hallazgos.filter((x) => x.estado === 'EN_CUSTODIA');
   const abiertas = perdidas.filter((p) => p.estado === 'ABIERTA');
   const reclamados = hallazgosReclamados(reclamaciones);
@@ -252,11 +274,12 @@ export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLEle
         ? visibles.map((hallazgo) =>
             tarjetaHallazgo({
               hallazgo,
+              zonaNombre: nombreZona.get(hallazgo.zona_id ?? '') ?? null,
               perdidasAbiertas: abiertas,
               yaReclamado: reclamados.has(hallazgo.id),
               alReclamar: async (datos) => {
                 await api.reclamaciones.crear({ ...datos, hallazgo_id: hallazgo.id });
-                toast('Reclamación enviada. Conserjería la revisará pronto.');
+                toast('Reclamación enviada. El gestor la revisará pronto.');
                 ctx.navegar('/reclamaciones');
               },
             }),
@@ -272,7 +295,7 @@ export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLEle
   return pagina(
     {
       titulo: 'Objetos encontrados',
-      subtitulo: `${pluralizar(enCustodia.length, 'objeto', 'objetos')} en custodia de conserjería. Los detalles que identifican al dueño no se muestran.`,
+      subtitulo: `${pluralizar(enCustodia.length, 'objeto', 'objetos')} en custodia de tu centro. Los detalles que identifican al dueño no se muestran.`,
     },
     h('div', { class: 'flex flex-wrap gap-3' }, buscador, filtroCategoria),
     lista,
