@@ -16,16 +16,16 @@ afterAll(async () => {
 });
 
 describe('API /api/auth', () => {
-  it('registra un usuario con rol ALUMNO por defecto (201)', async () => {
+  it('registra un usuario con rol CLIENTE por defecto (201)', async () => {
     const res = await request(app).post('/api/auth/registro').send({
-      nombre: 'Alumno',
-      email: 'alumno@test.com',
+      nombre: 'Cliente',
+      email: 'cliente@test.com',
       password: 'Password123!',
     });
 
     expect(res.status).toBe(201);
     expect(res.body.token).toBeDefined();
-    expect(res.body.usuario.rol).toBe('ALUMNO');
+    expect(res.body.usuario.rol).toBe('CLIENTE');
     expect(res.body.usuario).not.toHaveProperty('password_hash');
     expect(res.body.usuario).not.toHaveProperty('google_id');
   });
@@ -35,11 +35,11 @@ describe('API /api/auth', () => {
       nombre: 'Atacante',
       email: 'atacante@test.com',
       password: 'Password123!',
-      rol: 'CONSERJERIA',
+      rol: 'GESTOR',
     });
 
     expect(res.status).toBe(201);
-    expect(res.body.usuario.rol).toBe('ALUMNO');
+    expect(res.body.usuario.rol).toBe('CLIENTE');
   });
 
   it('rechaza email con formato inválido (400)', async () => {

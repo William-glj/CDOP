@@ -4,41 +4,61 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../http/errores.js';
+import type { EstadoPerdida } from '../types/entities.js';
 import * as perdidasRepo from './perdidas.repository.js';
 
 export async function crearPerdida(
-  alumnoId: string,
+  usuarioId: string,
+  entidadId: string,
   input: CrearPerdidaDTO,
 ): Promise<PerdidaDTO> {
   return perdidasRepo.crear({
-    alumnoId,
+    entidadId,
+    zonaId: input.zona_id ?? null,
+    usuarioId,
     categoria: input.categoria,
     descripcion: input.descripcion,
     fechaEstimada: input.fecha_estimada ?? null,
-    zonasPosibles: input.zonas_posibles,
   });
 }
 
-export async function listarMisPerdidas(alumnoId: string): Promise<PerdidaDTO[]> {
-  return perdidasRepo.listarPorAlumno(alumnoId);
+export async function listarMisPerdidas(usuarioId: string): Promise<PerdidaDTO[]> {
+  return perdidasRepo.listarPorUsuario(usuarioId);
+}
+
+/** SUPERADMIN: listado global de pérdidas. */
+export async function listarTodas(): Promise<PerdidaDTO[]> {
+  return perdidasRepo.listarTodas();
+}
+
+/** SUPERADMIN: corrige el estado de una pérdida. */
+export async function actualizarEstadoAdmin(
+  perdidaId: string,
+  estado: EstadoPerdida,
+): Promise<PerdidaDTO> {
+  const actualizada = await perdidasRepo.actualizarEstado(perdidaId, estado);
+  if (!actualizada) {
+    throw new NotFoundError('Pérdida no encontrada');
+  }
+  return actualizada;
 }
 
 export async function obtenerPerdida(
-  alumnoId: string,
+  usuarioId: string,
   perdidaId: string,
 ): Promise<PerdidaDTO> {
   const perdida = await perdidasRepo.findById(perdidaId);
   if (!perdida) {
     throw new NotFoundError('Pérdida no encontrada');
   }
-  if (perdida.alumno_id !== alumnoId) {
+  if (perdida.usuario_id !== usuarioId) {
     throw new ForbiddenError('No tienes permiso sobre esta pérdida');
   }
   return perdida;
 }
 
 export async function editarPerdida(
-  alumnoId: string,
+  usuarioId: string,
   perdidaId: string,
   input: CrearPerdidaDTO,
 ): Promise<PerdidaDTO> {
@@ -46,7 +66,7 @@ export async function editarPerdida(
   if (!perdida) {
     throw new NotFoundError('Pérdida no encontrada');
   }
-  if (perdida.alumno_id !== alumnoId) {
+  if (perdida.usuario_id !== usuarioId) {
     throw new ForbiddenError('No tienes permiso sobre esta pérdida');
   }
   if (perdida.estado !== 'ABIERTA') {
@@ -57,7 +77,7 @@ export async function editarPerdida(
     categoria: input.categoria,
     descripcion: input.descripcion,
     fechaEstimada: input.fecha_estimada ?? null,
-    zonasPosibles: input.zonas_posibles,
+    zonaId: input.zona_id ?? null,
   });
   if (!actualizada) {
     throw new NotFoundError('Pérdida no encontrada');
@@ -66,14 +86,14 @@ export async function editarPerdida(
 }
 
 export async function cerrarPerdida(
-  alumnoId: string,
+  usuarioId: string,
   perdidaId: string,
 ): Promise<PerdidaDTO> {
   const perdida = await perdidasRepo.findById(perdidaId);
   if (!perdida) {
     throw new NotFoundError('Pérdida no encontrada');
   }
-  if (perdida.alumno_id !== alumnoId) {
+  if (perdida.usuario_id !== usuarioId) {
     throw new ForbiddenError('No tienes permiso sobre esta pérdida');
   }
   if (perdida.estado !== 'ABIERTA') {

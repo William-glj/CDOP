@@ -22,6 +22,7 @@ function emitirRespuesta(usuario: UsuarioEntity): AuthResponseDTO {
       sub: usuario.id,
       email: usuario.email,
       rol: usuario.rol,
+      entidadId: usuario.entidad_id,
     }),
     usuario: aUsuarioPublico(usuario),
   };
@@ -34,13 +35,14 @@ export async function registrar(input: RegistroDTO): Promise<AuthResponseDTO> {
   }
 
   const passwordHash = await bcrypt.hash(input.password, 10);
-  // El rol siempre es ALUMNO: las cuentas de conserjería se crean vía seed/DB.
+  // El rol siempre es CLIENTE: gestores y superadmin se crean vía seed/consola.
   const usuario = await crear({
     nombre: input.nombre,
     email: input.email,
     passwordHash,
     googleId: null,
-    rol: 'ALUMNO',
+    rol: 'CLIENTE',
+    entidadId: null,
   });
 
   return emitirRespuesta(usuario);
@@ -79,7 +81,8 @@ export async function loginConGoogle(idToken: string): Promise<AuthResponseDTO> 
     email: identidad.email,
     passwordHash: null,
     googleId: identidad.googleId,
-    rol: 'ALUMNO',
+    rol: 'CLIENTE',
+    entidadId: null,
   });
 
   return emitirRespuesta(nuevo);

@@ -25,9 +25,9 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../../src/http/errores.js';
-import { hallazgo, perdida, reclamacion } from './fixtures.js';
+import { ENTIDAD, hallazgo, perdida, reclamacion } from './fixtures.js';
 
-const ALUMNO = '00000000-0000-0000-0000-000000000001';
+const CLIENTE = '00000000-0000-0000-0000-000000000001';
 const OTRO = '00000000-0000-0000-0000-000000000999';
 
 const inputCrear = {
@@ -44,54 +44,54 @@ describe('reclamaciones.service', () => {
   describe('crearReclamacion', () => {
     it('crea una reclamación válida', async () => {
       vi.mocked(perdidasRepo.findById).mockResolvedValue(
-        perdida({ alumno_id: ALUMNO }),
+        perdida({ usuario_id: CLIENTE }),
       );
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
       vi.mocked(reclamacionesRepo.existe).mockResolvedValue(false);
       const creada = reclamacion();
       vi.mocked(reclamacionesRepo.crear).mockResolvedValue(creada);
 
-      const res = await crearReclamacion(ALUMNO, inputCrear);
+      const res = await crearReclamacion(CLIENTE, ENTIDAD, inputCrear);
       expect(res.estado).toBe('PENDIENTE');
     });
 
     it('rechaza reclamar una pérdida ajena (ForbiddenError)', async () => {
       vi.mocked(perdidasRepo.findById).mockResolvedValue(
-        perdida({ alumno_id: OTRO }),
+        perdida({ usuario_id: OTRO }),
       );
-      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(ForbiddenError);
+      await expect(crearReclamacion(CLIENTE, ENTIDAD, inputCrear)).rejects.toThrow(ForbiddenError);
     });
 
     it('rechaza pérdida inexistente (NotFoundError)', async () => {
       vi.mocked(perdidasRepo.findById).mockResolvedValue(null);
-      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(NotFoundError);
+      await expect(crearReclamacion(CLIENTE, ENTIDAD, inputCrear)).rejects.toThrow(NotFoundError);
     });
 
     it('rechaza hallazgo inexistente (NotFoundError)', async () => {
       vi.mocked(perdidasRepo.findById).mockResolvedValue(
-        perdida({ alumno_id: ALUMNO }),
+        perdida({ usuario_id: CLIENTE }),
       );
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(null);
-      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(NotFoundError);
+      await expect(crearReclamacion(CLIENTE, ENTIDAD, inputCrear)).rejects.toThrow(NotFoundError);
     });
 
     it('rechaza un hallazgo ya reservado o entregado (ConflictError)', async () => {
       vi.mocked(perdidasRepo.findById).mockResolvedValue(
-        perdida({ alumno_id: ALUMNO }),
+        perdida({ usuario_id: CLIENTE }),
       );
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(
         hallazgo({ estado: 'RESERVADO' }),
       );
-      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(ConflictError);
+      await expect(crearReclamacion(CLIENTE, ENTIDAD, inputCrear)).rejects.toThrow(ConflictError);
     });
 
-    it('rechaza duplicado sobre el mismo par pérdida/hallazgo (ConflictError)', async () => {
+    it('rechaza duplicado sobre el mismo hallazgo (ConflictError)', async () => {
       vi.mocked(perdidasRepo.findById).mockResolvedValue(
-        perdida({ alumno_id: ALUMNO }),
+        perdida({ usuario_id: CLIENTE }),
       );
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
       vi.mocked(reclamacionesRepo.existe).mockResolvedValue(true);
-      await expect(crearReclamacion(ALUMNO, inputCrear)).rejects.toThrow(ConflictError);
+      await expect(crearReclamacion(CLIENTE, ENTIDAD, inputCrear)).rejects.toThrow(ConflictError);
     });
   });
 
@@ -108,7 +108,7 @@ describe('reclamaciones.service', () => {
       );
       vi.mocked(reclamacionesRepo.rechazarPendientesDeHallazgo).mockResolvedValue([]);
 
-      const res = await aprobarReclamacion('r1');
+      const res = await aprobarReclamacion('r1', ENTIDAD);
 
       expect(res.estado).toBe('APROBADA');
       expect(hallazgosRepo.actualizarEstado).toHaveBeenCalledWith(
@@ -124,7 +124,7 @@ describe('reclamaciones.service', () => {
       vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(
         hallazgo({ estado: 'RESERVADO' }),
       );
-      await expect(aprobarReclamacion('r1')).rejects.toThrow(ConflictError);
+      await expect(aprobarReclamacion('r1', ENTIDAD)).rejects.toThrow(ConflictError);
     });
 
     it('rechaza aprobar una reclamación ya aprobada/rechazada (ConflictError)', async () => {
@@ -133,12 +133,19 @@ describe('reclamaciones.service', () => {
       vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
         reclamacion({ estado: 'APROBADA' }),
       );
-      await expect(aprobarReclamacion('r1')).rejects.toThrow(ConflictError);
+      await expect(aprobarReclamacion('r1', ENTIDAD)).rejects.toThrow(ConflictError);
+    });
+
+    it('rechaza aprobar una reclamación de otra entidad (ForbiddenError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(
+        reclamacion({ entidad_id: 'otra-entidad' }),
+      );
+      await expect(aprobarReclamacion('r1', ENTIDAD)).rejects.toThrow(ForbiddenError);
     });
 
     it('rechaza aprobar una reclamación inexistente (NotFoundError)', async () => {
       vi.mocked(reclamacionesRepo.findById).mockResolvedValue(null);
-      await expect(aprobarReclamacion('r1')).rejects.toThrow(NotFoundError);
+      await expect(aprobarReclamacion('r1', ENTIDAD)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -149,7 +156,7 @@ describe('reclamaciones.service', () => {
         reclamacion({ estado: 'RECHAZADA' }),
       );
 
-      const res = await rechazarReclamacion('r1');
+      const res = await rechazarReclamacion('r1', ENTIDAD);
       expect(res.estado).toBe('RECHAZADA');
     });
 
@@ -157,12 +164,12 @@ describe('reclamaciones.service', () => {
       vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
         reclamacion({ estado: 'APROBADA' }),
       );
-      await expect(rechazarReclamacion('r1')).rejects.toThrow(ConflictError);
+      await expect(rechazarReclamacion('r1', ENTIDAD)).rejects.toThrow(ConflictError);
     });
 
     it('rechaza reclamación inexistente (NotFoundError)', async () => {
       vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(null);
-      await expect(rechazarReclamacion('r1')).rejects.toThrow(NotFoundError);
+      await expect(rechazarReclamacion('r1', ENTIDAD)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -187,7 +194,7 @@ describe('reclamaciones.service', () => {
         reclamacion({ estado: 'APROBADA', fecha_entrega: new Date() }),
       );
 
-      const res = await confirmarEntrega('r1');
+      const res = await confirmarEntrega('r1', ENTIDAD);
 
       expect(res.fecha_entrega).not.toBeNull();
       expect(hallazgosRepo.actualizarEstado).toHaveBeenCalledWith(
@@ -206,7 +213,7 @@ describe('reclamaciones.service', () => {
       vi.mocked(reclamacionesRepo.findById).mockResolvedValue(reclamacion());
       vi.mocked(hallazgosRepo.findByIdForUpdate).mockResolvedValue(hallazgo());
       vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(reclamacion());
-      await expect(confirmarEntrega('r1')).rejects.toThrow(BadRequestError);
+      await expect(confirmarEntrega('r1', ENTIDAD)).rejects.toThrow(BadRequestError);
     });
 
     it('rechaza confirmar una entrega ya realizada (ConflictError)', async () => {
@@ -217,12 +224,12 @@ describe('reclamaciones.service', () => {
       vi.mocked(reclamacionesRepo.findByIdForUpdate).mockResolvedValue(
         reclamacion({ estado: 'APROBADA', fecha_entrega: new Date() }),
       );
-      await expect(confirmarEntrega('r1')).rejects.toThrow(ConflictError);
+      await expect(confirmarEntrega('r1', ENTIDAD)).rejects.toThrow(ConflictError);
     });
 
     it('rechaza confirmar entrega de reclamación inexistente (NotFoundError)', async () => {
       vi.mocked(reclamacionesRepo.findById).mockResolvedValue(null);
-      await expect(confirmarEntrega('r1')).rejects.toThrow(NotFoundError);
+      await expect(confirmarEntrega('r1', ENTIDAD)).rejects.toThrow(NotFoundError);
     });
   });
 });

@@ -3,28 +3,30 @@ import type { DbClient } from '../db/pool.js';
 import type { EstadoHallazgo, HallazgoEntity } from '../types/entities.js';
 
 export interface CrearHallazgoInput {
-  conserjeId: string;
+  entidadId: string;
+  zonaId: string;
+  gestorId: string;
   categoria: string;
   descripcionPublica: string;
   notaPrivada: string;
-  zonaEncuentro: string;
   fechaEncuentro: string;
 }
 
 const COLUMNAS =
-  'id, conserje_id, categoria, descripcion_publica, nota_privada, zona_encuentro, fecha_encuentro, estado, creado_en';
+  'id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, estado, creado_en';
 
 export async function crear(input: CrearHallazgoInput): Promise<HallazgoEntity> {
   const { rows } = await pool.query<HallazgoEntity>(
-    `INSERT INTO hallazgos (conserje_id, categoria, descripcion_publica, nota_privada, zona_encuentro, fecha_encuentro)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO hallazgos (entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${COLUMNAS}`,
     [
-      input.conserjeId,
+      input.entidadId,
+      input.zonaId,
+      input.gestorId,
       input.categoria,
       input.descripcionPublica,
       input.notaPrivada,
-      input.zonaEncuentro,
       input.fechaEncuentro,
     ],
   );
@@ -57,6 +59,14 @@ export async function findByIdForUpdate(
 export async function listar(): Promise<HallazgoEntity[]> {
   const { rows } = await pool.query<HallazgoEntity>(
     `SELECT ${COLUMNAS} FROM hallazgos ORDER BY creado_en DESC`,
+  );
+  return rows;
+}
+
+export async function listarPorEntidad(entidadId: string): Promise<HallazgoEntity[]> {
+  const { rows } = await pool.query<HallazgoEntity>(
+    `SELECT ${COLUMNAS} FROM hallazgos WHERE entidad_id = $1 ORDER BY creado_en DESC`,
+    [entidadId],
   );
   return rows;
 }

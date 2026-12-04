@@ -1,25 +1,41 @@
 -- demo.sql
--- Datos de demostración (se aplican tras la migración inicial).
+-- Datos de demostración multi-entidad (se aplican tras la migración inicial).
 -- Contraseña de todas las cuentas de demo: "Password123!".
 
-INSERT INTO usuarios (id, nombre, email, password_hash, rol) VALUES
-  ('00000000-0000-0000-0000-000000000001', 'Conserje Demo', 'conserje@demo.edu', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'CONSERJERIA'),
-  ('00000000-0000-0000-0000-000000000002', 'Alumno Demo', 'alumno@demo.edu', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'ALUMNO'),
-  ('00000000-0000-0000-0000-000000000003', 'Marta López', 'marta@demo.edu', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'ALUMNO')
+INSERT INTO entidades (id, nombre, tipo, slug, activa) VALUES
+  ('10000000-0000-4000-8000-000000000001', 'Instituto Demo', 'Instituto', 'instituto-demo', TRUE),
+  ('10000000-0000-4000-8000-000000000002', 'Gimnasio Demo', 'Gimnasio', 'gimnasio-demo', TRUE)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO perdidas (id, alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles, estado) VALUES
-  ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', 'Electrónica', 'Portátil negro con funda gris', '2026-12-01', ARRAY['Biblioteca', 'Cafetería'], 'ABIERTA'),
-  ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', 'Accesorios', 'Auriculares blancos inalámbricos', '2026-11-20', ARRAY['Aula 3B'], 'CERRADA'),
-  ('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000003', 'Papelería', 'Estuche azul con nombre escrito dentro', '2026-12-02', ARRAY['Cafetería'], 'ABIERTA')
+INSERT INTO zonas (id, entidad_id, nombre, descripcion, activa) VALUES
+  ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Biblioteca', 'Planta baja, ala este', TRUE),
+  ('20000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', 'Cafetería', 'Edificio principal', TRUE),
+  ('20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', 'Aula 3B', 'Segunda planta', TRUE),
+  ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000002', 'Sala de pesas', 'Zona de musculación', TRUE),
+  ('20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000002', 'Vestuarios', 'Planta baja', TRUE),
+  ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000002', 'Piscina', 'Zona de natación', TRUE)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO hallazgos (id, conserje_id, categoria, descripcion_publica, nota_privada, zona_encuentro, fecha_encuentro, estado) VALUES
-  ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Electrónica', 'Portátil negro encontrado en la biblioteca', 'Pegatina roja en la tapa', 'Biblioteca', '2026-12-02', 'EN_CUSTODIA'),
-  ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'Papelería', 'Estuche azul encontrado en la cafetería', 'Tiene las iniciales M.L. escritas dentro', 'Cafetería', '2026-12-02', 'EN_CUSTODIA'),
-  ('20000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', 'Accesorios', 'Auriculares blancos', 'Cable desgastado en el conector', 'Aula 3B', '2026-11-25', 'ENTREGADO')
+INSERT INTO usuarios (id, nombre, email, password_hash, rol, entidad_id) VALUES
+  ('00000000-0000-4000-8000-000000000001', 'Superadmin Demo', 'superadmin@demo.com', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'SUPERADMIN', NULL),
+  ('00000000-0000-4000-8000-000000000002', 'Gestora Instituto', 'gestor@instituto.demo', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'GESTOR', '10000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-000000000003', 'Gestor Gimnasio', 'gestor@gimnasio.demo', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'GESTOR', '10000000-0000-4000-8000-000000000002'),
+  ('00000000-0000-4000-8000-000000000004', 'Cliente Demo', 'cliente@demo.com', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'CLIENTE', NULL),
+  ('00000000-0000-4000-8000-000000000005', 'Marta López', 'marta@demo.com', '$2b$10$yUcU.Hzn8h/5UdKUZIk9De1AFnh/930lJ9j/cL7cwSBlhEbwMmeSW', 'CLIENTE', NULL)
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO reclamaciones (id, perdida_id, hallazgo_id, alumno_id, respuesta_verificacion, estado) VALUES
-  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002', 'Pegatina roja en la tapa', 'PENDIENTE')
+INSERT INTO perdidas (id, entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, estado) VALUES
+  ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'Electrónica', 'Portátil negro con funda gris', '2026-12-01', 'ABIERTA'),
+  ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', 'Papelería', 'Estuche azul con nombre escrito dentro', '2026-12-02', 'ABIERTA'),
+  ('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005', 'Accesorios', 'Toalla y candado de taquilla', '2026-12-03', 'ABIERTA')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO hallazgos (id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, estado) VALUES
+  ('40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Electrónica', 'Portátil negro encontrado en la biblioteca', 'Pegatina roja en la tapa', '2026-12-02', 'EN_CUSTODIA'),
+  ('40000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Papelería', 'Estuche azul encontrado en la cafetería', 'Tiene las iniciales M.L. escritas dentro', '2026-12-02', 'EN_CUSTODIA'),
+  ('40000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'Accesorios', 'Botella metálica en la sala de pesas', 'Adhesivo de un club de natación en la base', '2026-12-03', 'EN_CUSTODIA')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO reclamaciones (id, entidad_id, perdida_id, hallazgo_id, usuario_id, respuesta_verificacion, estado) VALUES
+  ('50000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'Pegatina roja en la tapa', 'PENDIENTE')
 ON CONFLICT (id) DO NOTHING;

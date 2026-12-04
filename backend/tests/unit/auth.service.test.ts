@@ -24,7 +24,7 @@ describe('auth.service', () => {
   });
 
   describe('registrar', () => {
-    it('registra un usuario y devuelve token + usuario público ALUMNO', async () => {
+    it('registra un usuario y devuelve token + usuario público CLIENTE', async () => {
       vi.mocked(usuariosRepo.findByEmail).mockResolvedValue(null);
       vi.mocked(usuariosRepo.crear).mockResolvedValue(
         usuario({ id: 'u-nuevo', email: 'nuevo@test.com' }),
@@ -37,10 +37,10 @@ describe('auth.service', () => {
       });
 
       expect(res.token).toBe('token-falso');
-      expect(res.usuario.rol).toBe('ALUMNO');
+      expect(res.usuario.rol).toBe('CLIENTE');
       expect(res.usuario).not.toHaveProperty('password_hash');
       expect(usuariosRepo.crear).toHaveBeenCalledWith(
-        expect.objectContaining({ rol: 'ALUMNO' }),
+        expect.objectContaining({ rol: 'CLIENTE', entidadId: null }),
       );
     });
 
@@ -59,19 +59,19 @@ describe('auth.service', () => {
         nombre: 'X',
         email: 'a@b.com',
         password: 'Password123!',
-        rol: 'CONSERJERIA',
+        rol: 'GESTOR',
       });
       expect(parsed).not.toHaveProperty('rol');
     });
 
-    it('registrar siempre asigna ALUMNO aunque se intente inyectar rol', async () => {
+    it('registrar siempre asigna CLIENTE aunque se intente inyectar rol', async () => {
       vi.mocked(usuariosRepo.findByEmail).mockResolvedValue(null);
       vi.mocked(usuariosRepo.crear).mockResolvedValue(usuario());
 
       await registrar({ nombre: 'X', email: 'a@test.com', password: 'Password123!' });
 
       expect(usuariosRepo.crear).toHaveBeenCalledWith(
-        expect.objectContaining({ rol: 'ALUMNO' }),
+        expect.objectContaining({ rol: 'CLIENTE' }),
       );
     });
   });
@@ -128,7 +128,7 @@ describe('auth.service', () => {
       vi.mocked(verificarGoogleIdToken).mockResolvedValue({
         googleId: 'g1',
         email: 'a@test.com',
-        nombre: 'Alumno',
+        nombre: 'Cliente',
       });
       vi.mocked(usuariosRepo.findByGoogleId).mockResolvedValue(null);
       const existente = usuario({ email: 'a@test.com' });
@@ -141,7 +141,7 @@ describe('auth.service', () => {
       expect(usuariosRepo.vincularGoogleId).toHaveBeenCalledWith(existente.id, 'g1');
     });
 
-    it('crea un usuario nuevo de Google con rol ALUMNO', async () => {
+    it('crea un usuario nuevo de Google con rol CLIENTE', async () => {
       vi.mocked(verificarGoogleIdToken).mockResolvedValue({
         googleId: 'g2',
         email: 'nuevo@google.com',
@@ -155,9 +155,9 @@ describe('auth.service', () => {
 
       const res = await loginConGoogle('token');
 
-      expect(res.usuario.rol).toBe('ALUMNO');
+      expect(res.usuario.rol).toBe('CLIENTE');
       expect(usuariosRepo.crear).toHaveBeenCalledWith(
-        expect.objectContaining({ rol: 'ALUMNO', googleId: 'g2', passwordHash: null }),
+        expect.objectContaining({ rol: 'CLIENTE', googleId: 'g2', passwordHash: null }),
       );
     });
 
@@ -166,7 +166,7 @@ describe('auth.service', () => {
       vi.mocked(verificarGoogleIdToken).mockResolvedValue({
         googleId: 'g1',
         email: 'a@test.com',
-        nombre: 'Alumno',
+        nombre: 'Cliente',
       });
       vi.mocked(usuariosRepo.findByGoogleId).mockResolvedValue(existente);
 

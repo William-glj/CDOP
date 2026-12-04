@@ -12,83 +12,118 @@ import {
 } from '../http/errores.js';
 import * as hallazgosRepo from '../hallazgos/hallazgos.repository.js';
 import * as perdidasRepo from '../perdidas/perdidas.repository.js';
+import type { EstadoReclamacion, ReclamacionEntity } from '../types/entities.js';
 import * as reclamacionesRepo from './reclamaciones.repository.js';
 
+function verificarTenant(reclamacion: ReclamacionEntity, entidadId: string | null): void {
+  if (entidadId && reclamacion.entidad_id !== entidadId) {
+    throw new ForbiddenError('No tienes acceso a esta reclamación');
+  }
+}
+
 export async function crearReclamacion(
-  alumnoId: string,
+  usuarioId: string,
+  entidadId: string,
   input: CrearReclamacionDTO,
 ): Promise<ReclamacionDTO> {
-  const perdida = await perdidasRepo.findById(input.perdida_id);
-  if (!perdida) {
-    throw new NotFoundError('Pérdida no encontrada');
-  }
-  if (perdida.alumno_id !== alumnoId) {
-    throw new ForbiddenError('La pérdida no te pertenece');
-  }
-
   const hallazgo = await hallazgosRepo.findById(input.hallazgo_id);
   if (!hallazgo) {
     throw new NotFoundError('Hallazgo no encontrado');
+  }
+  if (hallazgo.entidad_id !== entidadId) {
+    throw new ForbiddenError('El hallazgo no pertenece a tu entidad');
   }
   if (hallazgo.estado !== 'EN_CUSTODIA') {
     throw new ConflictError('El hallazgo ya no está disponible para reclamar');
   }
 
-  const yaExiste = await reclamacionesRepo.existe(input.perdida_id, input.hallazgo_id);
+  if (input.perdida_id) {
+    const perdida = await perdidasRepo.findById(input.perdida_id);
+    if (!perdida) {
+      throw new NotFoundError('Pérdida no encontrada');
+    }
+    if (perdida.usuario_id !== usuarioId) {
+      throw new ForbiddenError('La pérdida no te pertenece');
+    }
+    if (perdida.entidad_id !== entidadId) {
+      throw new ForbiddenError('La pérdida no pertenece a tu entidad');
+    }
+  }
+
+  const yaExiste = await reclamacionesRepo.existe(usuarioId, input.hallazgo_id);
   if (yaExiste) {
-    throw new ConflictError('Ya existe una reclamación para esta pérdida y hallazgo');
+    throw new ConflictError('Ya existe una reclamación para este objeto');
   }
 
   return reclamacionesRepo.crear({
-    perdidaId: input.perdida_id,
+    entidadId,
+    perdidaId: input.perdida_id ?? null,
     hallazgoId: input.hallazgo_id,
-    alumnoId,
+    usuarioId,
     respuestaVerificacion: input.respuesta_verificacion,
   });
 }
 
 export async function listarMisReclamaciones(
-  alumnoId: string,
+  usuarioId: string,
 ): Promise<ReclamacionDTO[]> {
-  return reclamacionesRepo.listarPorAlumno(alumnoId);
+  return reclamacionesRepo.listarPorUsuario(usuarioId);
+}
+
+export async function listarPorEntidad(entidadId: string): Promise<ReclamacionDTO[]> {
+  return reclamacionesRepo.listarPorEntidad(entidadId);
 }
 
 export async function listarTodas(): Promise<ReclamacionDTO[]> {
   return reclamacionesRepo.listarTodas();
 }
 
+/** SUPERADMIN: corrige el estado de una reclamación. */
+export async function actualizarEstadoAdmin(
+  reclamacionId: string,
+  estado: EstadoReclamacion,
+): Promise<ReclamacionDTO> {
+  const actualizada = await reclamacionesRepo.actualizarEstado(reclamacionId, estado);
+  if (!actualizada) {
+    throw new NotFoundError('Reclamación no encontrada');
+  }
+  return actualizada;
+}
+
 export async function obtenerDetalle(
   reclamacionId: string,
+  entidadId: string | null,
 ): Promise<ReclamacionDetalleDTO> {
   const reclamacion = await reclamacionesRepo.findById(reclamacionId);
   if (!reclamacion) {
     throw new NotFoundError('Reclamación no encontrada');
   }
+  verificarTenant(reclamacion, entidadId);
 
-  const [perdida, hallazgo] = await Promise.all([
-    perdidasRepo.findById(reclamacion.perdida_id),
-    hallazgosRepo.findById(reclamacion.hallazgo_id),
-  ]);
-
-  if (!perdida || !hallazgo) {
-    throw new NotFoundError('Datos asociados a la reclamación no encontrados');
+  const hallazgo = await hallazgosRepo.findById(reclamacion.hallazgo_id);
+  if (!hallazgo) {
+    throw new NotFoundError('Hallazgo asociado no encontrado');
   }
+
+  const perdida = reclamacion.perdida_id
+    ? await perdidasRepo.findById(reclamacion.perdida_id)
+    : null;
 
   return { reclamacion, perdida, hallazgo };
 }
 
 export async function aprobarReclamacion(
   reclamacionId: string,
+  entidadId: string | null,
 ): Promise<ReclamacionDTO> {
   return withTransaction(async (client) => {
-    // Lectura sin bloqueo para localizar el hallazgo vinculado.
     const reclamacionInicial = await reclamacionesRepo.findById(reclamacionId, client);
     if (!reclamacionInicial) {
       throw new NotFoundError('Reclamación no encontrada');
     }
+    verificarTenant(reclamacionInicial, entidadId);
 
-    // Bloquear el hallazgo PRIMERO para serializar aprobaciones concurrentes
-    // (evita deadlock al rechazar el resto de reclamaciones del mismo hallazgo).
+    // Bloquear el hallazgo PRIMERO para serializar aprobaciones concurrentes.
     const hallazgo = await hallazgosRepo.findByIdForUpdate(client, reclamacionInicial.hallazgo_id);
     if (!hallazgo) {
       throw new NotFoundError('Hallazgo no encontrado');
@@ -122,12 +157,14 @@ export async function aprobarReclamacion(
 
 export async function rechazarReclamacion(
   reclamacionId: string,
+  entidadId: string | null,
 ): Promise<ReclamacionDTO> {
   return withTransaction(async (client) => {
     const reclamacion = await reclamacionesRepo.findByIdForUpdate(client, reclamacionId);
     if (!reclamacion) {
       throw new NotFoundError('Reclamación no encontrada');
     }
+    verificarTenant(reclamacion, entidadId);
     if (reclamacion.estado !== 'PENDIENTE') {
       throw new ConflictError('Solo se pueden rechazar reclamaciones pendientes');
     }
@@ -142,12 +179,14 @@ export async function rechazarReclamacion(
 
 export async function confirmarEntrega(
   reclamacionId: string,
+  entidadId: string | null,
 ): Promise<ReclamacionDTO> {
   return withTransaction(async (client) => {
     const reclamacionInicial = await reclamacionesRepo.findById(reclamacionId, client);
     if (!reclamacionInicial) {
       throw new NotFoundError('Reclamación no encontrada');
     }
+    verificarTenant(reclamacionInicial, entidadId);
 
     // Orden consistente de bloqueo: hallazgo -> reclamación -> pérdida.
     const hallazgo = await hallazgosRepo.findByIdForUpdate(client, reclamacionInicial.hallazgo_id);
@@ -167,7 +206,9 @@ export async function confirmarEntrega(
     }
 
     await hallazgosRepo.actualizarEstado(hallazgo.id, 'ENTREGADO', client);
-    await perdidasRepo.actualizarEstado(reclamacion.perdida_id, 'RESUELTA', client);
+    if (reclamacion.perdida_id) {
+      await perdidasRepo.actualizarEstado(reclamacion.perdida_id, 'RESUELTA', client);
+    }
     const entregada = await reclamacionesRepo.confirmarEntrega(reclamacion.id, client);
 
     if (!entregada) {

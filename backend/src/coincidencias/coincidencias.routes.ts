@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { autenticar, requireRole } from '../auth/auth.middleware.js';
+import { autenticar, requireRole, requireTenantAccess } from '../auth/auth.middleware.js';
 import { param } from '../http/request.js';
 import * as coincidenciasService from './coincidencias.service.js';
 
@@ -9,7 +9,7 @@ coincidenciasRouter.use(autenticar);
 
 coincidenciasRouter.get(
   '/perdidas/:perdidaId',
-  requireRole('ALUMNO'),
+  requireRole('CLIENTE'),
   async (req, res) => {
     const auth = req.auth!;
     const coincidencias = await coincidenciasService.coincidenciasParaPerdida(
@@ -22,10 +22,14 @@ coincidenciasRouter.get(
 
 coincidenciasRouter.get(
   '/hallazgos/:hallazgoId',
-  requireRole('CONSERJERIA'),
+  requireRole('GESTOR', 'SUPERADMIN'),
+  requireTenantAccess(),
   async (req, res) => {
+    const auth = req.auth!;
+    const entidadId = auth.rol === 'SUPERADMIN' ? null : auth.entidadId;
     const coincidencias = await coincidenciasService.coincidenciasParaHallazgo(
       param(req, 'hallazgoId'),
+      entidadId,
     );
     res.json(coincidencias);
   },

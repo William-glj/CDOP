@@ -1,47 +1,74 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { crearReclamacionSchema } from '../dto/reclamacion.dto.js';
-import { autenticar, requireRole } from '../auth/auth.middleware.js';
+import { autenticar, requireRole, requireTenantAccess } from '../auth/auth.middleware.js';
 import { param } from '../http/request.js';
 import * as reclamacionesService from './reclamaciones.service.js';
+
+const estadoSchema = z.object({
+  estado: z.enum(['PENDIENTE', 'APROBADA', 'RECHAZADA']),
+});
 
 export const reclamacionesRouter = Router();
 
 reclamacionesRouter.use(autenticar);
 
-reclamacionesRouter.post('/', requireRole('ALUMNO'), async (req, res) => {
+reclamacionesRouter.patch('/:id/estado', requireRole('SUPERADMIN'), async (req, res) => {
+  const { estado } = estadoSchema.parse(req.body);
+  const reclamacion = await reclamacionesService.actualizarEstadoAdmin(param(req, 'id'), estado);
+  res.json(reclamacion);
+});
+
+reclamacionesRouter.post('/', requireRole('CLIENTE'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const input = crearReclamacionSchema.parse(req.body);
-  const reclamacion = await reclamacionesService.crearReclamacion(auth.usuarioId, input);
+  const reclamacion = await reclamacionesService.crearReclamacion(
+    auth.usuarioId,
+    auth.entidadId!,
+    input,
+  );
   res.status(201).json(reclamacion);
 });
 
-reclamacionesRouter.get('/mis', requireRole('ALUMNO'), async (req, res) => {
+reclamacionesRouter.get('/mis', requireRole('CLIENTE'), async (req, res) => {
   const auth = req.auth!;
   const reclamaciones = await reclamacionesService.listarMisReclamaciones(auth.usuarioId);
   res.json(reclamaciones);
 });
 
-reclamacionesRouter.get('/', requireRole('CONSERJERIA'), async (_req, res) => {
-  const reclamaciones = await reclamacionesService.listarTodas();
+reclamacionesRouter.get('/', requireRole('GESTOR', 'SUPERADMIN'), requireTenantAccess(), async (req, res) => {
+  const auth = req.auth!;
+  const reclamaciones =
+    auth.rol === 'SUPERADMIN'
+      ? await reclamacionesService.listarTodas()
+      : await reclamacionesService.listarPorEntidad(auth.entidadId!);
   res.json(reclamaciones);
 });
 
-reclamacionesRouter.get('/:id', requireRole('CONSERJERIA'), async (req, res) => {
-  const detalle = await reclamacionesService.obtenerDetalle(param(req, 'id'));
+reclamacionesRouter.get('/:id', requireRole('GESTOR', 'SUPERADMIN'), requireTenantAccess(), async (req, res) => {
+  const auth = req.auth!;
+  const entidadId = auth.rol === 'SUPERADMIN' ? null : auth.entidadId;
+  const detalle = await reclamacionesService.obtenerDetalle(param(req, 'id'), entidadId);
   res.json(detalle);
 });
 
-reclamacionesRouter.post('/:id/aprobar', requireRole('CONSERJERIA'), async (req, res) => {
-  const reclamacion = await reclamacionesService.aprobarReclamacion(param(req, 'id'));
+reclamacionesRouter.post('/:id/aprobar', requireRole('GESTOR', 'SUPERADMIN'), requireTenantAccess(), async (req, res) => {
+  const auth = req.auth!;
+  const entidadId = auth.rol === 'SUPERADMIN' ? null : auth.entidadId;
+  const reclamacion = await reclamacionesService.aprobarReclamacion(param(req, 'id'), entidadId);
   res.json(reclamacion);
 });
 
-reclamacionesRouter.post('/:id/rechazar', requireRole('CONSERJERIA'), async (req, res) => {
-  const reclamacion = await reclamacionesService.rechazarReclamacion(param(req, 'id'));
+reclamacionesRouter.post('/:id/rechazar', requireRole('GESTOR', 'SUPERADMIN'), requireTenantAccess(), async (req, res) => {
+  const auth = req.auth!;
+  const entidadId = auth.rol === 'SUPERADMIN' ? null : auth.entidadId;
+  const reclamacion = await reclamacionesService.rechazarReclamacion(param(req, 'id'), entidadId);
   res.json(reclamacion);
 });
 
-reclamacionesRouter.post('/:id/entregar', requireRole('CONSERJERIA'), async (req, res) => {
-  const reclamacion = await reclamacionesService.confirmarEntrega(param(req, 'id'));
+reclamacionesRouter.post('/:id/entregar', requireRole('GESTOR', 'SUPERADMIN'), requireTenantAccess(), async (req, res) => {
+  const auth = req.auth!;
+  const entidadId = auth.rol === 'SUPERADMIN' ? null : auth.entidadId;
+  const reclamacion = await reclamacionesService.confirmarEntrega(param(req, 'id'), entidadId);
   res.json(reclamacion);
 });

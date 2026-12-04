@@ -5,19 +5,19 @@ export const crearHallazgoSchema = z.object({
   categoria: z.string().trim().min(1).max(100),
   descripcion_publica: z.string().trim().min(1),
   nota_privada: z.string().trim().min(1),
-  zona_encuentro: z.string().trim().min(1),
+  zona_id: z.string().uuid(),
   fecha_encuentro: z.iso.date(),
 });
 
 export type CrearHallazgoDTO = z.infer<typeof crearHallazgoSchema>;
 
 /**
- * REGLA CRÍTICA DE PRIVACIDAD: la vista pública para el rol ALUMNO jamás debe
+ * REGLA CRÍTICA DE PRIVACIDAD: la vista pública para el rol CLIENTE jamás debe
  * contener `nota_privada`.
  */
 export type HallazgoPublicoDTO = Omit<HallazgoEntity, 'nota_privada'>;
 
-/** Vista completa, exclusiva del rol CONSERJERIA (incluye `nota_privada`). */
+/** Vista completa, exclusiva de GESTOR y SUPERADMIN (incluye `nota_privada`). */
 export type HallazgoAdminDTO = HallazgoEntity;
 
 /** Sanitiza un hallazgo eliminando la nota privada antes de exponerlo. */

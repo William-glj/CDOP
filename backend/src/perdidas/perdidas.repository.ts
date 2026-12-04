@@ -3,29 +3,37 @@ import type { DbClient } from '../db/pool.js';
 import type { EstadoPerdida, PerdidaEntity } from '../types/entities.js';
 
 export interface CrearPerdidaInput {
-  alumnoId: string;
+  entidadId: string;
+  zonaId: string | null;
+  usuarioId: string;
   categoria: string;
   descripcion: string;
   fechaEstimada: string | null;
-  zonasPosibles: string[];
 }
 
 export interface ActualizarPerdidaInput {
   categoria: string;
   descripcion: string;
   fechaEstimada: string | null;
-  zonasPosibles: string[];
+  zonaId: string | null;
 }
 
 const COLUMNAS =
-  'id, alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles, estado, creado_en';
+  'id, entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, estado, creado_en';
 
 export async function crear(input: CrearPerdidaInput): Promise<PerdidaEntity> {
   const { rows } = await pool.query<PerdidaEntity>(
-    `INSERT INTO perdidas (alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO perdidas (entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${COLUMNAS}`,
-    [input.alumnoId, input.categoria, input.descripcion, input.fechaEstimada, input.zonasPosibles],
+    [
+      input.entidadId,
+      input.zonaId,
+      input.usuarioId,
+      input.categoria,
+      input.descripcion,
+      input.fechaEstimada,
+    ],
   );
   return rows[0];
 }
@@ -41,10 +49,18 @@ export async function findById(
   return rows[0] ?? null;
 }
 
-export async function listarPorAlumno(alumnoId: string): Promise<PerdidaEntity[]> {
+export async function listarPorUsuario(usuarioId: string): Promise<PerdidaEntity[]> {
   const { rows } = await pool.query<PerdidaEntity>(
-    `SELECT ${COLUMNAS} FROM perdidas WHERE alumno_id = $1 ORDER BY creado_en DESC`,
-    [alumnoId],
+    `SELECT ${COLUMNAS} FROM perdidas WHERE usuario_id = $1 ORDER BY creado_en DESC`,
+    [usuarioId],
+  );
+  return rows;
+}
+
+export async function listarPorEntidad(entidadId: string): Promise<PerdidaEntity[]> {
+  const { rows } = await pool.query<PerdidaEntity>(
+    `SELECT ${COLUMNAS} FROM perdidas WHERE entidad_id = $1 ORDER BY creado_en DESC`,
+    [entidadId],
   );
   return rows;
 }
@@ -62,10 +78,10 @@ export async function actualizar(
 ): Promise<PerdidaEntity | null> {
   const { rows } = await pool.query<PerdidaEntity>(
     `UPDATE perdidas
-        SET categoria = $2, descripcion = $3, fecha_estimada = $4, zonas_posibles = $5
+        SET categoria = $2, descripcion = $3, fecha_estimada = $4, zona_id = $5
       WHERE id = $1
       RETURNING ${COLUMNAS}`,
-    [id, input.categoria, input.descripcion, input.fechaEstimada, input.zonasPosibles],
+    [id, input.categoria, input.descripcion, input.fechaEstimada, input.zonaId],
   );
   return rows[0] ?? null;
 }

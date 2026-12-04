@@ -1,25 +1,32 @@
 import { pool } from '../db/pool.js';
 import type { DbClient } from '../db/pool.js';
-import type { ReclamacionEntity } from '../types/entities.js';
+import type { EstadoReclamacion, ReclamacionEntity } from '../types/entities.js';
 
 export interface CrearReclamacionInput {
-  perdidaId: string;
+  entidadId: string;
+  perdidaId: string | null;
   hallazgoId: string;
-  alumnoId: string;
+  usuarioId: string;
   respuestaVerificacion: string;
 }
 
 const COLUMNAS =
-  'id, perdida_id, hallazgo_id, alumno_id, respuesta_verificacion, estado, fecha_aprobacion, fecha_entrega, creado_en';
+  'id, entidad_id, perdida_id, hallazgo_id, usuario_id, respuesta_verificacion, estado, fecha_aprobacion, fecha_entrega, creado_en';
 
 export async function crear(
   input: CrearReclamacionInput,
 ): Promise<ReclamacionEntity> {
   const { rows } = await pool.query<ReclamacionEntity>(
-    `INSERT INTO reclamaciones (perdida_id, hallazgo_id, alumno_id, respuesta_verificacion)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO reclamaciones (entidad_id, perdida_id, hallazgo_id, usuario_id, respuesta_verificacion)
+     VALUES ($1, $2, $3, $4, $5)
      RETURNING ${COLUMNAS}`,
-    [input.perdidaId, input.hallazgoId, input.alumnoId, input.respuestaVerificacion],
+    [
+      input.entidadId,
+      input.perdidaId,
+      input.hallazgoId,
+      input.usuarioId,
+      input.respuestaVerificacion,
+    ],
   );
   return rows[0];
 }
@@ -47,10 +54,10 @@ export async function findByIdForUpdate(
   return rows[0] ?? null;
 }
 
-export async function listarPorAlumno(alumnoId: string): Promise<ReclamacionEntity[]> {
+export async function listarPorUsuario(usuarioId: string): Promise<ReclamacionEntity[]> {
   const { rows } = await pool.query<ReclamacionEntity>(
-    `SELECT ${COLUMNAS} FROM reclamaciones WHERE alumno_id = $1 ORDER BY creado_en DESC`,
-    [alumnoId],
+    `SELECT ${COLUMNAS} FROM reclamaciones WHERE usuario_id = $1 ORDER BY creado_en DESC`,
+    [usuarioId],
   );
   return rows;
 }
@@ -63,6 +70,14 @@ export async function listarPorHallazgo(hallazgoId: string): Promise<Reclamacion
   return rows;
 }
 
+export async function listarPorEntidad(entidadId: string): Promise<ReclamacionEntity[]> {
+  const { rows } = await pool.query<ReclamacionEntity>(
+    `SELECT ${COLUMNAS} FROM reclamaciones WHERE entidad_id = $1 ORDER BY creado_en DESC`,
+    [entidadId],
+  );
+  return rows;
+}
+
 export async function listarTodas(): Promise<ReclamacionEntity[]> {
   const { rows } = await pool.query<ReclamacionEntity>(
     `SELECT ${COLUMNAS} FROM reclamaciones ORDER BY creado_en DESC`,
@@ -71,15 +86,15 @@ export async function listarTodas(): Promise<ReclamacionEntity[]> {
 }
 
 export async function existe(
-  perdidaId: string,
+  usuarioId: string,
   hallazgoId: string,
 ): Promise<boolean> {
   const { rows } = await pool.query<{ existe: boolean }>(
     `SELECT EXISTS (
        SELECT 1 FROM reclamaciones
-       WHERE perdida_id = $1 AND hallazgo_id = $2
+       WHERE usuario_id = $1 AND hallazgo_id = $2
      ) AS existe`,
-    [perdidaId, hallazgoId],
+    [usuarioId, hallazgoId],
   );
   return rows[0].existe;
 }
@@ -118,6 +133,18 @@ export async function marcarRechazada(
   const { rows } = await db.query<ReclamacionEntity>(
     `UPDATE reclamaciones SET estado = 'RECHAZADA' WHERE id = $1 RETURNING ${COLUMNAS}`,
     [id],
+  );
+  return rows[0] ?? null;
+}
+
+/** SUPERADMIN: fija el estado de una reclamación (corrección manual). */
+export async function actualizarEstado(
+  id: string,
+  estado: EstadoReclamacion,
+): Promise<ReclamacionEntity | null> {
+  const { rows } = await pool.query<ReclamacionEntity>(
+    `UPDATE reclamaciones SET estado = $2 WHERE id = $1 RETURNING ${COLUMNAS}`,
+    [id, estado],
   );
   return rows[0] ?? null;
 }

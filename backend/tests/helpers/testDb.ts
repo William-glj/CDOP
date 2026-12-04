@@ -1,6 +1,6 @@
 import { Client } from 'pg';
-import { migrar } from '../../src/db/migrate.js';
 import { pool } from '../../src/db/pool.js';
+import { migrar } from '../../src/db/migrate.js';
 
 interface DatosBase {
   nombre: string;
@@ -48,10 +48,32 @@ export async function prepararBaseTest(): Promise<void> {
 /** Vacía todas las tablas manteniendo el esquema (para aislar cada test). */
 export async function limpiarTablas(): Promise<void> {
   await pool.query(
-    'TRUNCATE reclamaciones, perdidas, hallazgos, usuarios RESTART IDENTITY CASCADE',
+    'TRUNCATE reclamaciones, perdidas, hallazgos, zonas, usuarios, entidades RESTART IDENTITY CASCADE',
   );
 }
 
 export async function cerrarPool(): Promise<void> {
   await pool.end();
+}
+
+let contadorEntidad = 0;
+
+/** Crea una entidad con una zona y devuelve sus ids (para tests de API/integración). */
+export async function crearEntidadConZona(): Promise<{
+  entidadId: string;
+  zonaId: string;
+}> {
+  contadorEntidad += 1;
+  const sufijo = `${contadorEntidad}-${Math.random().toString(36).slice(2, 7)}`;
+  const entidad = await pool.query<{ id: string }>(
+    `INSERT INTO entidades (nombre, tipo, slug)
+     VALUES ($1, 'Instituto', $2) RETURNING id`,
+    [`Instituto Test ${sufijo}`, `instituto-test-${sufijo}`],
+  );
+  const entidadId = entidad.rows[0].id;
+  const zona = await pool.query<{ id: string }>(
+    `INSERT INTO zonas (entidad_id, nombre) VALUES ($1, 'Biblioteca') RETURNING id`,
+    [entidadId],
+  );
+  return { entidadId, zonaId: zona.rows[0].id };
 }

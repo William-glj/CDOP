@@ -1,16 +1,28 @@
 import type { NextFunction, Request, Response } from 'express';
-import { ForbiddenError, UnauthorizedError } from '../http/errores.js';
+import {
+  BadRequestError,
+  ForbiddenError,
+  UnauthorizedError,
+} from '../http/errores.js';
 import type { Rol } from '../types/entities.js';
 import { verificarToken } from './jwt.service.js';
+
+export interface AuthContext {
+  usuarioId: string;
+  email: string;
+  rol: Rol;
+  /**
+   * Entidad vinculada al usuario: la entidad del GESTOR (viene del JWT) o la
+   * entidad activa elegida por el CLIENTE (cabecera `X-Entidad-Id`).
+   * Es `null` para SUPERADMIN (acceso global).
+   */
+  entidadId: string | null;
+}
 
 declare global {
   namespace Express {
     interface Request {
-      auth?: {
-        usuarioId: string;
-        email: string;
-        rol: 'ALUMNO' | 'CONSERJERIA';
-      };
+      auth?: AuthContext;
     }
   }
 }
@@ -30,6 +42,7 @@ export function autenticar(req: Request, _res: Response, next: NextFunction): vo
       usuarioId: payload.sub,
       email: payload.email,
       rol: payload.rol,
+      entidadId: payload.entidadId,
     };
     next();
   } catch {
@@ -49,6 +62,47 @@ export function requireRole(...roles: Rol[]) {
       next(new ForbiddenError('No tienes permiso para realizar esta acción'));
       return;
     }
+    next();
+  };
+}
+
+/**
+ * Aislamiento multi-tenant: resuelve la entidad sobre la que puede operar el
+ * usuario y la deja disponible en `req.auth.entidadId`.
+ *
+ * - `SUPERADMIN`: acceso global (entidadId queda null y se decide por parámetro).
+ * - `GESTOR`: obligatoriamente scoped a su `entidad_id` (del JWT).
+ * - `CLIENTE`: debe enviar su entidad activa en la cabecera `X-Entidad-Id`.
+ */
+export function requireTenantAccess() {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    const auth = req.auth;
+    if (!auth) {
+      next(new UnauthorizedError('No autenticado'));
+      return;
+    }
+
+    if (auth.rol === 'SUPERADMIN') {
+      next();
+      return;
+    }
+
+    if (auth.rol === 'GESTOR') {
+      if (!auth.entidadId) {
+        next(new ForbiddenError('El gestor no tiene una entidad asignada'));
+        return;
+      }
+      next();
+      return;
+    }
+
+    // CLIENTE: la entidad activa llega en la cabecera `X-Entidad-Id`.
+    const cabecera = req.header('X-Entidad-Id');
+    if (!cabecera) {
+      next(new BadRequestError('Falta la cabecera X-Entidad-Id con la entidad activa'));
+      return;
+    }
+    auth.entidadId = cabecera;
     next();
   };
 }

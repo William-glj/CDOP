@@ -132,3 +132,64 @@ Resumen de los archivos modificados y de los cambios generados:
 - `database/seeds/demo.sql`: muestra completa (2 alumnos, 1 conserje, 3 pérdidas, 3 hallazgos, 1 reclamación).
 - `backend/vitest.config.ts`, `backend/tsconfig.test.json`, `backend/tests/*`: suite completa (unit 72, api 35, integración 11 = 118 tests) + helpers y configuración.
 - `backend/package.json`: añadidas `google-auth-library`, `supertest` y `@types/supertest`.
+
+## Desarrollador: William-glj - 2026-12-04 16:36 - Backend + Frontend + Database
+
+---
+Prompt: Lee el nuevo fichero `@AGENTS.md` actualizado a la arquitectura Multi-Entidad (Multi-Tenant) con 3 roles (`SUPERADMIN`, `GESTOR`, `CLIENTE`).
+
+Por la presente, **otorgo mi confirmación explícita** para modificar, renombrar y refactorizar las estructuras existentes del proyecto antiguo (`alumno` / `conserjeria`) para adaptarlas al nuevo esquema definido en `@AGENTS.md`.
+
+Ejecuta la refactorización en este orden estricto:
+
+### 1. Base de Datos (`database/`)
+- Actualiza `schema.sql` (y migraciones/seeds si existen) para incorporar las tablas `entidades` y `zonas`.
+- Actualiza la tabla `usuarios` para soportar los roles `'SUPERADMIN' | 'GESTOR' | 'CLIENTE'` y la clave foránea `entidad_id` (obligatoria para `GESTOR`, nula para `SUPERADMIN` y `CLIENTE`).
+- Añade las claves foráneas `entidad_id` y `zona_id` en `perdidas` y `hallazgos`, y `entidad_id` en `reclamaciones`.
+- Incluye en los seeds de prueba: 1 `SUPERADMIN`, 2 `entidades` distintas (ej. un Instituto y un Gimnasio) con sus propias `zonas`, 1 `GESTOR` asignado a cada entidad y 1 `CLIENTE`.
+
+### 2. Backend (`backend/src/`)
+- Actualiza `auth/` (`auth.middleware.ts`, `jwt.service.ts`) para soportar los 3 roles y crea el middleware `requireTenantAccess()` que garantice que un `GESTOR` o `CLIENTE` solo opere dentro de su `entidad_id` (permitiendo a `SUPERADMIN` acceso global).
+- Crea los módulos verticales completos (`*.routes.ts`, `*.service.ts`, `*.repository.ts`, `dto/`) para los nuevos recursos `entidades` y `zonas`.
+- Adapta los recursos existentes (`usuarios`, `perdidas`, `hallazgos`, `coincidencias`, `reclamaciones`) y sus DTOs para filtrar siempre por `entidad_id`, mantener el ocultamiento estricto de `nota_privada` frente a `CLIENTE` y conservar el bloqueo transaccional `SELECT ... FOR UPDATE` en aprobaciones.
+
+### 3. Frontend (`frontend/src/`)
+- Actualiza `src/types/entities.ts`, `src/core/state.ts`, `src/core/apiClient.ts` (enviando `X-Entidad-Id` cuando corresponda) y `src/core/router.ts` para proteger las rutas según los 3 roles.
+- Crea los servicios HTTP `entidades.service.ts` y `zonas.service.ts`.
+- Refactoriza las vistas por rol (`cliente/`, `gestor/`, `superadmin/`):
+  - `SUPERADMIN`: panel global para crear/gestionar entidades, asignar gestores y supervisar/corregir registros.
+  - `GESTOR`: panel de su entidad para gestionar sus `zonas`, registrar `hallazgos` y aprobar `reclamaciones`.
+  - `CLIENTE`: selector de entidad activa, formulario de reporte con `ZonaSelector` dinámico y vista de hallazgos/reclamaciones.
+
+### 4. Verificación y Trazabilidad
+- Asegúrate de que `npm run build` compila sin errores de TypeScript (`strict: true`) tanto en `backend/` como en `frontend/`.
+- Registra este prompt y el resumen de cambios en `docs/promptsOrden.md` siguiendo la plantilla de `@AGENTS.md`.
+
+- **Tokens gastados:** ≈ 120.000 (estimado)
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `database/migrations/001_initial_schema.sql`: esquema multi-tenant con tablas `entidades` y `zonas`; `usuarios` con roles `SUPERADMIN/GESTOR/CLIENTE` + `entidad_id`; `perdidas`/`hallazgos` con `entidad_id`+`zona_id`; `reclamaciones` con `entidad_id` y `perdida_id` nullable; índices y `UNIQUE (usuario_id, hallazgo_id)`.
+- `database/seeds/demo.sql`: 1 SUPERADMIN, 2 entidades (Instituto/Gimnasio) con 3 zonas cada una, 2 GESTOR, 2 CLIENTE, pérdidas/hallazgos/reclamaciones de ejemplo.
+- `backend/src/types/entities.ts`: tipos `Rol` (3 roles), `EntidadEntity`, `ZonaEntity` y campos nuevos (`entidad_id`, `zona_id`, `usuario_id`, `gestor_id`).
+- `backend/src/dto/*`: `usuario.dto.ts` (rol `CLIENTE`, `entidad_id` en público), nuevos `entidad.dto.ts` y `zona.dto.ts`; `perdida.dto.ts`/`hallazgo.dto.ts` con `zona_id`; `reclamacion.dto.ts` con `perdida_id` opcional.
+- `backend/src/auth/jwt.service.ts`: `TokenPayload` con `entidadId`; validación de 3 roles.
+- `backend/src/auth/auth.middleware.ts`: contexto `AuthContext` con `entidadId` + nuevo middleware `requireTenantAccess()` (GESTOR desde JWT, CLIENTE desde cabecera `X-Entidad-Id`, SUPERADMIN global).
+- `backend/src/auth/usuarios.repository.ts`: `entidad_id`, `listar`, `listarPorEntidad`, `asignarEntidad`, `actualizarRol`.
+- `backend/src/auth/auth.service.ts`: registro/login/Google siempre `CLIENTE`.
+- `backend/src/entidades/*` (nuevo): CRUD de entidades + suspender/reactivar + gestión de gestores (asignar/revocar).
+- `backend/src/zonas/*` (nuevo): CRUD de zonas + activar/desactivar con scoping por entidad.
+- `backend/src/usuarios/*` (nuevo): listado de usuarios para SUPERADMIN.
+- `backend/src/perdidas/*`, `hallazgos/*`, `reclamaciones/*`, `coincidencias/*`: adaptados a `entidad_id`/`zona_id`, scoping multi-tenant y conservando `SELECT ... FOR UPDATE`.
+- `backend/src/app.ts`: montaje de routers `entidades`, `zonas`, `usuarios`.
+- `frontend/src/core/state.ts` (renombrado desde `sesion.ts`): sesión + entidad activa del cliente.
+- `frontend/src/core/apiClient.ts` (renombrado desde `api.ts`): inyección de `X-Entidad-Id` + soporte `DELETE`.
+- `frontend/src/services/{entidades,zonas,usuarios}.service.ts` (nuevos).
+- `frontend/src/cliente/*` (renombrado desde `alumno/`) + `entidades.ts` (selector de entidad).
+- `frontend/src/gestor/*` (renombrado desde `conserjeria/`) + `zonas.ts` (gestor de zonas).
+- `frontend/src/superadmin/panel.ts` (nuevo): gestión de entidades y gestores.
+- `frontend/src/core/router.ts`, `core/rutas.ts`, `components/navbar.ts`, `components/formularios.ts` (ZonaSelector dinámico), `utils/*`: adaptados a 3 roles y zonas dinámicas.
+- `docs/contrato-api.md`: contrato actualizado con los 3 roles y nuevos recursos.
+- `backend/tests/*` y `frontend/tests/*`: suite actualizada a la arquitectura multi-tenant (roles, fixtures, headers `X-Entidad-Id`, aislamiento cross-tenant).

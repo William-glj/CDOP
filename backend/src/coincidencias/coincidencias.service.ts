@@ -28,8 +28,8 @@ function esMismaFecha(a: Date, b: Date): boolean {
 }
 
 /**
- * Motor de matching bidireccional (pérdida ↔ hallazgo).
- * Puntúa por coincidencia de categoría, zona y palabras de la descripción.
+ * Motor de matching bidireccional (pérdida ↔ hallazgo), scoped a una entidad.
+ * Puntúa por coincidencia de categoría, zona, fecha y palabras de la descripción.
  */
 export function calcularPuntuacion(
   perdida: PerdidaEntity,
@@ -41,8 +41,7 @@ export function calcularPuntuacion(
     puntuacion += 3;
   }
 
-  const zonasPerdida = perdida.zonas_posibles.map(normalizar);
-  if (zonasPerdida.includes(normalizar(hallazgo.zona_encuentro))) {
+  if (perdida.zona_id && hallazgo.zona_id && perdida.zona_id === hallazgo.zona_id) {
     puntuacion += 2;
   }
 
@@ -84,31 +83,35 @@ export function filtrarCoincidencias(
 }
 
 export async function coincidenciasParaPerdida(
-  alumnoId: string,
+  usuarioId: string,
   perdidaId: string,
 ): Promise<CoincidenciaDTO[]> {
   const perdida = await perdidasRepo.findById(perdidaId);
   if (!perdida) {
     throw new NotFoundError('Pérdida no encontrada');
   }
-  if (perdida.alumno_id !== alumnoId) {
+  if (perdida.usuario_id !== usuarioId) {
     throw new ForbiddenError('No tienes permiso sobre esta pérdida');
   }
 
-  const hallazgos = await hallazgosRepo.listar();
+  const hallazgos = await hallazgosRepo.listarPorEntidad(perdida.entidad_id);
   const enCustodia = hallazgos.filter((hallazgo) => hallazgo.estado === 'EN_CUSTODIA');
   return filtrarCoincidencias(perdida, enCustodia);
 }
 
 export async function coincidenciasParaHallazgo(
   hallazgoId: string,
+  entidadId: string | null,
 ): Promise<CoincidenciaPerdidaDTO[]> {
   const hallazgo = await hallazgosRepo.findById(hallazgoId);
   if (!hallazgo) {
     throw new NotFoundError('Hallazgo no encontrado');
   }
+  if (entidadId && hallazgo.entidad_id !== entidadId) {
+    throw new ForbiddenError('No tienes acceso a este hallazgo');
+  }
 
-  const perdidas = await perdidasRepo.listarTodas();
+  const perdidas = await perdidasRepo.listarPorEntidad(hallazgo.entidad_id);
   const abiertas = perdidas.filter((perdida) => perdida.estado === 'ABIERTA');
 
   return abiertas

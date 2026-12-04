@@ -1,51 +1,82 @@
-import {
-  aHallazgoPublico,
-} from '../dto/hallazgo.dto.js';
+import { aHallazgoPublico } from '../dto/hallazgo.dto.js';
 import type {
   CrearHallazgoDTO,
   HallazgoAdminDTO,
   HallazgoPublicoDTO,
 } from '../dto/hallazgo.dto.js';
-import { NotFoundError } from '../http/errores.js';
+import { ForbiddenError, NotFoundError } from '../http/errores.js';
+import type { EstadoHallazgo } from '../types/entities.js';
 import * as hallazgosRepo from './hallazgos.repository.js';
 
 export async function registrarHallazgo(
-  conserjeId: string,
+  gestorId: string,
+  entidadId: string,
   input: CrearHallazgoDTO,
 ): Promise<HallazgoAdminDTO> {
   return hallazgosRepo.crear({
-    conserjeId,
+    entidadId,
+    zonaId: input.zona_id,
+    gestorId,
     categoria: input.categoria,
     descripcionPublica: input.descripcion_publica,
     notaPrivada: input.nota_privada,
-    zonaEncuentro: input.zona_encuentro,
     fechaEncuentro: input.fecha_encuentro,
   });
 }
 
-export async function listarHallazgosPublicos(): Promise<HallazgoPublicoDTO[]> {
-  const hallazgos = await hallazgosRepo.listar();
+/** Vista pública (CLIENTE) scoped a su entidad activa, sin `nota_privada`. */
+export async function listarHallazgosPublicos(
+  entidadId: string,
+): Promise<HallazgoPublicoDTO[]> {
+  const hallazgos = await hallazgosRepo.listarPorEntidad(entidadId);
   return hallazgos.map(aHallazgoPublico);
 }
 
-export async function listarHallazgosAdmin(): Promise<HallazgoAdminDTO[]> {
-  return hallazgosRepo.listar();
+/** Vista administrativa (GESTOR/SUPERADMIN) con `nota_privada`. */
+export async function listarHallazgosAdmin(
+  entidadId: string | null,
+): Promise<HallazgoAdminDTO[]> {
+  return entidadId
+    ? hallazgosRepo.listarPorEntidad(entidadId)
+    : hallazgosRepo.listar();
 }
 
 export async function obtenerHallazgoPublico(
   id: string,
+  entidadId: string,
 ): Promise<HallazgoPublicoDTO> {
   const hallazgo = await hallazgosRepo.findById(id);
   if (!hallazgo) {
     throw new NotFoundError('Hallazgo no encontrado');
   }
+  if (hallazgo.entidad_id !== entidadId) {
+    throw new ForbiddenError('No tienes acceso a este hallazgo');
+  }
   return aHallazgoPublico(hallazgo);
 }
 
-export async function obtenerHallazgoAdmin(id: string): Promise<HallazgoAdminDTO> {
+export async function obtenerHallazgoAdmin(
+  id: string,
+  entidadId: string | null,
+): Promise<HallazgoAdminDTO> {
   const hallazgo = await hallazgosRepo.findById(id);
   if (!hallazgo) {
     throw new NotFoundError('Hallazgo no encontrado');
   }
+  if (entidadId && hallazgo.entidad_id !== entidadId) {
+    throw new ForbiddenError('No tienes acceso a este hallazgo');
+  }
   return hallazgo;
+}
+
+/** SUPERADMIN: corrige el estado de un hallazgo. */
+export async function actualizarEstadoAdmin(
+  id: string,
+  estado: EstadoHallazgo,
+): Promise<HallazgoAdminDTO> {
+  const actualizado = await hallazgosRepo.actualizarEstado(id, estado);
+  if (!actualizado) {
+    throw new NotFoundError('Hallazgo no encontrado');
+  }
+  return actualizado;
 }

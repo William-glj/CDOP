@@ -7,12 +7,20 @@ export interface TokenPayload {
   sub: string;
   email: string;
   rol: Rol;
+  /** Entidad del GESTOR (o null). Para CLIENTE/SUPERADMIN siempre null. */
+  entidadId: string | null;
 }
+
+const ROLES: readonly Rol[] = ['SUPERADMIN', 'GESTOR', 'CLIENTE'];
 
 export function firmarToken(payload: TokenPayload): string {
   return jwt.sign(payload, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn'],
   });
+}
+
+function esRol(valor: unknown): valor is Rol {
+  return typeof valor === 'string' && (ROLES as readonly string[]).includes(valor);
 }
 
 export function verificarToken(token: string): TokenPayload {
@@ -27,14 +35,15 @@ export function verificarToken(token: string): TokenPayload {
     throw new UnauthorizedError('Token inválido');
   }
 
-  const { sub, email, rol } = decodificado;
+  const { sub, email, rol, entidadId } = decodificado;
   if (
     typeof sub !== 'string' ||
     typeof email !== 'string' ||
-    (rol !== 'ALUMNO' && rol !== 'CONSERJERIA')
+    !esRol(rol) ||
+    (entidadId !== undefined && entidadId !== null && typeof entidadId !== 'string')
   ) {
     throw new UnauthorizedError('Token inválido');
   }
 
-  return { sub, email, rol };
+  return { sub, email, rol, entidadId: entidadId ?? null };
 }

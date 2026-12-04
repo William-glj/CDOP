@@ -12,15 +12,13 @@ import {
 } from '../../src/hallazgos/hallazgos.service.js';
 import * as hallazgosRepo from '../../src/hallazgos/hallazgos.repository.js';
 import { NotFoundError } from '../../src/http/errores.js';
-import { hallazgo } from './fixtures.js';
-
-const CONSERJE = '00000000-0000-0000-0000-000000000002';
+import { ENTIDAD, GESTOR, hallazgo } from './fixtures.js';
 
 const inputCrear = {
   categoria: 'Electrónica',
   descripcion_publica: 'Portátil negro encontrado',
   nota_privada: 'Pegatina roja en la tapa',
-  zona_encuentro: 'Biblioteca',
+  zona_id: 'b0000000-0000-0000-0000-000000000001',
   fecha_encuentro: '2026-12-02',
 };
 
@@ -43,37 +41,45 @@ describe('hallazgos.service', () => {
   });
 
   describe('registrarHallazgo', () => {
-    it('registra un hallazgo con nota_privada para conserjería', async () => {
+    it('registra un hallazgo con nota_privada para el gestor', async () => {
       const creado = hallazgo();
       vi.mocked(hallazgosRepo.crear).mockResolvedValue(creado);
 
-      const res = await registrarHallazgo(CONSERJE, inputCrear);
+      const res = await registrarHallazgo(GESTOR, ENTIDAD, inputCrear);
 
       expect(res.nota_privada).toBe('Pegatina roja en la tapa');
       expect(hallazgosRepo.crear).toHaveBeenCalledWith(
-        expect.objectContaining({ conserjeId: CONSERJE }),
+        expect.objectContaining({ entidadId: ENTIDAD, gestorId: GESTOR }),
       );
     });
   });
 
   describe('listarHallazgosPublicos', () => {
-    it('devuelve los hallazgos sin nota_privada', async () => {
-      vi.mocked(hallazgosRepo.listar).mockResolvedValue([hallazgo()]);
+    it('devuelve los hallazgos de la entidad sin nota_privada', async () => {
+      vi.mocked(hallazgosRepo.listarPorEntidad).mockResolvedValue([hallazgo()]);
 
-      const res = await listarHallazgosPublicos();
+      const res = await listarHallazgosPublicos(ENTIDAD);
 
       expect(res).toHaveLength(1);
       expect(res[0]).not.toHaveProperty('nota_privada');
+      expect(hallazgosRepo.listarPorEntidad).toHaveBeenCalledWith(ENTIDAD);
     });
   });
 
   describe('listarHallazgosAdmin', () => {
-    it('devuelve los hallazgos incluyendo nota_privada', async () => {
-      vi.mocked(hallazgosRepo.listar).mockResolvedValue([hallazgo()]);
+    it('devuelve los hallazgos de la entidad incluyendo nota_privada', async () => {
+      vi.mocked(hallazgosRepo.listarPorEntidad).mockResolvedValue([hallazgo()]);
 
-      const res = await listarHallazgosAdmin();
+      const res = await listarHallazgosAdmin(ENTIDAD);
 
       expect(res[0].nota_privada).toBe('Pegatina roja en la tapa');
+    });
+
+    it('lista todos los hallazgos cuando no hay entidad (superadmin)', async () => {
+      vi.mocked(hallazgosRepo.listar).mockResolvedValue([hallazgo()]);
+
+      const res = await listarHallazgosAdmin(null);
+      expect(res).toHaveLength(1);
     });
   });
 
@@ -81,13 +87,13 @@ describe('hallazgos.service', () => {
     it('devuelve el hallazgo sanitizado', async () => {
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
 
-      const res = await obtenerHallazgoPublico('h1');
+      const res = await obtenerHallazgoPublico('h1', ENTIDAD);
       expect(res).not.toHaveProperty('nota_privada');
     });
 
     it('rechaza un hallazgo inexistente (NotFoundError)', async () => {
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(null);
-      await expect(obtenerHallazgoPublico('h1')).rejects.toThrow(NotFoundError);
+      await expect(obtenerHallazgoPublico('h1', ENTIDAD)).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -95,13 +101,13 @@ describe('hallazgos.service', () => {
     it('devuelve el hallazgo con nota_privada', async () => {
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
 
-      const res = await obtenerHallazgoAdmin('h1');
+      const res = await obtenerHallazgoAdmin('h1', ENTIDAD);
       expect(res.nota_privada).toBe('Pegatina roja en la tapa');
     });
 
     it('rechaza un hallazgo inexistente (NotFoundError)', async () => {
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(null);
-      await expect(obtenerHallazgoAdmin('h1')).rejects.toThrow(NotFoundError);
+      await expect(obtenerHallazgoAdmin('h1', ENTIDAD)).rejects.toThrow(NotFoundError);
     });
   });
 });
