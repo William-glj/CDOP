@@ -193,3 +193,66 @@ Resumen de los archivos modificados y de los cambios generados:
 - `frontend/src/core/router.ts`, `core/rutas.ts`, `components/navbar.ts`, `components/formularios.ts` (ZonaSelector dinámico), `utils/*`: adaptados a 3 roles y zonas dinámicas.
 - `docs/contrato-api.md`: contrato actualizado con los 3 roles y nuevos recursos.
 - `backend/tests/*` y `frontend/tests/*`: suite actualizada a la arquitectura multi-tenant (roles, fixtures, headers `X-Entidad-Id`, aislamiento cross-tenant).
+
+## Desarrollador: William-glj - 2026-12-04 17:23 - Backend + Frontend + Database + E2E
+
+---
+Prompt: Para finalizar con la implementación de la nueva versión finalia con este orden de tareas: 🔴 P0 — Validación en tiempo de ejecución (aún no ejecutado)
+1. Tests API + integración del backend — actualizados pero no ejecutados (necesitan PostgreSQL).
+- Acción: docker compose up -d db → cd backend && npm test. Verificaría 35+ tests API y los de integración/concurrencia.
+2. Smoke test real de los 3 roles — solo he validado compilación + tests unitarios, no un arranque de pila completa.
+- Acción: levantar db + backend + frontend, y probar manualmente: SUPERADMIN crea entidad/asigna gestor → GESTOR crea zonas/hallazgos → CLIENTE elige entidad, reporta pérdida y reclama.
+🟠 P1 — Migración E2E (Playwright) — esto sí está roto y sin migrar
+3. e2e/specs/permisos.spec.ts, devolucion.spec.ts, specs/helpers.ts y global-setup.ts siguen con roles/rutas viejos (alumno, conserjeria, /conserjeria/..., conserje@demo.edu, registrarAlumno, zona_encuentro, zonas_posibles).
+- Además el seed demo.sql ya cambió las credenciales (ahora superadmin@demo.com, gestor@instituto.demo, cliente@demo.com).
+- Acción: reescribir los specs a los flujos de 3 roles (con selector de entidad y X-Entidad-Id en la API).
+🟠 P1 — Huecos de funcionalidad frente al prompt
+4. SUPERADMIN "supervisar/corregir registros" — solo implementé crear/gestionar entidades y asignar/revocar gestores. No hay panel de supervisión de perdidas/hallazgos/reclamaciones globales.
+- Acción: decidir alcance. Lo mínimo razonable: un listado de solo-lectura global (3 pestañas) con opción de corregir estado. O diferirlo.
+5. GESTOR editar su entidad en la UI — el backend ya tiene PATCH /api/entidades/:id (gestor solo la suya), pero no hay pantalla.
+- Acción: añadir una vista pequeña /gestor/entidad con el formulario de edición.
+🟡 P2 — Decisiones abiertas (necesito tu visto bueno)
+6. Renombrados del frontend (alumno/→cliente/, conserjeria/→gestor/, sesion.ts→state.ts, api.ts→apiClient.ts).
+- Acción: mantenerlos (coherente con el nuevo AGENTS.md) o revertirlos a los nombres originales. Tú decides.
+7. Migración SQL — reescribí 001_initial_schema.sql en vez de un 002 incremental.
+- Acción: mantener (rama nueva, sin datos) o convertir en 002 con ALTER TABLE.
+8. AGENTS.md canónico — me adjuntaste el antiguo (roles alumno/conserjeria), pero trabajé contra el nuevo que hay en OPMultiUsuario.
+- Acción: confirmar cuál es el vigente. Si el antiguo sigue mandando, hay que revertir más cosas (roles, carpetas, nombres).
+🟡 P2 — Git / entrega
+9. Commitear la migración en op-multiusuario (conveniente en 1-2 commits: "database/backend" y "frontend") y git push.
+🟢 P3 — Documentación / higiene
+10. docs/documentoTecnico.md — aparece como eliminado en el working tree (era un placeholder vacío de 0 bytes; no recuerdo haberlo borrado). Acción: restaurarlo (archivo vacío) o rellenarlo con el diseño técnico multi-entidad.
+11. README.md — dice "scaffold inicial / centros educativos"; desactualizado. Acción: actualizar a la plataforma multi-entidad.
+12. Cosmético — nombre de paquete conserjeria-digital y nombre de BD conserjeria (solo nombres, no rompen nada). Acción: opcional renombrar.
+🟢 P3 — Endurecimiento menor (opcional)
+13. registrarHallazgo usa auth.entidadId! (aserto no-nulo). Un GESTOR sin entidad (caso borde, el CHECK de BD lo impide) daría 500 en vez de 403. Acción: añadir guardia explícita.
+14. Algunas rutas de GESTOR (hallazgos, coincidencias) se apoyan en el entidadId del JWT sin pasar por requireTenantAccess(). Funciona, pero podría unificarse.
+
+- **Tokens gastados:** ≈ 100.000 (estimado)
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `backend/src/auth/usuarios.repository.ts`: añadidos `promoverAGestor`/`degradarACliente` (actualización atómica rol+entidad).
+- `backend/src/entidades/entidades.service.ts`: `asignarGestor`/`revocarGestor` usan los helpers atómicos (corrige violación del CHECK de GESTOR sin entidad).
+- `backend/src/hallazgos/hallazgos.routes.ts`, `coincidencias/coincidencias.routes.ts`, `reclamaciones/reclamaciones.routes.ts`: añadido `requireTenantAccess()` a rutas de GESTOR/SUPERADMIN.
+- `backend/src/perdidas/*`: `listarTodas` + `actualizarEstadoAdmin` + rutas `GET /admin` y `PATCH /:id/estado` (SUPERADMIN).
+- `backend/src/hallazgos/*`: `actualizarEstadoAdmin` + ruta `PATCH /:id/estado`.
+- `backend/src/reclamaciones/*`: `actualizarEstado` (repo) + `actualizarEstadoAdmin` (service) + ruta `PATCH /:id/estado`.
+- `database/seeds/demo.sql`: UUIDs RFC 4122 válidos (zod v4 rechazaba los de versión 0).
+- `backend/tests/helpers/testDb.ts`: slug único por entidad en `crearEntidadConZona`.
+- `backend/tests/integration/concurrencia-aprobacion.integration.test.ts`: dos clientes compiten (unicidad `usuario_id + hallazgo_id`).
+- `backend/tests/unit/fixtures.ts`: ENTIDAD/ZONA con UUIDs válidos.
+- `frontend/src/core/apiClient.ts`: métodos `listarTodas`/`corregirEstado` para supervisión.
+- `frontend/src/superadmin/supervision.ts` (nuevo): supervisión global (3 pestañas) con corrección de estado.
+- `frontend/src/gestor/entidad.ts` (nuevo): edición de la entidad propia del gestor.
+- `frontend/src/core/rutas.ts` y `components/navbar.ts`: rutas/enlaces `/admin/supervision` y `/gestor/entidad`.
+- `e2e/specs/helpers.ts`, `permisos.spec.ts`, `devolucion.spec.ts`: reescritos a los flujos de 3 roles (selector de entidad + `X-Entidad-Id`).
+- `e2e/specs/configuracion-entidad.spec.ts` (nuevo): SUPERADMIN crea entidad y asigna gestor; GESTOR crea zonas.
+- `e2e/global-setup.ts`: comentario actualizado a las cuentas de demo multi-entidad.
+- `docs/documentoTecnico.md`: restaurado con el diseño técnico multi-entidad.
+- `README.md`: actualizado a la plataforma multi-entidad (roles, puesta en marcha, cuentas de demo).
+- `git`: 2 commits en `op-multiusuario` (`refactor(backend,database)` y `refactor(frontend,e2e)`) + `git push`.
+
+Validación final: backend 126 tests ✓, frontend 65 tests ✓, E2E Playwright 23 tests ✓, `npm run build` (backend y frontend) ✓ y smoke test de 3 roles (16 pasos) ✓.
