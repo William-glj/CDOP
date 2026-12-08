@@ -1,4 +1,6 @@
 // Conserjería: registrar objetos encontrados, listarlos (con nota privada) y ver posibles dueños.
+import { icono } from '../components/iconos';
+import { tarjetaObjeto } from '../components/objeto';
 import {
   alerta,
   boton,
@@ -6,13 +8,15 @@ import {
   chip,
   conCarga,
   erroresDeApi,
+  estadistica,
   h,
-  insigniaEstado,
   limpiarErrores,
   mensajeDeError,
+  metadato,
   mostrarErrores,
   pagina,
   pestanas,
+  rejillaEstadisticas,
   tarjeta,
   toast,
   vacio,
@@ -30,11 +34,11 @@ export function formularioHallazgo(opciones: {
   alCancelar: () => void;
 }): HTMLFormElement {
   const zonaError = h('div');
-  const enviar = boton('Registrar hallazgo', { tipo: 'submit', testid: 'guardar-hallazgo' });
+  const enviar = boton('Registrar hallazgo', { tipo: 'submit', testid: 'guardar-hallazgo', icono: 'check' });
 
   const form = h(
     'form',
-    { class: 'space-y-4', novalidate: true, 'data-testid': 'form-hallazgo' },
+    { class: 'space-y-5', novalidate: true, 'data-testid': 'form-hallazgo' },
     h(
       'div',
       { class: 'grid gap-4 sm:grid-cols-3' },
@@ -42,26 +46,41 @@ export function formularioHallazgo(opciones: {
       campo({ etiqueta: 'Zona de encuentro', nombre: 'zona_encuentro', tipo: 'select', opciones: ZONAS }),
       campo({ etiqueta: 'Fecha', nombre: 'fecha_encuentro', tipo: 'date', valor: fechaHoy(), max: fechaHoy() }),
     ),
-    campo({
-      etiqueta: 'Descripción pública',
-      nombre: 'descripcion_publica',
-      tipo: 'textarea',
-      placeholder: 'Lo que verá el alumnado. Ej.: Mochila negra de deporte',
-      ayuda: 'No incluyas detalles que permitan a cualquiera "demostrar" que es suyo.',
-    }),
     h(
       'div',
-      { class: 'rounded-lg bg-amber-50 p-4 ring-1 ring-amber-200' },
+      { class: 'grid gap-4 lg:grid-cols-2' },
       campo({
-        etiqueta: '🔒 Nota privada de verificación',
-        nombre: 'nota_privada',
+        etiqueta: 'Descripción pública',
+        nombre: 'descripcion_publica',
         tipo: 'textarea',
-        placeholder: 'Ej.: Llavero de Totoro en la cremallera, libro de Física dentro',
-        ayuda: 'Solo la ve conserjería. Sirve para comprobar que quien reclama es el dueño real.',
+        placeholder: 'Lo que verá el alumnado. Ej.: Mochila negra de deporte',
+        ayuda: 'No incluyas detalles que permitan a cualquiera "demostrar" que es suyo.',
       }),
+      h(
+        'div',
+        { class: 'rounded-md border-l-4 border-amber-600 bg-amber-50 p-4' },
+        h(
+          'p',
+          { class: 'mb-2 inline-flex items-center gap-1.5 rounded-sm bg-amber-700 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white' },
+          icono('candado', 'h-3.5 w-3.5'),
+          'Solo conserjería',
+        ),
+        campo({
+          etiqueta: 'Nota privada de verificación',
+          nombre: 'nota_privada',
+          tipo: 'textarea',
+          placeholder: 'Ej.: Llavero de Totoro en la cremallera, libro de Física dentro',
+          ayuda: 'Sirve para comprobar que quien reclama es el dueño real.',
+        }),
+      ),
     ),
     zonaError,
-    h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'secundario', alPulsar: opciones.alCancelar }), enviar),
+    h(
+      'div',
+      { class: 'flex justify-end gap-2 border-t border-linea pt-5' },
+      boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }),
+      enviar,
+    ),
   );
 
   form.addEventListener('submit', (evento) => {
@@ -99,23 +118,27 @@ async function cargarPosiblesDuenos(hallazgo: HallazgoAdmin, destino: HTMLElemen
   const coincidencias = await api.coincidencias.paraHallazgo(hallazgo.id);
   destino.replaceChildren(
     coincidencias.length === 0
-      ? h('p', { class: 'text-sm text-slate-500' }, 'Ninguna pérdida abierta se parece a este objeto.')
+      ? h('p', { class: 'text-sm text-slate-600' }, 'Ninguna pérdida abierta se parece a este objeto.')
       : h(
           'ul',
-          { class: 'divide-y divide-slate-100', 'data-testid': 'posibles-duenos' },
+          { class: 'space-y-2', 'data-testid': 'posibles-duenos' },
           coincidencias.map(({ perdida, puntuacion }) =>
             h(
               'li',
-              { class: 'py-2 text-sm' },
+              { class: 'rounded-md border border-linea bg-papel px-4 py-3' },
               h(
                 'div',
-                { class: 'flex justify-between gap-2' },
-                h('span', { class: 'font-medium text-slate-800' }, perdida.descripcion),
-                h('span', { class: 'shrink-0 text-xs text-indigo-600' }, pluralizar(puntuacion, 'punto', 'puntos')),
+                { class: 'flex items-start justify-between gap-3' },
+                h('span', { class: 'text-sm font-medium text-tinta' }, perdida.descripcion),
+                h(
+                  'span',
+                  { class: 'shrink-0 rounded-sm bg-marca-600 px-2 py-0.5 text-xs font-bold text-white' },
+                  pluralizar(puntuacion, 'punto', 'puntos'),
+                ),
               ),
               h(
                 'div',
-                { class: 'mt-1 flex flex-wrap gap-1' },
+                { class: 'mt-2 flex flex-wrap gap-1' },
                 chip(perdida.categoria),
                 perdida.zonas_posibles.map(chip),
                 perdida.fecha_estimada ? chip(formatearFecha(perdida.fecha_estimada)) : null,
@@ -127,13 +150,13 @@ async function cargarPosiblesDuenos(hallazgo: HallazgoAdmin, destino: HTMLElemen
 }
 
 export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
-  const zonaDuenos = h('div', { class: 'mt-3' });
+  const zonaDuenos = h('div', { class: 'w-full empty:hidden' });
 
-  const botonDuenos = boton('Ver posibles dueños', { variante: 'secundario', pequeno: true, testid: 'ver-duenos' });
+  const botonDuenos = boton('Ver posibles dueños', { variante: 'secundario', pequeno: true, icono: 'usuario', testid: 'ver-duenos' });
   botonDuenos.addEventListener('click', () => {
     if (zonaDuenos.childElementCount > 0) {
       zonaDuenos.replaceChildren();
-      botonDuenos.textContent = 'Ver posibles dueños';
+      botonDuenos.lastChild!.textContent = 'Ver posibles dueños';
       return;
     }
     void conCarga(botonDuenos, async () => {
@@ -143,36 +166,26 @@ export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
         zonaDuenos.replaceChildren(alerta('error', mensajeDeError(error)));
       }
     }).then(() => {
-      botonDuenos.textContent = 'Ocultar posibles dueños';
+      botonDuenos.lastChild!.textContent = 'Ocultar posibles dueños';
     });
   });
 
-  return tarjeta(
-    [
+  return tarjetaObjeto({
+    categoria: hallazgo.categoria,
+    titulo: hallazgo.descripcion_publica,
+    estado: hallazgo.estado,
+    metadatos: [metadato('ubicacion', hallazgo.zona_encuentro), metadato('calendario', formatearFecha(hallazgo.fecha_encuentro))],
+    cuerpo: [
       h(
         'div',
-        { class: 'flex items-start justify-between gap-3' },
-        h(
-          'div',
-          {},
-          h('p', { class: 'text-xs font-medium uppercase tracking-wide text-indigo-600' }, hallazgo.categoria),
-          h('h2', { class: 'mt-1 font-semibold text-slate-900' }, hallazgo.descripcion_publica),
-        ),
-        insigniaEstado(hallazgo.estado),
+        { class: 'mt-4 flex items-start gap-2.5 rounded-md border-l-4 border-amber-600 bg-amber-50 px-4 py-3 text-sm text-amber-950', 'data-testid': 'nota-privada' },
+        icono('candado', 'mt-0.5 h-4 w-4 text-amber-600'),
+        h('span', {}, h('span', { class: 'font-semibold' }, 'Nota privada: '), hallazgo.nota_privada),
       ),
-      h('p', { class: 'mt-2 text-sm text-slate-500' }, `${hallazgo.zona_encuentro} · ${formatearFecha(hallazgo.fecha_encuentro)}`),
-      h(
-        'p',
-        { class: 'mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900', 'data-testid': 'nota-privada' },
-        h('span', { class: 'font-medium' }, '🔒 Nota privada: '),
-        hallazgo.nota_privada,
-      ),
-      hallazgo.estado === 'EN_CUSTODIA' ? h('div', { class: 'mt-3' }, botonDuenos) : null,
-      zonaDuenos,
     ],
-    '',
-    { 'data-testid': 'tarjeta-hallazgo-admin', 'data-id': hallazgo.id },
-  );
+    pie: hallazgo.estado === 'EN_CUSTODIA' ? [botonDuenos, zonaDuenos] : [metadato('info', 'Ya asignado a una reclamación.')],
+    atributos: { 'data-testid': 'tarjeta-hallazgo-admin', 'data-id': hallazgo.id },
+  });
 }
 
 type FiltroHallazgo = 'TODOS' | EstadoHallazgo;
@@ -181,31 +194,65 @@ export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTM
   let hallazgos = await api.hallazgos.listarAdmin();
   let filtro: FiltroHallazgo = 'EN_CUSTODIA';
 
-  const lista = h('div', { class: 'grid gap-4 md:grid-cols-2', 'data-testid': 'lista-hallazgos-admin' });
+  const lista = h('div', { class: 'aparecer grid gap-3 md:grid-cols-2 xl:grid-cols-3', 'data-testid': 'lista-hallazgos-admin' });
+  const zonaResumen = h('div');
+  const zonaPestanas = h('div');
   const zonaFormulario = h('div');
+
+  const contar = (estado: FiltroHallazgo): number =>
+    estado === 'TODOS' ? hallazgos.length : hallazgos.filter((x) => x.estado === estado).length;
 
   const pintar = (): void => {
     const visibles = filtro === 'TODOS' ? hallazgos : hallazgos.filter((x) => x.estado === filtro);
+    zonaResumen.replaceChildren(
+      rejillaEstadisticas(
+        estadistica('caja', contar('EN_CUSTODIA'), 'En custodia', 'cielo'),
+        estadistica('reloj', contar('RESERVADO'), 'Reservados, por recoger', 'ambar'),
+        estadistica('checkCirculo', contar('ENTREGADO'), 'Devueltos a su dueño', 'marca'),
+      ),
+    );
+    zonaPestanas.replaceChildren(
+      pestanas<FiltroHallazgo>(
+        [
+          { valor: 'EN_CUSTODIA', texto: 'En custodia', cuenta: contar('EN_CUSTODIA') },
+          { valor: 'RESERVADO', texto: 'Reservados', cuenta: contar('RESERVADO') },
+          { valor: 'ENTREGADO', texto: 'Entregados', cuenta: contar('ENTREGADO') },
+          { valor: 'TODOS', texto: 'Todos', cuenta: contar('TODOS') },
+        ],
+        filtro,
+        (valor) => {
+          filtro = valor;
+          pintar();
+        },
+      ),
+    );
     lista.replaceChildren(
-      ...(visibles.length > 0 ? visibles.map(tarjetaHallazgoAdmin) : [vacio('No hay hallazgos en este estado.')]),
+      ...(visibles.length > 0
+        ? visibles.map(tarjetaHallazgoAdmin)
+        : [h('div', { class: 'md:col-span-2 xl:col-span-3' }, vacio('No hay hallazgos en este estado.', undefined, 'caja'))]),
     );
   };
 
   const mostrarFormulario = (): void => {
     zonaFormulario.replaceChildren(
-      tarjeta([
-        h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Registrar objeto encontrado'),
-        formularioHallazgo({
-          alCancelar: () => zonaFormulario.replaceChildren(),
-          alEnviar: async (datos) => {
-            await api.hallazgos.crear(datos);
-            toast('Hallazgo registrado');
-            zonaFormulario.replaceChildren();
-            hallazgos = await api.hallazgos.listarAdmin();
-            pintar();
-          },
-        }),
-      ]),
+      tarjeta(
+        [
+          h('h2', { class: 'text-2xl font-semibold text-tinta' }, 'Registrar objeto encontrado'),
+          h('p', { class: 'mb-6 mt-1 text-sm text-slate-600' }, 'La descripción pública la verá el alumnado; la nota privada, nunca.'),
+          formularioHallazgo({
+            alCancelar: () => zonaFormulario.replaceChildren(),
+            alEnviar: async (datos) => {
+              await api.hallazgos.crear(datos);
+              toast('Hallazgo registrado');
+              zonaFormulario.replaceChildren();
+              hallazgos = await api.hallazgos.listarAdmin();
+              filtro = 'EN_CUSTODIA';
+              pintar();
+            },
+          }),
+        ],
+        'animate-entrar p-6 sm:p-8',
+      ),
     );
     zonaFormulario.querySelector('select')?.focus();
   };
@@ -214,24 +261,13 @@ export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTM
 
   return pagina(
     {
+      antetitulo: 'Conserjería',
       titulo: 'Hallazgos',
       subtitulo: 'Objetos que conserjería tiene o ha tenido en custodia.',
-      acciones: boton('+ Registrar hallazgo', { alPulsar: mostrarFormulario, testid: 'nuevo-hallazgo' }),
+      acciones: boton('Registrar hallazgo', { alPulsar: mostrarFormulario, testid: 'nuevo-hallazgo', icono: 'mas', variante: 'acento' }),
+      lateral: zonaResumen,
     },
     zonaFormulario,
-    pestanas<FiltroHallazgo>(
-      [
-        { valor: 'EN_CUSTODIA', texto: 'En custodia' },
-        { valor: 'RESERVADO', texto: 'Reservados' },
-        { valor: 'ENTREGADO', texto: 'Entregados' },
-        { valor: 'TODOS', texto: 'Todos' },
-      ],
-      filtro,
-      (valor) => {
-        filtro = valor;
-        pintar();
-      },
-    ),
-    lista,
+    h('div', { class: 'space-y-4' }, zonaPestanas, lista),
   );
 }

@@ -1,13 +1,22 @@
 // Alumno: detalle de una pérdida con sus coincidencias y catálogo de objetos encontrados.
 import { formularioPerdida, formularioReclamacion } from '../components/formularios';
+import { icono } from '../components/iconos';
+import { tarjetaObjeto } from '../components/objeto';
 import {
   boton,
   chip,
   dato,
   enlace,
+  enlaceBoton,
+  estadistica,
   h,
+  iconoCategoria,
   insigniaEstado,
+  metadato,
   pagina,
+  pestanas,
+  rejillaEstadisticas,
+  seccion,
   tarjeta,
   toast,
   vacio,
@@ -30,18 +39,19 @@ export function nivelAfinidad(puntuacion: number): { texto: string; porcentaje: 
 
 function barraAfinidad(puntuacion: number): HTMLElement {
   const { texto, porcentaje } = nivelAfinidad(puntuacion);
-  const barra = h('div', { class: 'h-full rounded-full bg-indigo-500' });
+  const color = puntuacion >= 7 ? 'bg-marca-600' : puntuacion >= 4 ? 'bg-amber-500' : 'bg-slate-400';
+  const barra = h('div', { class: `h-full rounded-full ${color} transition-[width] duration-700` });
   barra.style.width = `${porcentaje}%`;
   return h(
     'div',
-    { class: 'mt-3', 'data-testid': 'afinidad' },
+    { class: 'mt-4 rounded-md bg-marca-50 px-4 py-3', 'data-testid': 'afinidad' },
     h(
       'div',
-      { class: 'flex justify-between text-xs text-slate-500' },
-      h('span', {}, `Afinidad: ${texto}`),
-      h('span', {}, pluralizar(puntuacion, 'punto', 'puntos')),
+      { class: 'flex items-center justify-between text-xs' },
+      h('span', { class: 'inline-flex items-center gap-1.5 font-bold text-marca-900' }, icono('chispa', 'h-3.5 w-3.5 text-amber-500'), texto),
+      h('span', { class: 'font-medium text-slate-600' }, pluralizar(puntuacion, 'punto', 'puntos')),
     ),
-    h('div', { class: 'mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100' }, barra),
+    h('div', { class: 'mt-2 h-2 w-full overflow-hidden rounded-full bg-white' }, barra),
   );
 }
 
@@ -54,23 +64,30 @@ function tarjetaHallazgo(opciones: {
   alReclamar: (datos: { perdida_id: string; respuesta_verificacion: string }) => Promise<void>;
 }): HTMLElement {
   const { hallazgo } = opciones;
-  const zonaAccion = h('div', { class: 'mt-4' });
+  const zonaAccion = h('div', { class: 'flex w-full flex-wrap items-center gap-2' });
 
   const pintarAccion = (): void => {
     if (hallazgo.estado !== 'EN_CUSTODIA') {
-      zonaAccion.replaceChildren(h('p', { class: 'text-sm text-slate-500' }, 'Este objeto ya está asignado a su dueño.'));
+      zonaAccion.replaceChildren(metadato('candado', 'Este objeto ya está asignado a su dueño.'));
     } else if (opciones.yaReclamado) {
       zonaAccion.replaceChildren(
-        h('p', { class: 'text-sm text-emerald-700' }, 'Ya has enviado una reclamación. ', enlace('Ver estado', '/reclamaciones')),
+        h(
+          'p',
+          { class: 'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-medium text-marca-700' },
+          icono('checkCirculo', 'h-4 w-4'),
+          h('span', {}, 'Ya has enviado una reclamación.'),
+          enlace('Ver estado', '/reclamaciones'),
+        ),
       );
     } else if (opciones.perdidasAbiertas.length === 0) {
       zonaAccion.replaceChildren(
-        h('p', { class: 'text-sm text-slate-500' }, '¿Es tuyo? Primero ', enlace('reporta tu pérdida', '/perdidas'), '.'),
+        h('p', { class: 'text-sm text-slate-600' }, '¿Es tuyo? Primero ', enlace('reporta tu pérdida', '/perdidas'), '.'),
       );
     } else {
       zonaAccion.replaceChildren(
         boton('Es mío, quiero reclamarlo', {
           pequeno: true,
+          icono: 'mano',
           testid: 'reclamar',
           alPulsar: () => {
             zonaAccion.replaceChildren(
@@ -88,30 +105,15 @@ function tarjetaHallazgo(opciones: {
   };
   pintarAccion();
 
-  return tarjeta(
-    [
-      h(
-        'div',
-        { class: 'flex items-start justify-between gap-3' },
-        h(
-          'div',
-          {},
-          h('p', { class: 'text-xs font-medium uppercase tracking-wide text-indigo-600' }, hallazgo.categoria),
-          h('h3', { class: 'mt-1 font-semibold text-slate-900' }, hallazgo.descripcion_publica),
-        ),
-        insigniaEstado(hallazgo.estado),
-      ),
-      h(
-        'p',
-        { class: 'mt-2 text-sm text-slate-500' },
-        `Encontrado en ${hallazgo.zona_encuentro} el ${formatearFecha(hallazgo.fecha_encuentro)}`,
-      ),
-      opciones.puntuacion !== undefined ? barraAfinidad(opciones.puntuacion) : null,
-      zonaAccion,
-    ],
-    '',
-    { 'data-testid': 'tarjeta-hallazgo', 'data-id': hallazgo.id },
-  );
+  return tarjetaObjeto({
+    categoria: hallazgo.categoria,
+    titulo: hallazgo.descripcion_publica,
+    estado: hallazgo.estado,
+    metadatos: [metadato('ubicacion', hallazgo.zona_encuentro), metadato('calendario', formatearFecha(hallazgo.fecha_encuentro))],
+    cuerpo: opciones.puntuacion !== undefined ? [barraAfinidad(opciones.puntuacion)] : [],
+    pie: [zonaAccion],
+    atributos: { 'data-testid': 'tarjeta-hallazgo', 'data-id': hallazgo.id },
+  });
 }
 
 function hallazgosReclamados(reclamaciones: Reclamacion[], perdidaId?: string): Set<string> {
@@ -130,44 +132,58 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
   const zonaResumen = h('div');
   const pintarResumen = (): void => {
     zonaResumen.replaceChildren(
-      tarjeta([
-        h(
-          'div',
-          { class: 'flex flex-wrap items-start justify-between gap-3' },
-          h('h2', { class: 'font-semibold text-slate-900' }, perdida.descripcion),
+      tarjeta(
+        [
           h(
             'div',
-            { class: 'flex items-center gap-2' },
-            insigniaEstado(perdida.estado),
-            abierta ? boton('Editar', { variante: 'secundario', pequeno: true, alPulsar: pintarEdicion, testid: 'editar-perdida' }) : null,
+            { class: 'flex flex-wrap items-start gap-4' },
+            iconoCategoria(perdida.categoria, true),
+            h(
+              'div',
+              { class: 'min-w-0 flex-1' },
+              h('p', { class: 'text-xs font-bold uppercase tracking-wider text-marca-500' }, `${perdida.categoria} · lo que buscas`),
+              h('h2', { class: 'mt-1 text-2xl font-semibold text-tinta' }, perdida.descripcion),
+            ),
+            h(
+              'div',
+              { class: 'flex items-center gap-2' },
+              insigniaEstado(perdida.estado),
+              abierta
+                ? boton('Editar', { variante: 'secundario', pequeno: true, icono: 'editar', alPulsar: pintarEdicion, testid: 'editar-perdida' })
+                : null,
+            ),
           ),
-        ),
-        h(
-          'dl',
-          { class: 'mt-4 grid gap-4 sm:grid-cols-3' },
-          dato('Categoría', perdida.categoria),
-          dato('Fecha aproximada', formatearFecha(perdida.fecha_estimada)),
-          dato('Zonas', h('div', { class: 'flex flex-wrap gap-1' }, perdida.zonas_posibles.map(chip))),
-        ),
-      ]),
+          h(
+            'dl',
+            { class: 'mt-6 grid gap-3 sm:grid-cols-3' },
+            dato('Fecha aproximada', formatearFecha(perdida.fecha_estimada)),
+            dato('Zonas posibles', h('div', { class: 'flex flex-wrap gap-1' }, perdida.zonas_posibles.map(chip))),
+            dato('Reportada el', formatearFecha(perdida.creado_en)),
+          ),
+        ],
+        'p-6 sm:p-7',
+      ),
     );
   };
 
   const pintarEdicion = (): void => {
     zonaResumen.replaceChildren(
-      tarjeta([
-        h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Editar pérdida'),
-        formularioPerdida({
-          inicial: perdida,
-          textoBoton: 'Guardar cambios',
-          alCancelar: pintarResumen,
-          alEnviar: async (datos) => {
-            await api.perdidas.editar(perdida.id, datos);
-            toast('Cambios guardados');
-            ctx.navegar(`/perdidas/${perdida.id}`, { reemplazar: true });
-          },
-        }),
-      ]),
+      tarjeta(
+        [
+          h('h2', { class: 'mb-6 text-2xl font-semibold text-tinta' }, 'Editar pérdida'),
+          formularioPerdida({
+            inicial: perdida,
+            textoBoton: 'Guardar cambios',
+            alCancelar: pintarResumen,
+            alEnviar: async (datos) => {
+              await api.perdidas.editar(perdida.id, datos);
+              toast('Cambios guardados');
+              ctx.navegar(`/perdidas/${perdida.id}`, { reemplazar: true });
+            },
+          }),
+        ],
+        'animate-entrar p-6 sm:p-8',
+      ),
     );
   };
 
@@ -180,12 +196,16 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
   };
 
   const listado = !abierta
-    ? vacio('Esta pérdida ya no está abierta, así que no buscamos coincidencias.')
+    ? vacio('Esta pérdida ya no está abierta, así que no buscamos coincidencias.', undefined, 'checkCirculo')
     : coincidencias.length === 0
-      ? vacio('Aún no hay objetos encontrados que se parezcan. Vuelve a mirar más adelante.', enlace('Ver todos los objetos encontrados', '/hallazgos'))
+      ? vacio(
+          'Aún no hay objetos encontrados que se parezcan. Vuelve a mirar más adelante.',
+          enlaceBoton('Ver todos los objetos encontrados', '/hallazgos', { iconoFinal: 'flecha' }),
+          'buscar',
+        )
       : h(
           'div',
-          { class: 'grid gap-4 md:grid-cols-2', 'data-testid': 'lista-coincidencias' },
+          { class: 'aparecer grid gap-3 md:grid-cols-2 xl:grid-cols-3', 'data-testid': 'lista-coincidencias' },
           coincidencias.map((c) =>
             tarjetaHallazgo({
               hallazgo: c.hallazgo,
@@ -199,15 +219,20 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
 
   return pagina(
     {
-      titulo: 'Detalle de la pérdida',
+      antetitulo: 'Detalle de la pérdida',
+      titulo: abierta ? '¿Es alguno de estos?' : 'Pérdida cerrada',
       subtitulo: abierta ? 'Estos son los objetos encontrados que más se parecen a lo que buscas.' : undefined,
-      acciones: enlace('← Volver a mis pérdidas', '/perdidas'),
+      acciones: enlaceBoton('Mis pérdidas', '/perdidas', { icono: 'atras', variante: 'claro' }),
     },
     zonaResumen,
-    abierta
-      ? h('h2', { class: 'text-lg font-semibold text-slate-900' }, `Posibles coincidencias (${coincidencias.length})`)
-      : null,
-    listado,
+    h(
+      'div',
+      { class: 'space-y-4' },
+      abierta
+        ? seccion('Posibles coincidencias', h('span', { class: 'rounded-sm bg-white px-2.5 py-0.5 text-sm font-semibold text-marca-700 ring-1 ring-linea' }, pluralizar(coincidencias.length, 'resultado', 'resultados')))
+        : null,
+      listado,
+    ),
   );
 }
 
@@ -230,23 +255,20 @@ export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLEle
   const enCustodia = hallazgos.filter((x) => x.estado === 'EN_CUSTODIA');
   const abiertas = perdidas.filter((p) => p.estado === 'ABIERTA');
   const reclamados = hallazgosReclamados(reclamaciones);
+  let categoria = '';
 
-  const lista = h('div', { class: 'grid gap-4 md:grid-cols-2 lg:grid-cols-3', 'data-testid': 'lista-hallazgos' });
+  const lista = h('div', { class: 'aparecer grid gap-3 md:grid-cols-2 xl:grid-cols-3', 'data-testid': 'lista-hallazgos' });
   const buscador = h('input', {
     type: 'search',
     placeholder: 'Buscar: "mochila", "biblioteca"…',
     'aria-label': 'Buscar objetos',
-    class: 'w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300 sm:w-72',
+    class:
+      'block min-h-12 w-full rounded-md border-0 bg-white py-3 pl-12 pr-5 text-sm text-tinta ring-1 ring-inset ring-linea ' +
+      'placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-marca-500',
   });
-  const filtroCategoria = h(
-    'select',
-    { 'aria-label': 'Filtrar por categoría', class: 'rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300' },
-    h('option', { value: '' }, 'Todas las categorías'),
-    CATEGORIAS.map((c) => h('option', { value: c }, c)),
-  );
 
   const pintar = (): void => {
-    const visibles = filtrarHallazgos(enCustodia, filtroCategoria.value, buscador.value);
+    const visibles = filtrarHallazgos(enCustodia, categoria, buscador.value);
     lista.replaceChildren(
       ...(visibles.length > 0
         ? visibles.map((hallazgo) =>
@@ -261,20 +283,55 @@ export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLEle
               },
             }),
           )
-        : [vacio(enCustodia.length === 0 ? 'Ahora mismo no hay objetos en custodia.' : 'Ningún objeto coincide con la búsqueda.')]),
+        : [
+            h(
+              'div',
+              { class: 'md:col-span-2 xl:col-span-3' },
+              vacio(enCustodia.length === 0 ? 'Ahora mismo no hay objetos en custodia.' : 'Ningún objeto coincide con la búsqueda.', undefined, 'buscar'),
+            ),
+          ]),
     );
   };
 
+  // Solo se ofrecen las categorías que tienen algún objeto.
+  const categoriasPresentes = CATEGORIAS.filter((c) => enCustodia.some((x) => x.categoria === c));
+  const filtros = pestanas<string>(
+    [
+      { valor: '', texto: 'Todas', cuenta: enCustodia.length },
+      ...categoriasPresentes.map((c) => ({ valor: c, texto: c, cuenta: enCustodia.filter((x) => x.categoria === c).length })),
+    ],
+    '',
+    (valor) => {
+      categoria = valor;
+      pintar();
+    },
+  );
+
   buscador.addEventListener('input', pintar);
-  filtroCategoria.addEventListener('change', pintar);
   pintar();
 
   return pagina(
     {
+      antetitulo: 'Alumnado',
       titulo: 'Objetos encontrados',
-      subtitulo: `${pluralizar(enCustodia.length, 'objeto', 'objetos')} en custodia de conserjería. Los detalles que identifican al dueño no se muestran.`,
+      subtitulo: 'Todo lo que conserjería tiene en custodia. Los detalles que identifican al dueño se mantienen en privado.',
+      lateral: rejillaEstadisticas(
+        estadistica('caja', enCustodia.length, 'En custodia ahora', 'cielo'),
+        estadistica('etiqueta', abiertas.length, 'Tus pérdidas abiertas', 'ambar'),
+        estadistica('portapapeles', reclamados.size, 'Ya reclamados por ti', 'marca'),
+      ),
     },
-    h('div', { class: 'flex flex-wrap gap-3' }, buscador, filtroCategoria),
+    h(
+      'div',
+      { class: 'space-y-3' },
+      h(
+        'div',
+        { class: 'relative max-w-xl' },
+        h('span', { class: 'pointer-events-none absolute inset-y-0 left-4 flex items-center text-marca-500' }, icono('buscar', 'h-4 w-4')),
+        buscador,
+      ),
+      filtros,
+    ),
     lista,
   );
 }

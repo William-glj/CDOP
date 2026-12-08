@@ -135,8 +135,9 @@ test('un alumno no puede reclamar dos veces el mismo objeto', async ({ page, req
   await expect(page).toHaveURL('/reclamaciones');
 
   await page.goBack();
-  await expect(page.getByTestId('tarjeta-hallazgo').filter({ hasText: `Llavero azul ${id}` })).toContainText(
-    'Ya has enviado una reclamación',
-  );
-  await expect(page.getByTestId('reclamar')).toHaveCount(0);
+  // Solo se comprueba la tarjeta de este hallazgo: la BD puede tener otros llaveros
+  // de ejecuciones anteriores que sí son reclamables.
+  const reclamada = page.getByTestId('tarjeta-hallazgo').filter({ hasText: `Llavero azul ${id}` });
+  await expect(reclamada).toContainText('Ya has enviado una reclamación');
+  await expect(reclamada.getByTestId('reclamar')).toHaveCount(0);
 });

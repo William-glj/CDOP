@@ -3,10 +3,12 @@ import type { Perdida, PerdidaInput } from '../types/entities';
 import { CATEGORIAS, ZONAS } from '../utils/catalogos';
 import { aFechaInput, fechaHoy, resumir } from '../utils/formato';
 import { hayErrores, parsearZonas, validarPerdida, validarReclamacion } from '../utils/validacion';
+import { icono } from './iconos';
 import {
   alerta,
   boton,
   campo,
+  CLASE_CONTROL,
   conCarga,
   erroresDeApi,
   h,
@@ -27,7 +29,7 @@ export function formularioPerdida(opciones: {
   const otrasZonas = (inicial?.zonas_posibles ?? []).filter((z) => !(ZONAS as readonly string[]).includes(z));
 
   const zonaError = h('div');
-  const enviar = boton(opciones.textoBoton, { tipo: 'submit', testid: 'guardar-perdida' });
+  const enviar = boton(opciones.textoBoton, { tipo: 'submit', testid: 'guardar-perdida', icono: 'check' });
 
   const casillas = h(
     'div',
@@ -35,13 +37,17 @@ export function formularioPerdida(opciones: {
     ZONAS.map((zona) =>
       h(
         'label',
-        { class: 'flex items-center gap-2 text-sm text-slate-700' },
+        {
+          class:
+            'flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-linea transition ' +
+            'hover:ring-marca-300 has-checked:bg-marca-600 has-checked:text-white has-checked:ring-marca-600'
+        },
         h('input', {
           type: 'checkbox',
           name: 'zonas',
           value: zona,
           checked: zonasIniciales.has(zona),
-          class: 'h-4 w-4 rounded border-slate-300 text-indigo-600',
+          class: 'h-4 w-4 rounded accent-white',
         }),
         zona,
       ),
@@ -50,7 +56,7 @@ export function formularioPerdida(opciones: {
 
   const form = h(
     'form',
-    { class: 'space-y-4', novalidate: true, 'data-testid': 'form-perdida' },
+    { class: 'space-y-5', novalidate: true, 'data-testid': 'form-perdida' },
     h(
       'div',
       { class: 'grid gap-4 sm:grid-cols-2' },
@@ -73,7 +79,7 @@ export function formularioPerdida(opciones: {
     h(
       'fieldset',
       {},
-      h('legend', { class: 'block text-sm font-medium text-slate-700' }, '¿Dónde pudo ser?'),
+      h('legend', { class: 'block text-sm font-semibold text-tinta' }, '¿Dónde pudo ser?'),
       casillas,
       h(
         'div',
@@ -90,8 +96,8 @@ export function formularioPerdida(opciones: {
     zonaError,
     h(
       'div',
-      { class: 'flex justify-end gap-2' },
-      opciones.alCancelar ? boton('Cancelar', { variante: 'secundario', alPulsar: opciones.alCancelar }) : null,
+      { class: 'flex justify-end gap-2 border-t border-linea pt-5' },
+      opciones.alCancelar ? boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }) : null,
       enviar,
     ),
   );
@@ -147,7 +153,7 @@ export function formularioReclamacion(opciones: {
   alCancelar: () => void;
 }): HTMLFormElement {
   const zonaError = h('div');
-  const enviar = boton('Enviar reclamación', { tipo: 'submit', variante: 'exito', testid: 'enviar-reclamacion' });
+  const enviar = boton('Enviar reclamación', { tipo: 'submit', variante: 'primario', testid: 'enviar-reclamacion', icono: 'mano' });
   const unica = opciones.perdidas.length === 1 ? opciones.perdidas[0] : null;
 
   const selector = unica
@@ -155,33 +161,39 @@ export function formularioReclamacion(opciones: {
     : h(
         'div',
         {},
-        h('label', { for: 'campo-perdida_id', class: 'block text-sm font-medium text-slate-700' }, '¿Cuál de tus pérdidas es?'),
+        h('label', { for: 'campo-perdida_id', class: 'block text-sm font-semibold text-tinta' }, '¿Cuál de tus pérdidas es?'),
         h(
           'select',
           {
             id: 'campo-perdida_id',
             name: 'perdida_id',
-            class: 'mt-1 block w-full rounded-lg border-0 px-3 py-2 ring-1 ring-inset ring-slate-300 sm:text-sm',
+            class: CLASE_CONTROL,
           },
           h('option', { value: '' }, 'Selecciona…'),
           opciones.perdidas.map((p) => h('option', { value: p.id }, `${p.categoria} — ${resumir(p.descripcion, 50)}`)),
         ),
-        h('p', { class: 'mt-1 hidden text-sm text-rose-600', 'data-error-de': 'perdida_id' }),
+        h('p', { class: 'mt-1.5 hidden text-sm font-medium text-rose-600', 'data-error-de': 'perdida_id' }),
       );
 
   const form = h(
     'form',
-    { class: 'mt-4 space-y-3 rounded-lg bg-slate-50 p-4', novalidate: true, 'data-testid': 'form-reclamacion' },
+    { class: 'w-full animate-entrar space-y-4 rounded-lg bg-marca-50 p-4 sm:p-5', novalidate: true, 'data-testid': 'form-reclamacion' },
+    h(
+      'div',
+      { class: 'flex items-start gap-2.5 text-sm text-marca-900' },
+      icono('candado', 'mt-0.5 h-4 w-4 text-marca-600'),
+      h('p', {}, 'Conserjería comparará tu respuesta con una nota privada que solo ellos conocen.'),
+    ),
     selector,
     campo({
       etiqueta: 'Prueba de propiedad',
       nombre: 'respuesta_verificacion',
       tipo: 'textarea',
       placeholder: 'Ej.: Tiene una pegatina roja en la tapa y mis iniciales por dentro',
-      ayuda: 'Describe un detalle que no aparezca en la descripción pública. Conserjería lo comparará con su nota privada.',
+      ayuda: 'Un detalle que no aparezca en la descripción pública: marcas, pegatinas, contenido…',
     }),
     zonaError,
-    h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'secundario', alPulsar: opciones.alCancelar }), enviar),
+    h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }), enviar),
   );
 
   form.addEventListener('submit', (evento) => {

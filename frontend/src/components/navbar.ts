@@ -1,25 +1,28 @@
-import { obtenerSesion } from '../core/sesion';
+// Menú de navegación según el rol.
 import type { Rol } from '../types/entities';
-import { boton, h } from './ui';
+import type { NombreIcono } from './iconos';
 
-interface EnlaceMenu {
+export interface EnlaceMenu {
   texto: string;
+  /** Etiqueta breve para la barra de pestañas del móvil. */
+  corto: string;
   href: string;
+  icono: NombreIcono;
 }
 
 const MENU: Record<Rol | 'INVITADO', EnlaceMenu[]> = {
   ALUMNO: [
-    { texto: 'Mis pérdidas', href: '/perdidas' },
-    { texto: 'Objetos encontrados', href: '/hallazgos' },
-    { texto: 'Mis reclamaciones', href: '/reclamaciones' },
+    { texto: 'Mis pérdidas', corto: 'Pérdidas', href: '/perdidas', icono: 'etiqueta' },
+    { texto: 'Objetos encontrados', corto: 'Encontrados', href: '/hallazgos', icono: 'buscar' },
+    { texto: 'Mis reclamaciones', corto: 'Reclamaciones', href: '/reclamaciones', icono: 'portapapeles' },
   ],
   CONSERJERIA: [
-    { texto: 'Reclamaciones', href: '/conserjeria/reclamaciones' },
-    { texto: 'Hallazgos', href: '/conserjeria/hallazgos' },
+    { texto: 'Reclamaciones', corto: 'Reclamaciones', href: '/conserjeria/reclamaciones', icono: 'portapapeles' },
+    { texto: 'Hallazgos', corto: 'Hallazgos', href: '/conserjeria/hallazgos', icono: 'caja' },
   ],
   INVITADO: [
-    { texto: 'Entrar', href: '/login' },
-    { texto: 'Crear cuenta', href: '/registro' },
+    { texto: 'Entrar', corto: 'Entrar', href: '/login', icono: 'usuario' },
+    { texto: 'Crear cuenta', corto: 'Crear cuenta', href: '/registro', icono: 'mas' },
   ],
 };
 
@@ -30,62 +33,4 @@ export function enlacesPara(rol: Rol | null): EnlaceMenu[] {
 /** Un enlace está activo si coincide con la ruta o es un prefijo de ella ("/perdidas/123"). */
 export function esActivo(href: string, pathname: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-export function crearNavbar(opciones: { alCerrarSesion: () => void }): {
-  elemento: HTMLElement;
-  actualizar: (pathname: string) => void;
-} {
-  const elemento = h('header', { class: 'border-b border-slate-200 bg-white' });
-
-  const actualizar = (pathname: string): void => {
-    const sesion = obtenerSesion();
-    const rol = sesion?.usuario.rol ?? null;
-
-    const enlaces = enlacesPara(rol).map(({ texto, href }) => {
-      const activo = esActivo(href, pathname);
-      return h(
-        'a',
-        {
-          href,
-          'aria-current': activo ? 'page' : null,
-          class:
-            'rounded-lg px-3 py-2 text-sm font-medium transition ' +
-            (activo ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'),
-        },
-        texto,
-      );
-    });
-
-    const usuario = sesion
-      ? h(
-          'div',
-          { class: 'flex items-center gap-3' },
-          h(
-            'div',
-            { class: 'text-right leading-tight' },
-            h('p', { class: 'text-sm font-medium text-slate-800', 'data-testid': 'usuario-nombre' }, sesion.usuario.nombre),
-            h('p', { class: 'text-xs text-slate-500' }, rol === 'CONSERJERIA' ? 'Conserjería' : 'Alumno/a'),
-          ),
-          boton('Salir', { variante: 'secundario', pequeno: true, alPulsar: opciones.alCerrarSesion, testid: 'cerrar-sesion' }),
-        )
-      : null;
-
-    elemento.replaceChildren(
-      h(
-        'div',
-        { class: 'mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3' },
-        h(
-          'a',
-          { href: '/', class: 'flex items-center gap-2 text-lg font-bold text-slate-900' },
-          h('span', { class: 'grid h-8 w-8 place-items-center rounded-lg bg-indigo-600 text-sm text-white', 'aria-hidden': 'true' }, 'CD'),
-          'Conserjería Digital',
-        ),
-        h('nav', { class: 'flex flex-wrap gap-1', 'aria-label': 'Principal' }, enlaces),
-        usuario,
-      ),
-    );
-  };
-
-  return { elemento, actualizar };
 }
