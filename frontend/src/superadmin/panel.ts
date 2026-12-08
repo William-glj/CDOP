@@ -31,8 +31,8 @@ function generarSlug(nombre: string): string {
 
 function insigniaActiva(activa: boolean): HTMLElement {
   return activa
-    ? h('span', { class: 'inline-flex rounded-md bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700' }, 'Activa')
-    : h('span', { class: 'inline-flex rounded-md bg-slate-200 px-2 py-0.5 text-xs text-slate-600' }, 'Suspendida');
+    ? h('span', { class: 'inline-flex rounded-sm bg-emerald-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200' }, 'Activa')
+    : h('span', { class: 'inline-flex rounded-sm bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-200' }, 'Suspendida');
 }
 
 export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElement> {
@@ -70,7 +70,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           const gestores = await entidadesService.gestores(entidad.id);
           const selector = h(
             'select',
-            { 'aria-label': 'Asignar gestor', class: 'rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300' },
+            { 'aria-label': 'Asignar gestor', class: 'rounded-md border-0 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-linea focus:outline-none focus:ring-2 focus:ring-marca-500' },
             h('option', { value: '' }, 'Elegir cliente…'),
             candidatos.map((u) => h('option', { value: u.id }, `${u.nombre} (${u.email})`)),
           );
@@ -93,7 +93,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           } });
 
           zona.replaceChildren(
-            h('p', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500' }, 'Gestores actuales'),
+            h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, 'Gestores actuales'),
             gestores.length === 0
               ? h('p', { class: 'text-sm text-slate-500' }, 'Ningún gestor asignado.')
               : h(
@@ -141,7 +141,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
 
           const selector = h(
             'select',
-            { 'aria-label': 'Asignar cliente', class: 'rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300' },
+            { 'aria-label': 'Asignar cliente', class: 'rounded-md border-0 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-linea focus:outline-none focus:ring-2 focus:ring-marca-500' },
             h('option', { value: '' }, 'Elegir cliente…'),
             disponibles.map((u) => h('option', { value: u.id }, `${u.nombre} (${u.email})`)),
           );
@@ -164,7 +164,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           } });
 
           zona.replaceChildren(
-            h('p', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500' }, 'Clientes con acceso'),
+            h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, 'Clientes con acceso'),
             clientes.length === 0
               ? h('p', { class: 'text-sm text-slate-500' }, 'Ningún cliente asignado.')
               : h(
@@ -204,8 +204,8 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           h(
             'div',
             {},
-            h('p', { class: 'text-xs font-medium uppercase tracking-wide text-indigo-600' }, entidad.tipo),
-            h('h2', { class: 'mt-1 font-semibold text-slate-900' }, entidad.nombre),
+            h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, entidad.tipo),
+            h('h2', { class: 'mt-1 text-xl font-semibold text-marca-800' }, entidad.nombre),
             h('p', { class: 'mt-1 text-sm text-slate-500' }, entidad.slug),
           ),
           insigniaActiva(entidad.activa),
@@ -228,17 +228,17 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
         seccionGestores(entidad),
         seccionClientes(entidad),
       ],
-      '',
+      'flex flex-col transition-colors duration-200 hover:border-marca-300',
       { 'data-testid': 'tarjeta-entidad-admin', 'data-id': entidad.id },
     );
   }
 
   const mostrarFormulario = (): void => {
-    const enviar = boton('Crear entidad', { tipo: 'submit', testid: 'guardar-entidad' });
+    const enviar = boton('Crear entidad', { tipo: 'submit', testid: 'guardar-entidad', icono: 'check' });
     const zonaError = h('div');
     const form = h(
       'form',
-      { class: 'space-y-4', novalidate: true, 'data-testid': 'form-entidad' },
+      { class: 'space-y-5', novalidate: true, 'data-testid': 'form-entidad' },
       h(
         'div',
         { class: 'grid gap-4 sm:grid-cols-2' },
@@ -247,7 +247,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
       ),
       campo({ etiqueta: 'Slug (opcional)', nombre: 'slug', placeholder: 'Se genera solo si lo dejas vacío' }),
       zonaError,
-      h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'secundario', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
+      h('div', { class: 'flex justify-end gap-2 border-t border-linea pt-5' }, boton('Cancelar', { variante: 'fantasma', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
     );
 
     form.addEventListener('submit', (evento) => {
@@ -280,16 +280,17 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
       });
     });
 
-    zonaFormulario.replaceChildren(tarjeta([h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Nueva entidad'), form]));
+    zonaFormulario.replaceChildren(tarjeta([h('h2', { class: 'mb-4 text-2xl font-semibold text-tinta' }, 'Nueva entidad'), form], 'animate-entrar p-6 sm:p-8'));
   };
 
   pintar();
 
   return pagina(
     {
+      antetitulo: 'Superadmin',
       titulo: 'Administración de entidades',
       subtitulo: 'Crea entidades, asígnales gestores y suspende o reactiva su acceso.',
-      acciones: boton('+ Nueva entidad', { alPulsar: mostrarFormulario, testid: 'nueva-entidad' }),
+      acciones: boton('Nueva entidad', { alPulsar: mostrarFormulario, testid: 'nueva-entidad', icono: 'mas', variante: 'acento' }),
     },
     zonaFormulario,
     lista,
