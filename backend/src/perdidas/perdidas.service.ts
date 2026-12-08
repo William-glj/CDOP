@@ -19,6 +19,7 @@ export async function crearPerdida(
     categoria: input.categoria,
     descripcion: input.descripcion,
     fechaEstimada: input.fecha_estimada ?? null,
+    imagen: input.imagen ?? null,
   });
 }
 
@@ -78,6 +79,8 @@ export async function editarPerdida(
     descripcion: input.descripcion,
     fechaEstimada: input.fecha_estimada ?? null,
     zonaId: input.zona_id ?? null,
+    // Si no se envía `imagen` se conserva la actual; `null` la elimina.
+    imagen: input.imagen === undefined ? perdida.imagen : input.imagen,
   });
   if (!actualizada) {
     throw new NotFoundError('Pérdida no encontrada');

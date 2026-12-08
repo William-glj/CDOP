@@ -10,15 +10,17 @@ export interface CrearHallazgoInput {
   descripcionPublica: string;
   notaPrivada: string;
   fechaEncuentro: string;
+  /** Foto opcional (data URL o ruta de ejemplo). Sin valor = sin foto. */
+  imagen?: string | null;
 }
 
 const COLUMNAS =
-  'id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, estado, creado_en';
+  'id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, imagen, estado, creado_en';
 
 export async function crear(input: CrearHallazgoInput): Promise<HallazgoEntity> {
   const { rows } = await pool.query<HallazgoEntity>(
-    `INSERT INTO hallazgos (entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO hallazgos (entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, imagen)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING ${COLUMNAS}`,
     [
       input.entidadId,
@@ -28,6 +30,7 @@ export async function crear(input: CrearHallazgoInput): Promise<HallazgoEntity> 
       input.descripcionPublica,
       input.notaPrivada,
       input.fechaEncuentro,
+      input.imagen ?? null,
     ],
   );
   return rows[0];

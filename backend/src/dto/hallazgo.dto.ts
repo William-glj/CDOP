@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { HallazgoEntity } from '../types/entities.js';
+import { imagenSchema } from './imagen.dto.js';
 
 export const crearHallazgoSchema = z.object({
   categoria: z.string().trim().min(1).max(100),
@@ -7,6 +8,7 @@ export const crearHallazgoSchema = z.object({
   nota_privada: z.string().trim().min(1),
   zona_id: z.string().uuid(),
   fecha_encuentro: z.iso.date(),
+  imagen: imagenSchema.optional(),
 });
 
 export type CrearHallazgoDTO = z.infer<typeof crearHallazgoSchema>;

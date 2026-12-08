@@ -9,6 +9,8 @@ export interface CrearPerdidaInput {
   categoria: string;
   descripcion: string;
   fechaEstimada: string | null;
+  /** Foto opcional (data URL o ruta de ejemplo). Sin valor = sin foto. */
+  imagen?: string | null;
 }
 
 export interface ActualizarPerdidaInput {
@@ -16,15 +18,17 @@ export interface ActualizarPerdidaInput {
   descripcion: string;
   fechaEstimada: string | null;
   zonaId: string | null;
+  /** Foto opcional (data URL o ruta de ejemplo). Sin valor = sin foto. */
+  imagen?: string | null;
 }
 
 const COLUMNAS =
-  'id, entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, estado, creado_en';
+  'id, entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, imagen, estado, creado_en';
 
 export async function crear(input: CrearPerdidaInput): Promise<PerdidaEntity> {
   const { rows } = await pool.query<PerdidaEntity>(
-    `INSERT INTO perdidas (entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO perdidas (entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, imagen)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING ${COLUMNAS}`,
     [
       input.entidadId,
@@ -33,6 +37,7 @@ export async function crear(input: CrearPerdidaInput): Promise<PerdidaEntity> {
       input.categoria,
       input.descripcion,
       input.fechaEstimada,
+      input.imagen ?? null,
     ],
   );
   return rows[0];
@@ -78,10 +83,10 @@ export async function actualizar(
 ): Promise<PerdidaEntity | null> {
   const { rows } = await pool.query<PerdidaEntity>(
     `UPDATE perdidas
-        SET categoria = $2, descripcion = $3, fecha_estimada = $4, zona_id = $5
+        SET categoria = $2, descripcion = $3, fecha_estimada = $4, zona_id = $5, imagen = $6
       WHERE id = $1
       RETURNING ${COLUMNAS}`,
-    [id, input.categoria, input.descripcion, input.fechaEstimada, input.zonaId],
+    [id, input.categoria, input.descripcion, input.fechaEstimada, input.zonaId, input.imagen ?? null],
   );
   return rows[0] ?? null;
 }

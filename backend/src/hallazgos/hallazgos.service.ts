@@ -21,6 +21,7 @@ export async function registrarHallazgo(
     descripcionPublica: input.descripcion_publica,
     notaPrivada: input.nota_privada,
     fechaEncuentro: input.fecha_encuentro,
+    imagen: input.imagen ?? null,
   });
 }
 

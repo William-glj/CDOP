@@ -30,16 +30,16 @@ INSERT INTO usuarios_entidades (usuario_id, entidad_id) VALUES
   ('00000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000002')
 ON CONFLICT (usuario_id, entidad_id) DO NOTHING;
 
-INSERT INTO perdidas (id, entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, estado) VALUES
-  ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'Electrónica', 'Portátil negro con funda gris', '2026-12-01', 'ABIERTA'),
-  ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', 'Papelería', 'Estuche azul con nombre escrito dentro', '2026-12-02', 'ABIERTA'),
-  ('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005', 'Accesorios', 'Toalla y candado de taquilla', '2026-12-03', 'ABIERTA')
+INSERT INTO perdidas (id, entidad_id, zona_id, usuario_id, categoria, descripcion, fecha_estimada, imagen, estado) VALUES
+  ('30000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'Electrónica', 'Portátil negro con funda gris', '2026-12-01', '/ejemplos/portatil.jpg', 'ABIERTA'),
+  ('30000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000004', 'Papelería', 'Estuche azul con nombre escrito dentro', '2026-12-02', '/ejemplos/estuche.jpg', 'ABIERTA'),
+  ('30000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005', 'Accesorios', 'Toalla y candado de taquilla', '2026-12-03', '/ejemplos/llavero.jpg', 'ABIERTA')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO hallazgos (id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, estado) VALUES
-  ('40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Electrónica', 'Portátil negro encontrado en la biblioteca', 'Pegatina roja en la tapa', '2026-12-02', 'EN_CUSTODIA'),
-  ('40000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Papelería', 'Estuche azul encontrado en la cafetería', 'Tiene las iniciales M.L. escritas dentro', '2026-12-02', 'EN_CUSTODIA'),
-  ('40000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'Accesorios', 'Botella metálica en la sala de pesas', 'Adhesivo de un club de natación en la base', '2026-12-03', 'EN_CUSTODIA')
+INSERT INTO hallazgos (id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, imagen, estado) VALUES
+  ('40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Electrónica', 'Portátil negro encontrado en la biblioteca', 'Pegatina roja en la tapa', '2026-12-02', '/ejemplos/portatil.jpg', 'EN_CUSTODIA'),
+  ('40000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Papelería', 'Estuche azul encontrado en la cafetería', 'Tiene las iniciales M.L. escritas dentro', '2026-12-02', '/ejemplos/estuche.jpg', 'EN_CUSTODIA'),
+  ('40000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'Accesorios', 'Botella metálica en la sala de pesas', 'Adhesivo de un club de natación en la base', '2026-12-03', '/ejemplos/balon.jpg', 'EN_CUSTODIA')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO reclamaciones (id, entidad_id, perdida_id, hallazgo_id, usuario_id, respuesta_verificacion, estado) VALUES

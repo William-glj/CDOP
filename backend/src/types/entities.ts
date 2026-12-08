@@ -52,6 +52,8 @@ export interface PerdidaEntity {
   categoria: string;
   descripcion: string;
   fecha_estimada: Date | null;
+  /** Foto opcional (data URL o ruta de ejemplo /ejemplos/...). */
+  imagen: string | null;
   estado: EstadoPerdida;
   creado_en: Date;
 }
@@ -65,6 +67,8 @@ export interface HallazgoEntity {
   descripcion_publica: string;
   nota_privada: string;
   fecha_encuentro: Date;
+  /** Foto opcional (data URL o ruta de ejemplo /ejemplos/...). */
+  imagen: string | null;
   estado: EstadoHallazgo;
   creado_en: Date;
 }
