@@ -39,7 +39,7 @@ export async function vistaSelectorEntidad(ctx: ContextoRuta): Promise<HTMLEleme
       subtitulo: 'Selecciona la entidad donde quieres reportar o buscar objetos.',
     },
     entidades.length === 0
-      ? vacio('Todavía no hay entidades activas. Vuelve más tarde.')
+      ? vacio('Todavía no tienes ninguna entidad asignada. Contacta con tu organización para que te den acceso.')
       : h(
           'div',
           { class: 'grid gap-4 md:grid-cols-2 lg:grid-cols-3', 'data-testid': 'lista-entidades' },

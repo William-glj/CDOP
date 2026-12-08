@@ -48,7 +48,7 @@ export async function prepararBaseTest(): Promise<void> {
 /** Vacía todas las tablas manteniendo el esquema (para aislar cada test). */
 export async function limpiarTablas(): Promise<void> {
   await pool.query(
-    'TRUNCATE reclamaciones, perdidas, hallazgos, zonas, usuarios, entidades RESTART IDENTITY CASCADE',
+    'TRUNCATE reclamaciones, perdidas, hallazgos, zonas, usuarios_entidades, usuarios, entidades RESTART IDENTITY CASCADE',
   );
 }
 

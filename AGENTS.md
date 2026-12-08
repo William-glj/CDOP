@@ -19,7 +19,6 @@
 ---
 Prompt: <Full prompt sent verbatim>
 
-- **Tokens gastados:** <Estimated count or reported token>
 - **Modelo del agente:** <Agent identifier model>
 
 ---

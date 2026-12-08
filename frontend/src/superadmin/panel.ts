@@ -124,6 +124,77 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
     return h('div', {}, botonGestionar, zona);
   }
 
+  function seccionClientes(entidad: Entidad): HTMLElement {
+    const zona = h('div', { class: 'mt-4' });
+    const botonGestionar = boton('Gestionar clientes', { variante: 'secundario', pequeno: true, testid: `clientes-${entidad.id}` });
+
+    botonGestionar.addEventListener('click', () => {
+      if (zona.childElementCount > 0) {
+        zona.replaceChildren();
+        return;
+      }
+      void conCarga(botonGestionar, async () => {
+        try {
+          const clientes = await entidadesService.clientes(entidad.id);
+          const vinculados = new Set(clientes.map((c) => c.id));
+          const disponibles = candidatos.filter((u) => !vinculados.has(u.id));
+
+          const selector = h(
+            'select',
+            { 'aria-label': 'Asignar cliente', class: 'rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300' },
+            h('option', { value: '' }, 'Elegir cliente…'),
+            disponibles.map((u) => h('option', { value: u.id }, `${u.nombre} (${u.email})`)),
+          );
+          const asignar = boton('Asignar', { pequeno: true, alPulsar: () => {
+            const usuarioId = selector.value;
+            if (!usuarioId) {
+              toast('Elige un cliente', 'aviso');
+              return;
+            }
+            void conCarga(asignar, async () => {
+              try {
+                await entidadesService.asignarCliente(entidad.id, usuarioId);
+                toast('Cliente asignado');
+                zona.replaceChildren();
+                botonGestionar.click();
+              } catch (error) {
+                toast(mensajeDeError(error), 'error');
+              }
+            });
+          } });
+
+          zona.replaceChildren(
+            h('p', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500' }, 'Clientes con acceso'),
+            clientes.length === 0
+              ? h('p', { class: 'text-sm text-slate-500' }, 'Ningún cliente asignado.')
+              : h(
+                  'ul',
+                  { class: 'divide-y divide-slate-100' },
+                  clientes.map((c: Usuario) =>
+                    h(
+                      'li',
+                      { class: 'flex items-center justify-between py-2' },
+                      h('span', { class: 'text-sm text-slate-700' }, `${c.nombre} · ${c.email}`),
+                      botonConfirmable('Quitar', '¿Quitar acceso?', 'peligro', async () => {
+                        await entidadesService.revocarCliente(entidad.id, c.id);
+                        toast('Cliente desvinculado');
+                        zona.replaceChildren();
+                        botonGestionar.click();
+                      }),
+                    ),
+                  ),
+                ),
+            h('div', { class: 'mt-3 flex items-end gap-2' }, selector, asignar),
+          );
+        } catch (error) {
+          zona.replaceChildren(alerta('error', mensajeDeError(error)));
+        }
+      });
+    });
+
+    return h('div', {}, botonGestionar, zona);
+  }
+
   function tarjetaEntidad(entidad: Entidad): HTMLElement {
     return tarjeta(
       [
@@ -155,6 +226,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
               }, `reactivar-${entidad.id}`),
         ),
         seccionGestores(entidad),
+        seccionClientes(entidad),
       ],
       '',
       { 'data-testid': 'tarjeta-entidad-admin', 'data-id': entidad.id },

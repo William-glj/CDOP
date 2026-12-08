@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { firmarToken } from '../../src/auth/jwt.service.js';
 import * as usuariosRepo from '../../src/auth/usuarios.repository.js';
+import * as membresiasRepo from '../../src/entidades/membresias.repository.js';
 import type { Rol } from '../../src/types/entities.js';
 import { crearEntidadConZona } from './testDb.js';
 
@@ -53,6 +54,8 @@ export async function crearContextoApi(): Promise<ContextoApi> {
   const { entidadId, zonaId } = await crearEntidadConZona();
   const cliente = await crearUsuario('CLIENTE');
   const gestor = await crearUsuario('GESTOR', entidadId);
+  // El cliente debe estar vinculado a la entidad (membresía N:M) para poder operar.
+  await membresiasRepo.asignar(cliente.id, entidadId);
   return {
     entidadId,
     zonaId,

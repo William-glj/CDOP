@@ -5,6 +5,10 @@ export const GESTOR = { email: 'gestor@instituto.demo', password: 'Password123!'
 export const CLIENTE = { email: 'cliente@demo.com', password: 'Password123!' };
 export const SUPERADMIN = { email: 'superadmin@demo.com', password: 'Password123!' };
 
+// Id fijo de la entidad "Instituto Demo" en database/seeds/demo.sql.
+const ENTIDAD_INSTITUTO_ID = '10000000-0000-4000-8000-000000000001';
+const API_URL = 'http://localhost:4000';
+
 /** Sufijo único por ejecución para no chocar con datos de ejecuciones anteriores. */
 export function idUnico(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -41,6 +45,37 @@ export async function entrarComoCliente(page: Page, entidad = 'Instituto Demo'):
   await elegirEntidad(page, entidad);
 }
 
+/**
+ * Vincula (por API, como SUPERADMIN) una cuenta de cliente recién creada a la
+ * entidad "Instituto Demo", ya que el registro ya no da acceso a ninguna entidad.
+ */
+async function asignarClienteAEntidadDemo(page: Page, email: string): Promise<void> {
+  await page.evaluate(
+    async ({ email, entidadId, apiUrl }) => {
+      const login = await fetch(`${apiUrl}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'superadmin@demo.com', password: 'Password123!' }),
+      });
+      const { token } = (await login.json()) as { token: string };
+
+      const usuarios = (await fetch(`${apiUrl}/api/usuarios`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((r) => r.json())) as Array<{ id: string; email: string }>;
+      const cliente = usuarios.find((u) => u.email === email);
+      if (!cliente) throw new Error(`No se encontró al cliente ${email}`);
+
+      const res = await fetch(`${apiUrl}/api/entidades/${entidadId}/clientes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ usuario_id: cliente.id }),
+      });
+      if (!res.ok) throw new Error(`No se pudo asignar la entidad (${res.status})`);
+    },
+    { email, entidadId: ENTIDAD_INSTITUTO_ID, apiUrl: API_URL },
+  );
+}
+
 /** Registra un cliente nuevo desde la interfaz, elige entidad y deja la sesión iniciada. */
 export async function registrarCliente(page: Page, sufijo = idUnico()): Promise<{ email: string; nombre: string }> {
   const nombre = `Cliente E2E ${sufijo}`;
@@ -52,6 +87,9 @@ export async function registrarCliente(page: Page, sufijo = idUnico()): Promise<
   await page.getByLabel('Repite la contraseña').fill('Password123!');
   await page.getByTestId('boton-registro').click();
   await expect(page).toHaveURL(/\/entidades/);
+  // La cuenta nueva no tiene entidades: la vinculamos a "Instituto Demo".
+  await asignarClienteAEntidadDemo(page, email);
+  await page.reload();
   await elegirEntidad(page, 'Instituto Demo');
   await expect(page.getByTestId('usuario-nombre')).toHaveText(nombre);
   return { email, nombre };

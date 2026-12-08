@@ -12,13 +12,15 @@ Plataforma multi-tenant (SaaS) para gestionar objetos perdidos y hallazgos de m�
 - `entidades` — organizaciones (`id`, `nombre`, `tipo`, `slug`, `activa`).
 - `zonas` — lugares dentro de una entidad (`entidad_id` FK, `nombre`).
 - `usuarios` — `rol` (`SUPERADMIN|GESTOR|CLIENTE`), `entidad_id` (obligatoria para GESTOR).
+- `usuarios_entidades` — membresía N:M entre `CLIENTE` y `entidades` (`usuario_id`, `entidad_id`, `creado_en`).
 - `perdidas` / `hallazgos` — `entidad_id` + `zona_id`; `hallazgos.nota_privada` confidencial.
 - `reclamaciones` — `entidad_id`, `perdida_id` (nullable), `hallazgo_id`, `usuario_id`.
 
 ## Aislamiento multi-tenant
-- El GESTOR lleva su `entidad_id` en el JWT; el CLIENTE la envía en la cabecera `X-Entidad-Id`.
-- `requireTenantAccess()` resuelve la entidad sobre la que puede operar cada usuario (SUPERADMIN global).
+- El GESTOR lleva su `entidad_id` en el JWT; el CLIENTE envía la entidad activa en la cabecera `X-Entidad-Id`.
+- `requireTenantAccess()` resuelve la entidad sobre la que puede operar cada usuario (SUPERADMIN global) y, para el CLIENTE, verifica que esté vinculado a esa entidad mediante `usuarios_entidades` (403 si no lo está).
 - Todas las consultas de GESTOR/CLIENTE se filtran por `entidad_id` (un gestor de la entidad A recibe 403/404 ante datos de la entidad B).
+- El selector de entidades del cliente (`GET /api/entidades/activas`) devuelve únicamente las entidades a las que está vinculado.
 
 ## Seguridad y concurrencia
 - `nota_privada` nunca se serializa hacia CLIENTE (sanitizador `aHallazgoPublico`).

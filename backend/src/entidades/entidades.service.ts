@@ -7,6 +7,8 @@ import type {
   EntidadAdminDTO,
   EntidadPublicoDTO,
 } from '../dto/entidad.dto.js';
+import { aUsuarioPublico } from '../dto/usuario.dto.js';
+import type { UsuarioPublicoDTO } from '../dto/usuario.dto.js';
 import * as usuariosRepo from '../auth/usuarios.repository.js';
 import {
   ConflictError,
@@ -15,16 +17,20 @@ import {
 } from '../http/errores.js';
 import type { Rol, UsuarioEntity } from '../types/entities.js';
 import * as entidadesRepo from './entidades.repository.js';
+import * as membresiasRepo from './membresias.repository.js';
 
 /** SUPERADMIN: listado completo de entidades. */
 export async function listarTodas(): Promise<EntidadAdminDTO[]> {
   return entidadesRepo.listar();
 }
 
-/** CLIENTE: entidades activas disponibles para el selector. */
-export async function listarActivas(): Promise<EntidadPublicoDTO[]> {
-  const entidades = await entidadesRepo.listarActivas();
-  return entidades.map(aEntidadPublica);
+/**
+ * CLIENTE: entidades activas a las que está vinculado (membresía), para el
+ * selector. Ya no devuelve todas las entidades de la plataforma.
+ */
+export async function listarActivas(usuarioId: string): Promise<EntidadPublicoDTO[]> {
+  const entidades = await membresiasRepo.listarEntidadesDeUsuario(usuarioId);
+  return entidades.filter((entidad) => entidad.activa).map(aEntidadPublica);
 }
 
 /** La entidad propia de un GESTOR. */
@@ -142,6 +148,41 @@ export async function revocarGestor(
 
   const revocado = await usuariosRepo.degradarACliente(usuario.id);
   return revocado ?? usuario;
+}
+
+/** Clientes vinculados a una entidad (para SUPERADMIN). */
+export async function listarClientes(entidadId: string): Promise<UsuarioPublicoDTO[]> {
+  await asegurarEntidad(entidadId);
+  const usuarios = await membresiasRepo.listarClientesDeEntidad(entidadId);
+  return usuarios.map(aUsuarioPublico);
+}
+
+/** Vincula un CLIENTE a una entidad (membresía N:M). */
+export async function asignarCliente(
+  entidadId: string,
+  usuarioId: string,
+): Promise<UsuarioPublicoDTO> {
+  await asegurarEntidad(entidadId);
+  const usuario = await usuariosRepo.findById(usuarioId);
+  if (!usuario) {
+    throw new NotFoundError('Usuario no encontrado');
+  }
+  if (usuario.rol !== 'CLIENTE') {
+    throw new ForbiddenError('Solo se pueden asignar clientes a una entidad');
+  }
+
+  await membresiasRepo.asignar(usuario.id, entidadId);
+  return aUsuarioPublico(usuario);
+}
+
+/** Desvincula un CLIENTE de una entidad. */
+export async function revocarCliente(entidadId: string, usuarioId: string): Promise<void> {
+  await asegurarEntidad(entidadId);
+  const usuario = await usuariosRepo.findById(usuarioId);
+  if (!usuario) {
+    throw new NotFoundError('Usuario no encontrado');
+  }
+  await membresiasRepo.revocar(usuario.id, entidadId);
 }
 
 async function asegurarEntidad(entidadId: string): Promise<void> {

@@ -17,6 +17,13 @@ export interface EntidadEntity {
   creado_en: Date;
 }
 
+/** Relación N:M entre un cliente y las entidades a las que tiene acceso. */
+export interface UsuarioEntidadEntity {
+  usuario_id: string;
+  entidad_id: string;
+  creado_en: Date;
+}
+
 export interface ZonaEntity {
   id: string;
   entidad_id: string;

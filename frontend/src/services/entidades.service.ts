@@ -17,4 +17,9 @@ export const entidadesService = {
     peticion<Usuario>(`/api/entidades/${id(entidadId)}/gestores`, 'POST', { usuario_id: usuarioId }),
   revocarGestor: (entidadId: string, usuarioId: string) =>
     peticion<Usuario>(`/api/entidades/${id(entidadId)}/gestores/${id(usuarioId)}`, 'DELETE'),
+  clientes: (entidadId: string) => peticion<Usuario[]>(`/api/entidades/${id(entidadId)}/clientes`),
+  asignarCliente: (entidadId: string, usuarioId: string) =>
+    peticion<Usuario>(`/api/entidades/${id(entidadId)}/clientes`, 'POST', { usuario_id: usuarioId }),
+  revocarCliente: (entidadId: string, usuarioId: string) =>
+    peticion<void>(`/api/entidades/${id(entidadId)}/clientes/${id(usuarioId)}`, 'DELETE'),
 };

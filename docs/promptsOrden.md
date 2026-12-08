@@ -256,3 +256,42 @@ Resumen de los archivos modificados y de los cambios generados:
 - `git`: 2 commits en `op-multiusuario` (`refactor(backend,database)` y `refactor(frontend,e2e)`) + `git push`.
 
 Validación final: backend 126 tests ✓, frontend 65 tests ✓, E2E Playwright 23 tests ✓, `npm run build` (backend y frontend) ✓ y smoke test de 3 roles (16 pasos) ✓.
+
+## Desarrollador: William-glj - 2026-12-07 12:29 - Backend + Frontend + Database + E2E
+
+---
+
+Prompt: Siguiendo estrictamente las convenciones y arquitectura definidas en @AGENTS.md, restringe el acceso de los clientes para que solo puedan visualizar y operar en las entidades a las que están vinculados, eliminando el acceso global actual.
+
+Implementa un modelo de membresía múltiple (N:M) con estos requisitos:
+
+Base de datos: Crea una tabla intermedia usuarios_entidades (con usuario_id, entidad_id y timestamps) para gestionar la relación entre clientes y entidades. Añade las migraciones y actualiza los modelos/esquemas correspondientes.
+
+Backend (Seguridad y Consultas): Implementa una validación de permisos (middleware/guard) en todos los endpoints de servicios y entidades para verificar que el usuario_id autenticado pertenece a la entidad_id solicitada (devolviendo 403 Forbidden si no tiene acceso). Filtra los listados para devolver únicamente sus entidades asignadas.
+
+Frontend: Actualiza el selector de entidades del cliente para que muestre exclusivamente las entidades asociadas a su cuenta y gestiona la redirección o estado vacío si no tiene ninguna asignada.
+
+Tests: Añade o actualiza las pruebas necesarias para validar que un cliente no puede acceder a recursos de entidades ajenas.
+
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `database/migrations/002_usuarios_entidades.sql` (nuevo): tabla intermedia `usuarios_entidades` (PK `usuario_id, entidad_id`, FKs `ON DELETE CASCADE`, `creado_en`, índice por `entidad_id`).
+- `database/seeds/demo.sql`: inserciones de membresía de los clientes de demo (cliente@demo.com vinculado a Instituto y Gimnasio; marta@demo.com al Gimnasio).
+- `backend/src/types/entities.ts`: nueva interfaz `UsuarioEntidadEntity`.
+- `backend/src/entidades/membresias.repository.ts` (nuevo): `pertenece`, `listarEntidadesDeUsuario`, `listarClientesDeEntidad`, `asignar` (idempotente) y `revocar`.
+- `backend/src/auth/auth.middleware.ts`: `requireTenantAccess()` ahora es asíncrono y, para `CLIENTE`, verifica la membresía (`pertenece`) de la cabecera `X-Entidad-Id` → `403` si no está vinculado.
+- `backend/src/entidades/entidades.service.ts`: `listarActivas(usuarioId)` filtra por membresía; nuevos `listarClientes`, `asignarCliente` y `revocarCliente`.
+- `backend/src/entidades/entidades.routes.ts`: `GET /activas` usa el usuario autenticado; nuevos endpoints `GET/POST /:id/clientes` y `DELETE /:id/clientes/:usuarioId` (SUPERADMIN).
+- `frontend/src/services/entidades.service.ts`: métodos `clientes`, `asignarCliente`, `revocarCliente`.
+- `frontend/src/cliente/entidades.ts`: estado vacío actualizado ("no tienes ninguna entidad asignada").
+- `frontend/src/superadmin/panel.ts`: sección "Gestionar clientes" por entidad (vincular/desvincular).
+- `e2e/specs/helpers.ts`: `registrarCliente` vincula la cuenta nueva a "Instituto Demo" (vía API como SUPERADMIN) antes de elegir entidad.
+- `e2e/global-setup.ts`: aplica migraciones pendientes (réplica de `migrate.ts` con `schema_migrations`) antes del seed.
+- `backend/tests/helpers/api.ts` y `testDb.ts`: el contexto de API vincula al cliente con la entidad; `limpiarTablas` trunca también `usuarios_entidades`.
+- `backend/tests/api/membresias.api.test.ts` (nuevo): 10 tests de membresía N:M (selector filtrado, 403 cross-entidad, 403 sin membresía, asignar/revocar por SUPERADMIN, rechazo de GESTOR como cliente).
+- `docs/contrato-api.md` y `docs/documentoTecnico.md`: documentado el modelo de membresía y los nuevos endpoints.
+
+Validación final: backend 136 tests ✓ (10 nuevos), frontend 65 tests ✓, `npm run build` (backend y frontend) ✓.

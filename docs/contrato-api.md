@@ -16,7 +16,7 @@ El JWT lleva `sub`, `email`, `rol` (`SUPERADMIN | GESTOR | CLIENTE`) y `entidadI
 
 | Método | Ruta                          | Rol                        | Descripción |
 |--------|-------------------------------|----------------------------|-------------|
-| GET    | `/api/entidades/activas`      | CLIENTE                    | Entidades activas (selector). |
+| GET    | `/api/entidades/activas`      | CLIENTE                    | Entidades activas **a las que el cliente está vinculado** (membresía). |
 | GET    | `/api/entidades/mi`           | GESTOR                     | Entidad propia del gestor. |
 | GET    | `/api/entidades`              | SUPERADMIN                 | Todas las entidades. |
 | POST   | `/api/entidades`              | SUPERADMIN                 | Crear entidad. |
@@ -27,6 +27,9 @@ El JWT lleva `sub`, `email`, `rol` (`SUPERADMIN | GESTOR | CLIENTE`) y `entidadI
 | GET    | `/api/entidades/:id/gestores` | SUPERADMIN                 | Gestores de la entidad. |
 | POST   | `/api/entidades/:id/gestores` | SUPERADMIN                 | Asignar gestor (`{ usuario_id }`). |
 | DELETE | `/api/entidades/:id/gestores/:usuarioId` | SUPERADMIN  | Revocar gestor. |
+| GET    | `/api/entidades/:id/clientes` | SUPERADMIN                 | Clientes vinculados a la entidad. |
+| POST   | `/api/entidades/:id/clientes` | SUPERADMIN                 | Vincular cliente (`{ usuario_id }`). |
+| DELETE | `/api/entidades/:id/clientes/:usuarioId` | SUPERADMIN  | Desvincular cliente. |
 
 ## Zonas
 
@@ -86,5 +89,6 @@ El JWT lleva `sub`, `email`, `rol` (`SUPERADMIN | GESTOR | CLIENTE`) y `entidadI
 ## Reglas transversales
 
 - **Aislamiento multi-tenant:** todo acceso de `GESTOR` o `CLIENTE` se limita a su `entidad_id` (el GESTOR la lleva en el JWT; el CLIENTE en la cabecera `X-Entidad-Id`). `SUPERADMIN` tiene acceso global.
+- **Membresía de cliente (N:M):** un `CLIENTE` solo puede operar en las entidades a las que está vinculado (`usuarios_entidades`); cualquier `X-Entidad-Id` ajena devuelve `403 Forbidden`.
 - **Privacidad:** `nota_privada` nunca viaja en respuestas dirigidas a `CLIENTE`.
 - **Concurrencia:** la aprobación bloquea la fila del hallazgo (`SELECT ... FOR UPDATE`) para garantizar una única reclamación aprobada.

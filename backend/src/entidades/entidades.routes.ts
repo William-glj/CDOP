@@ -8,15 +8,15 @@ import { autenticar, requireRole } from '../auth/auth.middleware.js';
 import { param } from '../http/request.js';
 import * as entidadesService from './entidades.service.js';
 
-const asignarGestorSchema = z.object({ usuario_id: z.string().uuid() });
+const asignarUsuarioSchema = z.object({ usuario_id: z.string().uuid() });
 
 export const entidadesRouter = Router();
 
 entidadesRouter.use(autenticar);
 
-// Selector de entidades para el cliente.
-entidadesRouter.get('/activas', requireRole('CLIENTE'), async (_req, res) => {
-  const entidades = await entidadesService.listarActivas();
+// Selector de entidades para el cliente (solo las que tiene asignadas).
+entidadesRouter.get('/activas', requireRole('CLIENTE'), async (req, res) => {
+  const entidades = await entidadesService.listarActivas(req.auth!.usuarioId);
   res.json(entidades);
 });
 
@@ -68,7 +68,7 @@ entidadesRouter.get('/:id/gestores', requireRole('SUPERADMIN'), async (req, res)
 });
 
 entidadesRouter.post('/:id/gestores', requireRole('SUPERADMIN'), async (req, res) => {
-  const { usuario_id } = asignarGestorSchema.parse(req.body);
+  const { usuario_id } = asignarUsuarioSchema.parse(req.body);
   const gestor = await entidadesService.asignarGestor(param(req, 'id'), usuario_id);
   res.status(201).json(gestor);
 });
@@ -82,5 +82,26 @@ entidadesRouter.delete(
       param(req, 'usuarioId'),
     );
     res.json(gestor);
+  },
+);
+
+// Membresía de clientes (N:M): vincula/desvincula clientes a una entidad.
+entidadesRouter.get('/:id/clientes', requireRole('SUPERADMIN'), async (req, res) => {
+  const clientes = await entidadesService.listarClientes(param(req, 'id'));
+  res.json(clientes);
+});
+
+entidadesRouter.post('/:id/clientes', requireRole('SUPERADMIN'), async (req, res) => {
+  const { usuario_id } = asignarUsuarioSchema.parse(req.body);
+  const cliente = await entidadesService.asignarCliente(param(req, 'id'), usuario_id);
+  res.status(201).json(cliente);
+});
+
+entidadesRouter.delete(
+  '/:id/clientes/:usuarioId',
+  requireRole('SUPERADMIN'),
+  async (req, res) => {
+    await entidadesService.revocarCliente(param(req, 'id'), param(req, 'usuarioId'));
+    res.status(204).end();
   },
 );
