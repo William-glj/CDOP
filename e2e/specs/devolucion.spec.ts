@@ -2,8 +2,12 @@
 // el gestor registra un hallazgo → el cliente reporta la pérdida, ve la coincidencia
 // y la reclama → el gestor compara con la nota privada, aprueba y entrega →
 // el cliente ve el caso resuelto.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { GESTOR, entrarComoCliente, entrarComoGestor, idUnico, registrarCliente } from './helpers';
+
+const FOTO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/foto-objeto.jpg');
 
 test('devolución completa de un objeto perdido', async ({ browser }) => {
   const id = idUnico();
@@ -24,11 +28,15 @@ test('devolución completa de un objeto perdido', async ({ browser }) => {
     await form.getByLabel('Zona de encuentro').selectOption('Biblioteca');
     await form.getByLabel('Descripción pública').fill(descripcionHallazgo);
     await form.getByLabel(/Nota privada/).fill(notaPrivada);
+    // La foto se reduce en el navegador antes de enviarse.
+    await form.getByTestId('input-imagen').setInputFiles(FOTO);
+    await expect(form.getByTestId('vista-previa-imagen')).toBeVisible();
     await gestor.getByTestId('guardar-hallazgo').click();
 
     const tarjeta = gestor.getByTestId('tarjeta-hallazgo-admin').filter({ hasText: id });
     await expect(tarjeta).toBeVisible();
     await expect(tarjeta.getByTestId('nota-privada')).toContainText(notaPrivada);
+    await expect(tarjeta.getByTestId('foto-objeto').locator('img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
   });
 
   await test.step('el cliente reporta la pérdida y ve la coincidencia', async () => {
@@ -47,6 +55,7 @@ test('devolución completa de un objeto perdido', async ({ browser }) => {
     const coincidencia = cliente.getByTestId('tarjeta-hallazgo').filter({ hasText: descripcionHallazgo });
     await expect(coincidencia).toBeVisible();
     await expect(coincidencia.getByTestId('afinidad')).toBeVisible();
+    await expect(coincidencia.getByTestId('foto-objeto')).toBeVisible();
     await expect(cliente.getByText(notaPrivada)).toHaveCount(0);
   });
 
