@@ -18,7 +18,7 @@ import { entidadesService } from '../services/entidades.service';
 export async function vistaEntidadGestor(ctx: ContextoRuta): Promise<HTMLElement> {
   const entidad = await entidadesService.miEntidad();
   const zonaError = h('div');
-  const enviar = boton('Guardar cambios', { tipo: 'submit', testid: 'guardar-entidad' });
+  const enviar = boton('Guardar cambios', { tipo: 'submit', testid: 'guardar-entidad', icono: 'check' });
 
   const form = h(
     'form',
@@ -57,7 +57,7 @@ export async function vistaEntidadGestor(ctx: ContextoRuta): Promise<HTMLElement
   });
 
   return pagina(
-    { titulo: 'Mi entidad', subtitulo: 'Configura los datos de tu entidad.' },
-    tarjeta([h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Datos de la entidad'), form]),
+    { antetitulo: 'Gestor', titulo: 'Mi entidad', subtitulo: 'Configura los datos de tu entidad.' },
+    tarjeta([h('h2', { class: 'mb-4 text-2xl font-semibold text-tinta' }, 'Datos de la entidad'), form]),
   );
 }

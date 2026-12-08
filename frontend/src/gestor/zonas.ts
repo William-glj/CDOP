@@ -83,14 +83,14 @@ export async function vistaZonasGestor(_ctx: ContextoRuta): Promise<HTMLElement>
   };
 
   const mostrarFormulario = (): void => {
-    const enviar = boton('Crear zona', { tipo: 'submit', testid: 'guardar-zona' });
+    const enviar = boton('Crear zona', { tipo: 'submit', testid: 'guardar-zona', icono: 'check' });
     const form = h(
       'form',
       { class: 'space-y-4', novalidate: true, 'data-testid': 'form-zona' },
       campo({ etiqueta: 'Nombre', nombre: 'nombre', placeholder: 'Ej.: Biblioteca' }),
       campo({ etiqueta: 'Descripción (opcional)', nombre: 'descripcion', placeholder: 'Ej.: Planta baja, ala este' }),
       zonaError,
-      h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'secundario', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
+      h('div', { class: 'flex justify-end gap-2 border-t border-linea pt-5' }, boton('Cancelar', { variante: 'fantasma', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
     );
 
     form.addEventListener('submit', (evento) => {
@@ -118,7 +118,7 @@ export async function vistaZonasGestor(_ctx: ContextoRuta): Promise<HTMLElement>
     });
 
     zonaFormulario.replaceChildren(
-      tarjeta([h('h2', { class: 'mb-4 font-semibold text-slate-900' }, 'Nueva zona'), form]),
+      tarjeta([h('h2', { class: 'mb-4 text-2xl font-semibold text-tinta' }, 'Nueva zona'), form], 'animate-entrar p-6 sm:p-8'),
     );
   };
 
@@ -126,9 +126,10 @@ export async function vistaZonasGestor(_ctx: ContextoRuta): Promise<HTMLElement>
 
   return pagina(
     {
+      antetitulo: 'Gestor',
       titulo: 'Zonas',
       subtitulo: 'Lugares de tu entidad donde pueden perderse o encontrarse objetos.',
-      acciones: boton('+ Nueva zona', { alPulsar: mostrarFormulario, testid: 'nueva-zona' }),
+      acciones: boton('Nueva zona', { alPulsar: mostrarFormulario, testid: 'nueva-zona', icono: 'mas', variante: 'acento' }),
     },
     zonaFormulario,
     lista,
