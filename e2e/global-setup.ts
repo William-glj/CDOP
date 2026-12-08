@@ -27,6 +27,8 @@ export default async function globalSetup(): Promise<void> {
     if (!rows[0]?.existe) {
       await cliente.query(await readFile(path.join(raiz, 'database/migrations/001_initial_schema.sql'), 'utf8'));
     }
+    // Migraciones posteriores: son idempotentes, así que se aplican siempre.
+    await cliente.query(await readFile(path.join(raiz, 'database/migrations/002_imagenes.sql'), 'utf8'));
     await cliente.query(await readFile(path.join(raiz, 'database/seeds/demo.sql'), 'utf8'));
   } finally {
     await cliente.end();

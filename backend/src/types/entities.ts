@@ -25,6 +25,8 @@ export interface PerdidaEntity {
   descripcion: string;
   fecha_estimada: Date | null;
   zonas_posibles: string[];
+  /** Data URL o ruta de una foto de ejemplo; null si no tiene foto. */
+  imagen: string | null;
   estado: EstadoPerdida;
   creado_en: Date;
 }
@@ -37,6 +39,8 @@ export interface HallazgoEntity {
   nota_privada: string;
   zona_encuentro: string;
   fecha_encuentro: Date;
+  /** Data URL o ruta de una foto de ejemplo; null si no tiene foto. */
+  imagen: string | null;
   estado: EstadoHallazgo;
   creado_en: Date;
 }

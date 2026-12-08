@@ -8,6 +8,8 @@ export interface CrearPerdidaInput {
   descripcion: string;
   fechaEstimada: string | null;
   zonasPosibles: string[];
+  /** Foto opcional (data URL o ruta de ejemplo). Sin valor = sin foto. */
+  imagen?: string | null;
 }
 
 export interface ActualizarPerdidaInput {
@@ -15,17 +17,19 @@ export interface ActualizarPerdidaInput {
   descripcion: string;
   fechaEstimada: string | null;
   zonasPosibles: string[];
+  /** Foto opcional (data URL o ruta de ejemplo). Sin valor = sin foto. */
+  imagen?: string | null;
 }
 
 const COLUMNAS =
-  'id, alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles, estado, creado_en';
+  'id, alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles, imagen, estado, creado_en';
 
 export async function crear(input: CrearPerdidaInput): Promise<PerdidaEntity> {
   const { rows } = await pool.query<PerdidaEntity>(
-    `INSERT INTO perdidas (alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO perdidas (alumno_id, categoria, descripcion, fecha_estimada, zonas_posibles, imagen)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${COLUMNAS}`,
-    [input.alumnoId, input.categoria, input.descripcion, input.fechaEstimada, input.zonasPosibles],
+    [input.alumnoId, input.categoria, input.descripcion, input.fechaEstimada, input.zonasPosibles, input.imagen ?? null],
   );
   return rows[0];
 }
@@ -62,10 +66,10 @@ export async function actualizar(
 ): Promise<PerdidaEntity | null> {
   const { rows } = await pool.query<PerdidaEntity>(
     `UPDATE perdidas
-        SET categoria = $2, descripcion = $3, fecha_estimada = $4, zonas_posibles = $5
+        SET categoria = $2, descripcion = $3, fecha_estimada = $4, zonas_posibles = $5, imagen = $6
       WHERE id = $1
       RETURNING ${COLUMNAS}`,
-    [id, input.categoria, input.descripcion, input.fechaEstimada, input.zonasPosibles],
+    [id, input.categoria, input.descripcion, input.fechaEstimada, input.zonasPosibles, input.imagen ?? null],
   );
   return rows[0] ?? null;
 }

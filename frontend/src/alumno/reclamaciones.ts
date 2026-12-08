@@ -90,6 +90,7 @@ function tarjetaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoPublico
     categoria: hallazgo?.categoria ?? 'Objeto',
     titulo: hallazgo?.descripcion_publica ?? 'Objeto encontrado',
     estado: reclamacion.estado,
+    imagen: hallazgo?.imagen,
     metadatos: [
       metadato('calendario', `Enviada el ${formatearFecha(reclamacion.creado_en)}`),
       perdida ? metadato('etiqueta', enlace(resumir(perdida.descripcion, 40), `/perdidas/${perdida.id}`)) : null,

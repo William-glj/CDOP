@@ -1,4 +1,5 @@
 // Conserjería: revisar reclamaciones (aprobar / rechazar) y confirmar la entrega física.
+import { fotoObjeto } from '../components/foto';
 import { icono } from '../components/iconos';
 import {
   alerta,
@@ -22,6 +23,7 @@ import { api } from '../core/api';
 import type { ContextoRuta } from '../core/router';
 import type { HallazgoAdmin, Reclamacion, ReclamacionDetalle } from '../types/entities';
 import { formatearFecha, resumir } from '../utils/formato';
+import { esImagenSegura } from '../utils/imagen';
 import { similitudPalabras } from '../utils/texto';
 
 export type FiltroReclamacion = 'PENDIENTE' | 'POR_ENTREGAR' | 'ENTREGADA' | 'RECHAZADA' | 'TODAS';
@@ -61,7 +63,9 @@ function filaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoAdmin): HT
       'data-testid': 'fila-reclamacion',
       'data-id': reclamacion.id,
     },
-    iconoCategoria(hallazgo?.categoria ?? 'Otros'),
+    esImagenSegura(hallazgo?.imagen)
+      ? h('img', { src: hallazgo.imagen, alt: '', loading: 'lazy', class: 'h-12 w-12 shrink-0 rounded-md border border-linea object-cover' })
+      : iconoCategoria(hallazgo?.categoria ?? 'Otros'),
     h(
       'div',
       { class: 'min-w-0 flex-1' },
@@ -228,10 +232,11 @@ function accionesReclamacion(detalle: ReclamacionDetalle, recargar: () => void):
   );
 }
 
-function cabeceraFicha(categoria: string, etiqueta: string, titulo: string, insignia: HTMLElement): HTMLElement {
+function cabeceraFicha(categoria: string, etiqueta: string, titulo: string, insignia: HTMLElement, imagen?: string | null): HTMLElement {
   return h(
     'div',
     {},
+    fotoObjeto(imagen, titulo, '-mx-5 -mt-5 mb-4 aspect-[4/3] w-[calc(100%+2.5rem)] rounded-t-lg border-b border-linea sm:-mx-6 sm:-mt-6 sm:w-[calc(100%+3rem)]'),
     h('div', { class: 'flex items-center justify-between gap-3' }, iconoCategoria(categoria), insignia),
     h('p', { class: 'mt-4 text-xs font-bold uppercase tracking-wider text-marca-500' }, etiqueta),
     h('h2', { class: 'mt-1 text-lg font-bold leading-snug text-tinta' }, titulo),
@@ -269,7 +274,7 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
   );
 
   const fichaObjeto = tarjeta([
-    cabeceraFicha(hallazgo.categoria, 'Objeto encontrado', hallazgo.descripcion_publica, insigniaEstado(hallazgo.estado)),
+    cabeceraFicha(hallazgo.categoria, 'Objeto encontrado', hallazgo.descripcion_publica, insigniaEstado(hallazgo.estado), hallazgo.imagen),
     h(
       'dl',
       { class: 'mt-5 grid grid-cols-2 gap-2' },
@@ -279,7 +284,7 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
   ]);
 
   const fichaPerdida = tarjeta([
-    cabeceraFicha(perdida.categoria, 'Pérdida reportada', perdida.descripcion, insigniaEstado(perdida.estado)),
+    cabeceraFicha(perdida.categoria, 'Pérdida reportada', perdida.descripcion, insigniaEstado(perdida.estado), perdida.imagen),
     h(
       'dl',
       { class: 'mt-5 grid grid-cols-2 gap-2' },

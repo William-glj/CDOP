@@ -42,6 +42,12 @@ export class ConflictError extends HttpError {
   }
 }
 
+function esErrorDeCuerpo(error: unknown): error is { status: 400 | 413; type: string } {
+  if (typeof error !== 'object' || error === null) return false;
+  const { status, type } = error as { status?: unknown; type?: unknown };
+  return (status === 400 || status === 413) && typeof type === 'string' && type.startsWith('entity.');
+}
+
 /** Middleware final de manejo centralizado de errores. */
 export function manejadorErrores(
   error: unknown,
@@ -61,6 +67,14 @@ export function manejadorErrores(
         campo: issue.path.join('.'),
         mensaje: issue.message,
       })),
+    });
+    return;
+  }
+
+  // Errores del lector de JSON de Express: cuerpo demasiado grande o mal formado.
+  if (esErrorDeCuerpo(error)) {
+    res.status(error.status).json({
+      error: error.status === 413 ? 'La petición es demasiado grande (¿imagen de más de 1 MB?)' : 'El cuerpo de la petición no es JSON válido',
     });
     return;
   }

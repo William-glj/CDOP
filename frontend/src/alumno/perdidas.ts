@@ -28,6 +28,7 @@ export function tarjetaPerdida(perdida: Perdida, alCerrar: (p: Perdida) => Promi
     categoria: perdida.categoria,
     titulo: perdida.descripcion,
     estado: perdida.estado,
+    imagen: perdida.imagen,
     metadatos: [
       metadato('calendario', perdida.fecha_estimada ? formatearFecha(perdida.fecha_estimada) : 'Fecha desconocida'),
       metadato('ubicacion', perdida.zonas_posibles.join(', ')),

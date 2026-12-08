@@ -1,4 +1,5 @@
 // Conserjería: registrar objetos encontrados, listarlos (con nota privada) y ver posibles dueños.
+import { selectorImagen } from '../components/foto';
 import { icono } from '../components/iconos';
 import { tarjetaObjeto } from '../components/objeto';
 import {
@@ -35,6 +36,10 @@ export function formularioHallazgo(opciones: {
 }): HTMLFormElement {
   const zonaError = h('div');
   const enviar = boton('Registrar hallazgo', { tipo: 'submit', testid: 'guardar-hallazgo', icono: 'check' });
+  const foto = selectorImagen({
+    etiqueta: 'Foto del objeto (opcional)',
+    ayuda: 'La verá el alumnado: que no se lean nombres ni los detalles de la nota privada.',
+  });
 
   const form = h(
     'form',
@@ -74,6 +79,7 @@ export function formularioHallazgo(opciones: {
         }),
       ),
     ),
+    foto.elemento,
     zonaError,
     h(
       'div',
@@ -94,7 +100,12 @@ export function formularioHallazgo(opciones: {
       fecha_encuentro: valorCampo(form, 'fecha_encuentro'),
       descripcion_publica: valorCampo(form, 'descripcion_publica'),
       nota_privada: valorCampo(form, 'nota_privada'),
+      imagen: foto.valor(),
     };
+    if (foto.procesando()) {
+      zonaError.replaceChildren(alerta('aviso', 'Espera a que termine de cargarse la foto.'));
+      return;
+    }
     const errores = validarHallazgo(datos);
     if (hayErrores(errores)) {
       mostrarErrores(form, errores);
@@ -174,6 +185,7 @@ export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
     categoria: hallazgo.categoria,
     titulo: hallazgo.descripcion_publica,
     estado: hallazgo.estado,
+    imagen: hallazgo.imagen,
     metadatos: [metadato('ubicacion', hallazgo.zona_encuentro), metadato('calendario', formatearFecha(hallazgo.fecha_encuentro))],
     cuerpo: [
       h(

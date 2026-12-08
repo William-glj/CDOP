@@ -3,6 +3,7 @@ import type { Perdida, PerdidaInput } from '../types/entities';
 import { CATEGORIAS, ZONAS } from '../utils/catalogos';
 import { aFechaInput, fechaHoy, resumir } from '../utils/formato';
 import { hayErrores, parsearZonas, validarPerdida, validarReclamacion } from '../utils/validacion';
+import { selectorImagen } from './foto';
 import { icono } from './iconos';
 import {
   alerta,
@@ -30,6 +31,11 @@ export function formularioPerdida(opciones: {
 
   const zonaError = h('div');
   const enviar = boton(opciones.textoBoton, { tipo: 'submit', testid: 'guardar-perdida', icono: 'check' });
+  const foto = selectorImagen({
+    etiqueta: 'Foto (opcional)',
+    ayuda: 'Una foto del objeto, o de uno parecido, ayuda a reconocerlo.',
+    inicial: inicial?.imagen,
+  });
 
   const casillas = h(
     'div',
@@ -76,6 +82,7 @@ export function formularioPerdida(opciones: {
       placeholder: 'Ej.: Sudadera azul marino con capucha, talla M',
       valor: inicial?.descripcion,
     }),
+    foto.elemento,
     h(
       'fieldset',
       {},
@@ -128,7 +135,12 @@ export function formularioPerdida(opciones: {
       descripcion: borrador.descripcion,
       zonas_posibles: borrador.zonas_posibles,
       ...(fecha ? { fecha_estimada: fecha } : {}),
+      imagen: foto.valor(),
     };
+    if (foto.procesando()) {
+      zonaError.replaceChildren(alerta('aviso', 'Espera a que termine de cargarse la foto.'));
+      return;
+    }
 
     void conCarga(enviar, async () => {
       try {

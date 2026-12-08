@@ -10,7 +10,8 @@ import { reclamacionesRouter } from './reclamaciones/reclamaciones.routes.js';
 export const app = express();
 
 app.use(cors());
-app.use(express.json());
+// Límite ampliado para admitir la foto del objeto (data URL de hasta ~1,5 MB).
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/health', (_req, res) => {
   res.json({ estado: 'ok' });

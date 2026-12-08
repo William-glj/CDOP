@@ -1,5 +1,6 @@
 // Alumno: detalle de una pérdida con sus coincidencias y catálogo de objetos encontrados.
 import { formularioPerdida, formularioReclamacion } from '../components/formularios';
+import { fotoObjeto } from '../components/foto';
 import { icono } from '../components/iconos';
 import { tarjetaObjeto } from '../components/objeto';
 import {
@@ -109,6 +110,7 @@ function tarjetaHallazgo(opciones: {
     categoria: hallazgo.categoria,
     titulo: hallazgo.descripcion_publica,
     estado: hallazgo.estado,
+    imagen: hallazgo.imagen,
     metadatos: [metadato('ubicacion', hallazgo.zona_encuentro), metadato('calendario', formatearFecha(hallazgo.fecha_encuentro))],
     cuerpo: opciones.puntuacion !== undefined ? [barraAfinidad(opciones.puntuacion)] : [],
     pie: [zonaAccion],
@@ -137,7 +139,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
           h(
             'div',
             { class: 'flex flex-wrap items-start gap-4' },
-            iconoCategoria(perdida.categoria, true),
+            fotoObjeto(perdida.imagen, perdida.descripcion, 'h-28 w-36 shrink-0 rounded-md border border-linea') ?? iconoCategoria(perdida.categoria, true),
             h(
               'div',
               { class: 'min-w-0 flex-1' },

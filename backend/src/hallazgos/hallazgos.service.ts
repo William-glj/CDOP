@@ -20,6 +20,7 @@ export async function registrarHallazgo(
     notaPrivada: input.nota_privada,
     zonaEncuentro: input.zona_encuentro,
     fechaEncuentro: input.fecha_encuentro,
+    imagen: input.imagen ?? null,
   });
 }
 
