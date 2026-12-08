@@ -113,7 +113,6 @@ Una vez completados los pasos 1 y 2, **congela el código de producción** y cre
 ### Validación Final
 Ejecuta `npm run build` y `npm test` dentro de `backend/` para confirmar que toda la compilación y el 100% de las pruebas (tanto casos de éxito como fallos controlados) pasan en verde, y registra este turno completo en `docs/promptsOrden.md`. al finalizar haz un analisis del esqueleto @backend\ y @database\ y haz una sugerencia.
 
-- **Tokens gastados:** ≈ 90.000 (estimado)
 - **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
 
 ---
@@ -165,7 +164,6 @@ Ejecuta la refactorización en este orden estricto:
 - Asegúrate de que `npm run build` compila sin errores de TypeScript (`strict: true`) tanto en `backend/` como en `frontend/`.
 - Registra este prompt y el resumen de cambios en `docs/promptsOrden.md` siguiendo la plantilla de `@AGENTS.md`.
 
-- **Tokens gastados:** ≈ 120.000 (estimado)
 - **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
 
 ---
@@ -228,7 +226,6 @@ Prompt: Para finalizar con la implementación de la nueva versión finalia con e
 13. registrarHallazgo usa auth.entidadId! (aserto no-nulo). Un GESTOR sin entidad (caso borde, el CHECK de BD lo impide) daría 500 en vez de 403. Acción: añadir guardia explícita.
 14. Algunas rutas de GESTOR (hallazgos, coincidencias) se apoyan en el entidadId del JWT sin pasar por requireTenantAccess(). Funciona, pero podría unificarse.
 
-- **Tokens gastados:** ≈ 100.000 (estimado)
 - **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
 
 ---
