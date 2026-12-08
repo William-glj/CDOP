@@ -51,6 +51,8 @@ export interface Perdida {
   categoria: string;
   descripcion: string;
   fecha_estimada: string | null;
+  /** Foto del objeto: data URL o ruta de una foto de ejemplo (/ejemplos/...). */
+  imagen?: string | null;
   estado: EstadoPerdida;
   creado_en: string;
 }
@@ -64,6 +66,8 @@ export interface HallazgoPublico {
   categoria: string;
   descripcion_publica: string;
   fecha_encuentro: string;
+  /** Foto del objeto: data URL o ruta de una foto de ejemplo (/ejemplos/...). */
+  imagen?: string | null;
   estado: EstadoHallazgo;
   creado_en: string;
 }
@@ -120,6 +124,8 @@ export interface PerdidaInput {
   descripcion: string;
   fecha_estimada?: string;
   zona_id?: string;
+  /** Foto del objeto: data URL o ruta de una foto de ejemplo (/ejemplos/...). */
+  imagen?: string | null;
 }
 
 export interface HallazgoInput {
@@ -128,6 +134,8 @@ export interface HallazgoInput {
   nota_privada: string;
   zona_id: string;
   fecha_encuentro: string;
+  /** Foto del objeto: data URL o ruta de una foto de ejemplo (/ejemplos/...). */
+  imagen?: string | null;
 }
 
 export interface ReclamacionInput {

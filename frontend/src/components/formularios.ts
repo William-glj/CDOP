@@ -3,10 +3,13 @@ import type { Perdida, PerdidaInput, Zona } from '../types/entities';
 import { CATEGORIAS } from '../utils/catalogos';
 import { aFechaInput, fechaHoy, resumir } from '../utils/formato';
 import { hayErrores, validarPerdida, validarReclamacion } from '../utils/validacion';
+import { selectorImagen } from './foto';
+import { icono } from './iconos';
 import {
   alerta,
   boton,
   campo,
+  CLASE_CONTROL,
   conCarga,
   erroresDeApi,
   h,
@@ -16,24 +19,20 @@ import {
   valorCampo,
 } from './ui';
 
-const CLASE_SELECT =
-  'mt-1 block w-full rounded-lg border-0 bg-white px-3 py-2 text-slate-900 shadow-sm ' +
-  'ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-indigo-600 sm:text-sm';
-
 /** Selector dinámico de zona: las opciones dependen de la entidad activa. */
 function selectorZona(zonas: Zona[]): HTMLElement {
   const id = 'campo-zona_id';
   return h(
     'div',
     {},
-    h('label', { for: id, class: 'block text-sm font-medium text-slate-700' }, 'Zona donde pudo ser'),
+    h('label', { for: id, class: 'block text-sm font-semibold text-tinta' }, 'Zona donde pudo ser'),
     h(
       'select',
-      { id, name: 'zona_id', class: CLASE_SELECT },
+      { id, name: 'zona_id', class: CLASE_CONTROL },
       h('option', { value: '' }, 'No estoy seguro/a'),
       zonas.map((zona) => h('option', { value: zona.id }, zona.nombre)),
     ),
-    h('p', { id: 'error-zona_id', class: 'mt-1 hidden text-sm text-rose-600', 'data-error-de': 'zona_id' }),
+    h('p', { id: 'error-zona_id', class: 'mt-1.5 hidden text-sm font-medium text-rose-600', 'data-error-de': 'zona_id' }),
   );
 }
 
@@ -48,7 +47,12 @@ export function formularioPerdida(opciones: {
   const zonaInicial = inicial?.zona_id ?? '';
 
   const zonaError = h('div');
-  const enviar = boton(opciones.textoBoton, { tipo: 'submit', testid: 'guardar-perdida' });
+  const enviar = boton(opciones.textoBoton, { tipo: 'submit', testid: 'guardar-perdida', icono: 'check' });
+  const foto = selectorImagen({
+    etiqueta: 'Foto (opcional)',
+    ayuda: 'Una foto del objeto, o de uno parecido, ayuda a reconocerlo.',
+    inicial: inicial?.imagen,
+  });
   const zonaSelector = selectorZona(zonas);
   // Dejar preseleccionada la zona inicial.
   const selectZona = zonaSelector.querySelector<HTMLSelectElement>('select');
@@ -56,7 +60,7 @@ export function formularioPerdida(opciones: {
 
   const form = h(
     'form',
-    { class: 'space-y-4', novalidate: true, 'data-testid': 'form-perdida' },
+    { class: 'space-y-5', novalidate: true, 'data-testid': 'form-perdida' },
     h(
       'div',
       { class: 'grid gap-4 sm:grid-cols-2' },
@@ -76,12 +80,13 @@ export function formularioPerdida(opciones: {
       placeholder: 'Ej.: Sudadera azul marino con capucha, talla M',
       valor: inicial?.descripcion,
     }),
+    foto.elemento,
     zonaSelector,
     zonaError,
     h(
       'div',
-      { class: 'flex justify-end gap-2' },
-      opciones.alCancelar ? boton('Cancelar', { variante: 'secundario', alPulsar: opciones.alCancelar }) : null,
+      { class: 'flex justify-end gap-2 border-t border-linea pt-5' },
+      opciones.alCancelar ? boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }) : null,
       enviar,
     ),
   );
@@ -106,11 +111,17 @@ export function formularioPerdida(opciones: {
       return;
     }
 
+    if (foto.procesando()) {
+      zonaError.replaceChildren(alerta('aviso', 'Espera a que termine de cargarse la foto.'));
+      return;
+    }
+
     const datos: PerdidaInput = {
       categoria: borrador.categoria,
       descripcion: borrador.descripcion,
       ...(fecha ? { fecha_estimada: fecha } : {}),
       ...(zonaId ? { zona_id: zonaId } : {}),
+      imagen: foto.valor(),
     };
 
     void conCarga(enviar, async () => {
@@ -136,7 +147,7 @@ export function formularioReclamacion(opciones: {
   alCancelar: () => void;
 }): HTMLFormElement {
   const zonaError = h('div');
-  const enviar = boton('Enviar reclamación', { tipo: 'submit', variante: 'exito', testid: 'enviar-reclamacion' });
+  const enviar = boton('Enviar reclamación', { tipo: 'submit', variante: 'primario', testid: 'enviar-reclamacion', icono: 'mano' });
   const unica = opciones.perdidas.length === 1 ? opciones.perdidas[0] : null;
 
   const selector = unica
@@ -144,33 +155,39 @@ export function formularioReclamacion(opciones: {
     : h(
         'div',
         {},
-        h('label', { for: 'campo-perdida_id', class: 'block text-sm font-medium text-slate-700' }, '¿Cuál de tus pérdidas es?'),
+        h('label', { for: 'campo-perdida_id', class: 'block text-sm font-semibold text-tinta' }, '¿Cuál de tus pérdidas es?'),
         h(
           'select',
           {
             id: 'campo-perdida_id',
             name: 'perdida_id',
-            class: 'mt-1 block w-full rounded-lg border-0 px-3 py-2 ring-1 ring-inset ring-slate-300 sm:text-sm',
+            class: CLASE_CONTROL,
           },
           h('option', { value: '' }, 'Selecciona…'),
           opciones.perdidas.map((p) => h('option', { value: p.id }, `${p.categoria} — ${resumir(p.descripcion, 50)}`)),
         ),
-        h('p', { class: 'mt-1 hidden text-sm text-rose-600', 'data-error-de': 'perdida_id' }),
+        h('p', { class: 'mt-1.5 hidden text-sm font-medium text-rose-600', 'data-error-de': 'perdida_id' }),
       );
 
   const form = h(
     'form',
-    { class: 'mt-4 space-y-3 rounded-lg bg-slate-50 p-4', novalidate: true, 'data-testid': 'form-reclamacion' },
+    { class: 'w-full animate-entrar space-y-4 rounded-lg bg-marca-50 p-4 sm:p-5', novalidate: true, 'data-testid': 'form-reclamacion' },
+    h(
+      'div',
+      { class: 'flex items-start gap-2.5 text-sm text-marca-900' },
+      icono('candado', 'mt-0.5 h-4 w-4 text-marca-600'),
+      h('p', {}, 'El gestor comparará tu respuesta con una nota privada que solo él conoce.'),
+    ),
     selector,
     campo({
       etiqueta: 'Prueba de propiedad',
       nombre: 'respuesta_verificacion',
       tipo: 'textarea',
       placeholder: 'Ej.: Tiene una pegatina roja en la tapa y mis iniciales por dentro',
-      ayuda: 'Describe un detalle que no aparezca en la descripción pública. El gestor lo comparará con su nota privada.',
+      ayuda: 'Un detalle que no aparezca en la descripción pública: marcas, pegatinas, contenido…',
     }),
     zonaError,
-    h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'secundario', alPulsar: opciones.alCancelar }), enviar),
+    h('div', { class: 'flex justify-end gap-2' }, boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }), enviar),
   );
 
   form.addEventListener('submit', (evento) => {
