@@ -85,7 +85,7 @@ export function formularioPerdida(opciones: {
     zonaError,
     h(
       'div',
-      { class: 'flex justify-end gap-2 border-t border-linea pt-5' },
+      { class: 'flex justify-end gap-2 border-t border-tinta/10 pt-5' },
       opciones.alCancelar ? boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }) : null,
       enviar,
     ),
@@ -171,7 +171,7 @@ export function formularioReclamacion(opciones: {
 
   const form = h(
     'form',
-    { class: 'w-full animate-entrar space-y-4 rounded-lg bg-marca-50 p-4 sm:p-5', novalidate: true, 'data-testid': 'form-reclamacion' },
+    { class: 'w-full animate-entrar space-y-4 rounded-2xl bg-white/70 p-4 ring-1 ring-inset ring-white sm:p-5', novalidate: true, 'data-testid': 'form-reclamacion' },
     h(
       'div',
       { class: 'flex items-start gap-2.5 text-sm text-marca-900' },

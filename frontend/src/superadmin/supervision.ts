@@ -31,7 +31,7 @@ const ESTADOS_HALLAZGO: readonly EstadoHallazgo[] = ['EN_CUSTODIA', 'RESERVADO',
 const ESTADOS_RECLAMACION: readonly EstadoReclamacion[] = ['PENDIENTE', 'APROBADA', 'RECHAZADA'];
 
 const CLASE_SELECT =
-  'rounded-md border-0 bg-white px-2 py-1 text-sm ring-1 ring-inset ring-linea focus:outline-none focus:ring-2 focus:ring-marca-500';
+  'rounded-xl border-0 bg-white/80 px-2.5 py-1.5 text-sm text-tinta ring-1 ring-inset ring-tinta/10 focus:outline-none focus:ring-2 focus:ring-marca-500';
 
 function selectorEstado(actual: Estado, opciones: readonly string[]): HTMLSelectElement {
   const sel = h('select', { class: CLASE_SELECT, 'aria-label': 'Corregir estado' });
@@ -65,7 +65,7 @@ function fila(
 
   return h(
     'li',
-    { class: 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition hover:bg-papel sm:px-6', 'data-testid': 'fila-supervision', 'data-id': clave },
+    { class: 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition hover:bg-white/50 sm:px-6', 'data-testid': 'fila-supervision', 'data-id': clave },
     h('div', { class: 'min-w-0' },
       h('div', { class: 'mb-1 flex flex-wrap items-center gap-1.5' }, chip(entidad), insigniaEstado(actual)),
       h('p', { class: 'font-bold text-tinta' }, resumir(etiqueta, 70)),
@@ -87,7 +87,7 @@ export async function vistaSupervision(_ctx: ContextoRuta): Promise<HTMLElement>
     'select',
     {
       'aria-label': 'Filtrar por entidad',
-      class: 'min-h-11 rounded-md border-0 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-linea focus:outline-none focus:ring-2 focus:ring-marca-500',
+      class: 'min-h-11 rounded-xl border-0 bg-white/80 px-3 py-2 text-sm text-tinta ring-1 ring-inset ring-tinta/10 focus:outline-none focus:ring-2 focus:ring-marca-500',
     },
     h('option', { value: '' }, 'Todas las entidades'),
     entidades.map((e) => h('option', { value: e.id }, e.nombre)),
@@ -99,7 +99,7 @@ export async function vistaSupervision(_ctx: ContextoRuta): Promise<HTMLElement>
     lista.replaceChildren(
       visibles.length === 0
         ? vacio(filtroEntidad ? 'No hay pérdidas en esta entidad.' : 'No hay pérdidas.')
-        : h('ul', { class: 'divide-y divide-linea overflow-hidden rounded-lg border border-linea bg-white' },
+        : h('ul', { class: 'cristal divide-y divide-tinta/5 overflow-hidden rounded-[22px]' },
             visibles.map((p) =>
               fila(p.id, nombreEntidad(p.entidad_id), `${p.categoria} — ${p.descripcion}`, p.estado, ESTADOS_PERDIDA,
                 (estado) => api.perdidas.corregirEstado(p.id, estado as EstadoPerdida).then(() => pintarPerdidas())),
@@ -114,7 +114,7 @@ export async function vistaSupervision(_ctx: ContextoRuta): Promise<HTMLElement>
     lista.replaceChildren(
       visibles.length === 0
         ? vacio(filtroEntidad ? 'No hay hallazgos en esta entidad.' : 'No hay hallazgos.')
-        : h('ul', { class: 'divide-y divide-linea overflow-hidden rounded-lg border border-linea bg-white' },
+        : h('ul', { class: 'cristal divide-y divide-tinta/5 overflow-hidden rounded-[22px]' },
             visibles.map((x) =>
               fila(x.id, nombreEntidad(x.entidad_id), `${x.categoria} — ${x.descripcion_publica}`, x.estado, ESTADOS_HALLAZGO,
                 (estado) => api.hallazgos.corregirEstado(x.id, estado as EstadoHallazgo).then(() => pintarHallazgos())),
@@ -129,7 +129,7 @@ export async function vistaSupervision(_ctx: ContextoRuta): Promise<HTMLElement>
     lista.replaceChildren(
       visibles.length === 0
         ? vacio(filtroEntidad ? 'No hay reclamaciones en esta entidad.' : 'No hay reclamaciones.')
-        : h('ul', { class: 'divide-y divide-linea overflow-hidden rounded-lg border border-linea bg-white' },
+        : h('ul', { class: 'cristal divide-y divide-tinta/5 overflow-hidden rounded-[22px]' },
             visibles.map((r) =>
               fila(r.id, nombreEntidad(r.entidad_id), `Reclamación: ${resumir(r.respuesta_verificacion, 70)}`, r.estado, ESTADOS_RECLAMACION,
                 (estado) => api.reclamaciones.corregirEstado(r.id, estado as EstadoReclamacion).then(() => pintarReclamaciones())),

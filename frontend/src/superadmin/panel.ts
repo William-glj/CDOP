@@ -31,8 +31,8 @@ function generarSlug(nombre: string): string {
 
 function insigniaActiva(activa: boolean): HTMLElement {
   return activa
-    ? h('span', { class: 'inline-flex rounded-sm bg-emerald-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-200' }, 'Activa')
-    : h('span', { class: 'inline-flex rounded-sm bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 ring-1 ring-inset ring-slate-200' }, 'Suspendida');
+    ? h('span', { class: 'inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800' }, 'Activa')
+    : h('span', { class: 'inline-flex rounded-full bg-slate-200/70 px-2.5 py-1 text-xs font-bold text-suave' }, 'Suspendida');
 }
 
 export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElement> {
@@ -70,7 +70,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           const gestores = await entidadesService.gestores(entidad.id);
           const selector = h(
             'select',
-            { 'aria-label': 'Asignar gestor', class: 'rounded-md border-0 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-linea focus:outline-none focus:ring-2 focus:ring-marca-500' },
+            { 'aria-label': 'Asignar gestor', class: 'rounded-xl border-0 bg-white/80 px-3 py-2 text-sm text-tinta ring-1 ring-inset ring-tinta/10 focus:outline-none focus:ring-2 focus:ring-marca-500' },
             h('option', { value: '' }, 'Elegir cliente…'),
             candidatos.map((u) => h('option', { value: u.id }, `${u.nombre} (${u.email})`)),
           );
@@ -93,9 +93,9 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           } });
 
           zona.replaceChildren(
-            h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, 'Gestores actuales'),
+            h('p', { class: 'text-xs font-bold text-marca-500' }, 'Gestores actuales'),
             gestores.length === 0
-              ? h('p', { class: 'text-sm text-slate-500' }, 'Ningún gestor asignado.')
+              ? h('p', { class: 'text-sm text-suave' }, 'Ningún gestor asignado.')
               : h(
                   'ul',
                   { class: 'divide-y divide-slate-100' },
@@ -103,7 +103,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
                     h(
                       'li',
                       { class: 'flex items-center justify-between py-2' },
-                      h('span', { class: 'text-sm text-slate-700' }, `${g.nombre} · ${g.email}`),
+                      h('span', { class: 'text-sm text-suave' }, `${g.nombre} · ${g.email}`),
                       botonConfirmable('Revocar', '¿Revocar?', 'peligro', async () => {
                         await entidadesService.revocarGestor(entidad.id, g.id);
                         toast('Gestor revocado');
@@ -121,7 +121,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
       });
     });
 
-    return h('div', {}, botonGestionar, zona);
+    return h('div', { class: 'mt-2' }, botonGestionar, zona);
   }
 
   function seccionClientes(entidad: Entidad): HTMLElement {
@@ -141,7 +141,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
 
           const selector = h(
             'select',
-            { 'aria-label': 'Asignar cliente', class: 'rounded-md border-0 bg-white px-3 py-2 text-sm ring-1 ring-inset ring-linea focus:outline-none focus:ring-2 focus:ring-marca-500' },
+            { 'aria-label': 'Asignar cliente', class: 'rounded-xl border-0 bg-white/80 px-3 py-2 text-sm text-tinta ring-1 ring-inset ring-tinta/10 focus:outline-none focus:ring-2 focus:ring-marca-500' },
             h('option', { value: '' }, 'Elegir cliente…'),
             disponibles.map((u) => h('option', { value: u.id }, `${u.nombre} (${u.email})`)),
           );
@@ -164,9 +164,9 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           } });
 
           zona.replaceChildren(
-            h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, 'Clientes con acceso'),
+            h('p', { class: 'text-xs font-bold text-marca-500' }, 'Clientes con acceso'),
             clientes.length === 0
-              ? h('p', { class: 'text-sm text-slate-500' }, 'Ningún cliente asignado.')
+              ? h('p', { class: 'text-sm text-suave' }, 'Ningún cliente asignado.')
               : h(
                   'ul',
                   { class: 'divide-y divide-slate-100' },
@@ -174,7 +174,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
                     h(
                       'li',
                       { class: 'flex items-center justify-between py-2' },
-                      h('span', { class: 'text-sm text-slate-700' }, `${c.nombre} · ${c.email}`),
+                      h('span', { class: 'text-sm text-suave' }, `${c.nombre} · ${c.email}`),
                       botonConfirmable('Quitar', '¿Quitar acceso?', 'peligro', async () => {
                         await entidadesService.revocarCliente(entidad.id, c.id);
                         toast('Cliente desvinculado');
@@ -192,7 +192,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
       });
     });
 
-    return h('div', {}, botonGestionar, zona);
+    return h('div', { class: 'mt-2' }, botonGestionar, zona);
   }
 
   function tarjetaEntidad(entidad: Entidad): HTMLElement {
@@ -204,9 +204,9 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           h(
             'div',
             {},
-            h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, entidad.tipo),
-            h('h2', { class: 'mt-1 text-xl font-semibold text-marca-800' }, entidad.nombre),
-            h('p', { class: 'mt-1 text-sm text-slate-500' }, entidad.slug),
+            h('p', { class: 'text-xs font-bold text-marca-500' }, entidad.tipo),
+            h('h2', { class: 'mt-0.5 text-lg font-extrabold tracking-tight' }, entidad.nombre),
+            h('p', { class: 'mt-1 text-sm text-suave' }, entidad.slug),
           ),
           insigniaActiva(entidad.activa),
         ),
@@ -247,7 +247,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
       ),
       campo({ etiqueta: 'Slug (opcional)', nombre: 'slug', placeholder: 'Se genera solo si lo dejas vacío' }),
       zonaError,
-      h('div', { class: 'flex justify-end gap-2 border-t border-linea pt-5' }, boton('Cancelar', { variante: 'fantasma', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
+      h('div', { class: 'flex justify-end gap-2 border-t border-tinta/10 pt-5' }, boton('Cancelar', { variante: 'fantasma', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
     );
 
     form.addEventListener('submit', (evento) => {
@@ -280,7 +280,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
       });
     });
 
-    zonaFormulario.replaceChildren(tarjeta([h('h2', { class: 'mb-4 text-2xl font-semibold text-tinta' }, 'Nueva entidad'), form], 'animate-entrar p-6 sm:p-8'));
+    zonaFormulario.replaceChildren(tarjeta([h('h2', { class: 'mb-4 text-2xl font-extrabold tracking-tight text-tinta' }, 'Nueva entidad'), form], 'animate-entrar p-6 sm:p-8'));
   };
 
   pintar();

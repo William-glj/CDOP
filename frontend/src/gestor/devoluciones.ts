@@ -59,12 +59,12 @@ function filaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoAdmin): HT
   return h(
     'li',
     {
-      class: 'flex flex-wrap items-center gap-4 px-5 py-4 transition hover:bg-papel sm:flex-nowrap sm:px-6',
+      class: 'flex flex-wrap items-center gap-4 px-5 py-4 transition hover:bg-white/50 sm:flex-nowrap sm:px-6',
       'data-testid': 'fila-reclamacion',
       'data-id': reclamacion.id,
     },
     esImagenSegura(hallazgo?.imagen)
-      ? h('img', { src: hallazgo!.imagen!, alt: '', loading: 'lazy', class: 'h-12 w-12 shrink-0 rounded-md border border-linea object-cover' })
+      ? h('img', { src: hallazgo!.imagen!, alt: '', loading: 'lazy', class: 'h-12 w-12 shrink-0 rounded-[14px] object-cover shadow-[0_4px_10px_-4px_rgb(60_40_120/0.25)]' })
       : iconoCategoria(hallazgo?.categoria ?? 'Otros'),
     h(
       'div',
@@ -72,7 +72,7 @@ function filaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoAdmin): HT
       h('p', { class: 'truncate font-bold text-tinta' }, hallazgo ? hallazgo.descripcion_publica : 'Hallazgo'),
       h(
         'p',
-        { class: 'mt-0.5 truncate text-sm text-slate-600' },
+        { class: 'mt-0.5 truncate text-sm text-suave' },
         h('span', { class: 'italic' }, `“${resumir(reclamacion.respuesta_verificacion, 70)}”`),
         ` · ${formatearFecha(reclamacion.creado_en)}`,
       ),
@@ -103,7 +103,7 @@ export async function vistaReclamacionesGestor(ctx: ContextoRuta): Promise<HTMLE
         : h(
             'ul',
             {
-              class: 'divide-y divide-linea overflow-hidden rounded-lg border border-linea bg-white',
+              class: 'cristal divide-y divide-tinta/5 overflow-hidden rounded-[22px]',
               'data-testid': 'lista-reclamaciones-admin',
             },
             visibles.map((r) => filaReclamacion(r, hallazgosPorId.get(r.hallazgo_id))),
@@ -147,21 +147,21 @@ function indicadorSimilitud(respuesta: string, nota: string): HTMLElement {
     porcentaje >= 60
       ? ['bg-emerald-500', 'Coincidencia alta']
       : porcentaje >= 30
-        ? ['bg-amber-500', 'Coincidencia parcial']
+        ? ['bg-linear-to-r from-[#ffb86b] to-[#ff7eb3]', 'Coincidencia parcial']
         : ['bg-rose-400', 'Coincidencia baja'];
   const barra = h('div', { class: `h-full rounded-full ${color}` });
   barra.style.width = `${Math.max(porcentaje, 3)}%`;
   return h(
     'div',
-    { class: 'rounded-lg border border-linea bg-white p-5 sm:p-6', 'data-testid': 'similitud' },
+    { class: 'cristal rounded-[22px] p-5 sm:p-6', 'data-testid': 'similitud' },
     h(
       'div',
       { class: 'flex items-center justify-between gap-3 text-sm' },
-      h('span', { class: 'inline-flex items-center gap-1.5 font-bold text-tinta' }, icono('chispa', 'h-4 w-4 text-amber-500'), texto),
-      h('span', { class: 'font-display text-3xl font-semibold text-tinta' }, `${porcentaje}%`),
+      h('span', { class: 'inline-flex items-center gap-1.5 font-bold text-tinta' }, icono('chispa', 'h-4 w-4 text-marca-500'), texto),
+      h('span', { class: 'text-3xl font-extrabold tracking-tight text-tinta' }, `${porcentaje}%`),
     ),
     h('div', { class: 'mt-3 h-2.5 w-full overflow-hidden rounded-full bg-marca-50' }, barra),
-    h('p', { class: 'mt-3 text-xs text-slate-600' }, 'Palabras de la nota privada que aparecen en la respuesta. Es solo una pista: decide tú.'),
+    h('p', { class: 'mt-3 text-xs text-suave' }, 'Palabras de la nota privada que aparecen en la respuesta. Es solo una pista: decide tú.'),
   );
 }
 
@@ -180,7 +180,7 @@ function accionesReclamacion(detalle: ReclamacionDetalle, recargar: () => void):
     }
   };
 
-  const texto = (contenido: string): HTMLElement => h('p', { class: 'text-sm leading-relaxed text-slate-600' }, contenido);
+  const texto = (contenido: string): HTMLElement => h('p', { class: 'text-sm leading-relaxed text-suave' }, contenido);
   const botonesAncho = (...botones: HTMLElement[]): HTMLElement => {
     for (const b of botones) b.classList.add('w-full');
     return h('div', { class: 'grid gap-2' }, botones);
@@ -224,9 +224,9 @@ function accionesReclamacion(detalle: ReclamacionDetalle, recargar: () => void):
   // Baldosa oscura que destaca la decisión; se queda fija al hacer scroll en escritorio.
   return h(
     'article',
-    { class: 'rounded-lg border border-linea border-t-4 border-t-marca-700 bg-white p-6 lg:sticky lg:top-6', 'data-testid': 'acciones-reclamacion' },
-    h('p', { class: 'mb-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, icono('check', 'h-3.5 w-3.5'), 'Resolución'),
-    h('h2', { class: 'mb-4 text-3xl font-semibold text-marca-800' }, 'Decisión'),
+    { class: 'cristal rounded-[22px] p-6 lg:sticky lg:top-28', 'data-testid': 'acciones-reclamacion' },
+    h('p', { class: 'mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-500' }, icono('check', 'h-3.5 w-3.5'), 'Resolución'),
+    h('h2', { class: 'mb-4 text-2xl font-extrabold tracking-tight' }, 'Decisión'),
     h('div', { class: 'space-y-4' }, contenido),
     h('div', { class: 'mt-3 empty:hidden' }, zonaError),
   );
@@ -236,9 +236,9 @@ function cabeceraFicha(categoria: string, etiqueta: string, titulo: string, insi
   return h(
     'div',
     {},
-    fotoObjeto(imagen, titulo, '-mx-5 -mt-5 mb-4 aspect-[4/3] w-[calc(100%+2.5rem)] rounded-t-lg border-b border-linea sm:-mx-6 sm:-mt-6 sm:w-[calc(100%+3rem)]'),
+    fotoObjeto(imagen, titulo, '-mx-2 -mt-2 mb-4 aspect-[4/3] w-[calc(100%+1rem)] rounded-2xl'),
     h('div', { class: 'flex items-center justify-between gap-3' }, iconoCategoria(categoria), insignia),
-    h('p', { class: 'mt-4 text-xs font-bold uppercase tracking-wider text-marca-500' }, etiqueta),
+    h('p', { class: 'mt-3 text-xs font-bold text-marca-500' }, etiqueta),
     h('h2', { class: 'mt-1 text-lg font-bold leading-snug text-tinta' }, titulo),
   );
 }
@@ -256,22 +256,22 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
     tarjeta([
       h(
         'p',
-        { class: 'inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-marca-600' },
+        { class: 'inline-flex items-center gap-1.5 text-xs font-bold text-marca-600' },
         icono('usuario', 'h-3.5 w-3.5'),
         'Respuesta del cliente',
       ),
-      h('p', { class: 'mt-3 font-display text-xl font-semibold leading-snug text-tinta', 'data-testid': 'respuesta-cliente' }, reclamacion.respuesta_verificacion),
+      h('p', { class: 'mt-3 text-lg font-bold leading-snug text-tinta', 'data-testid': 'respuesta-cliente' }, reclamacion.respuesta_verificacion),
     ]),
     h(
       'article',
-      { class: 'rounded-lg border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 p-5 sm:p-6' },
+      { class: 'rounded-[22px] bg-orange-50/90 p-5 ring-1 ring-orange-200 sm:p-6' },
       h(
         'p',
-        { class: 'inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800' },
+        { class: 'inline-flex items-center gap-1.5 text-xs font-bold text-orange-800' },
         icono('candado', 'h-3.5 w-3.5'),
         'Nota privada del gestor',
       ),
-      h('p', { class: 'mt-3 font-display text-xl font-semibold leading-snug text-amber-950', 'data-testid': 'nota-privada' }, hallazgo.nota_privada),
+      h('p', { class: 'mt-3 text-lg font-bold leading-snug text-orange-950', 'data-testid': 'nota-privada' }, hallazgo.nota_privada),
     ),
   );
 
@@ -296,8 +296,8 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
         ),
       ])
     : tarjeta([
-        h('p', { class: 'text-xs font-bold uppercase tracking-wider text-marca-500' }, 'Pérdida'),
-        h('p', { class: 'mt-2 text-sm text-slate-600' }, 'Sin pérdida asociada.'),
+        h('p', { class: 'text-xs font-bold text-marca-500' }, 'Pérdida'),
+        h('p', { class: 'mt-2 text-sm text-suave' }, 'Sin pérdida asociada.'),
       ]);
 
   return pagina(

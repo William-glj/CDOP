@@ -70,6 +70,6 @@ export function vistaRegistro(ctx: ContextoRuta): HTMLElement {
     'Crea tu cuenta',
     'Las cuentas nuevas son de cliente. Las de gestor y superadmin las da de alta la plataforma.',
     form,
-    h('p', { class: 'mt-6 text-center text-sm text-slate-600' }, '¿Ya tienes cuenta? ', enlace('Inicia sesión', '/login')),
+    h('p', { class: 'mt-6 text-center text-sm text-suave' }, '¿Ya tienes cuenta? ', enlace('Inicia sesión', '/login')),
   );
 }

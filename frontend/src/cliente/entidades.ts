@@ -17,9 +17,9 @@ export async function vistaSelectorEntidad(ctx: ContextoRuta): Promise<HTMLEleme
   const tarjetaEntidad = (entidad: EntidadPublica): HTMLElement =>
     tarjeta(
       [
-        h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, entidad.tipo),
-        h('h2', { class: 'mt-1 text-xl font-semibold text-marca-800' }, entidad.nombre),
-        h('p', { class: 'mt-1 text-sm text-slate-500' }, entidad.slug),
+        h('p', { class: 'text-xs font-bold text-marca-500' }, entidad.tipo),
+        h('h2', { class: 'mt-0.5 text-lg font-extrabold tracking-tight' }, entidad.nombre),
+        h('p', { class: 'mt-1 text-sm text-suave' }, entidad.slug),
         h(
           'div',
           { class: 'mt-4' },

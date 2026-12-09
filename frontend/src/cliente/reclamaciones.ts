@@ -35,8 +35,8 @@ export function pasosReclamacion(reclamacion: Reclamacion): [EstadoPaso, EstadoP
 
 const ESTILO_PASO: Record<EstadoPaso, { circulo: string; texto: string; icono: NombreIcono | null }> = {
   hecho: { circulo: 'bg-marca-600 text-white', texto: 'text-tinta', icono: 'check' },
-  actual: { circulo: 'bg-amber-500 text-amber-950 ring-4 ring-amber-100', texto: 'text-tinta', icono: 'reloj' },
-  pendiente: { circulo: 'bg-marca-50 text-slate-500 ring-1 ring-linea', texto: 'text-slate-500', icono: null },
+  actual: { circulo: 'bg-linear-135 from-[#ffb86b] to-[#ff7eb3] text-white ring-4 ring-white/80', texto: 'text-tinta', icono: 'reloj' },
+  pendiente: { circulo: 'bg-white/70 text-suave ring-1 ring-tinta/10', texto: 'text-suave', icono: null },
   fallido: { circulo: 'bg-rose-500 text-white', texto: 'text-rose-700', icono: 'cerrar' },
 };
 
@@ -82,7 +82,7 @@ function tarjetaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoPublico
     reclamacion.estado === 'RECHAZADA'
       ? 'bg-rose-50 text-rose-800'
       : reclamacion.estado === 'APROBADA' && !reclamacion.fecha_entrega
-        ? 'bg-amber-100 text-amber-950'
+        ? 'bg-[#fff0e0] text-amber-900'
         : reclamacion.fecha_entrega
           ? 'bg-emerald-100 text-emerald-900'
           : 'bg-marca-50 text-marca-900';
@@ -98,14 +98,14 @@ function tarjetaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoPublico
     ],
     cuerpo: [
       lineaProgreso(reclamacion),
-      h('p', { class: `mt-5 rounded-md px-4 py-3 text-sm font-semibold ${colorMensaje}`, 'data-testid': 'mensaje-estado' }, mensajeEstadoReclamacion(reclamacion)),
+      h('p', { class: `mt-5 rounded-2xl px-4 py-3 text-sm font-semibold ${colorMensaje}`, 'data-testid': 'mensaje-estado' }, mensajeEstadoReclamacion(reclamacion)),
     ],
     pie: [
       h(
         'p',
-        { class: 'flex min-w-0 items-start gap-2 text-sm text-slate-600' },
+        { class: 'flex min-w-0 items-start gap-2 text-sm text-suave' },
         icono('candado', 'mt-0.5 h-4 w-4 text-marca-400'),
-        h('span', {}, 'Tu prueba: ', h('span', { class: 'italic text-slate-700' }, `“${resumir(reclamacion.respuesta_verificacion, 80)}”`)),
+        h('span', {}, 'Tu prueba: ', h('span', { class: 'italic text-suave' }, `“${resumir(reclamacion.respuesta_verificacion, 80)}”`)),
       ),
     ],
     atributos: { 'data-testid': 'tarjeta-reclamacion', 'data-id': reclamacion.id },
