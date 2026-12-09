@@ -126,7 +126,7 @@ function cuentasDemo(form: HTMLFormElement): HTMLElement {
   return h(
     'div',
     { class: 'mt-8 border-t border-tinta/10 pt-6' },
-    h('p', { class: 'text-sm font-bold text-tinta' }, 'Cuentas de demostración'),
+    h('p', { class: 'text-center text-sm font-bold text-tinta' }, 'Cuentas de demostración'),
     h(
       'div',
       { class: 'mt-3 grid grid-cols-3 gap-2' },
@@ -144,7 +144,6 @@ function cuentasDemo(form: HTMLFormElement): HTMLElement {
         ),
       ),
     ),
-    h('p', { class: 'mt-3 text-xs font-medium text-suave' }, 'cliente@demo.com · gestor@instituto.demo · superadmin@demo.com · Password123!'),
   );
 }
 
