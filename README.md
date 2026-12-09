@@ -1,27 +1,178 @@
-# Objetos Perdidos · Plataforma Multi-Entidad
+# Objetos Perdidos · Plataforma Multi-Entidad (SaaS)
 
-Plataforma multi-tenant para gestionar objetos perdidos y hallazgos de múltiples organizaciones (institutos, gimnasios, empresas, eventos).
+Plataforma **multi-tenant** para gestionar objetos perdidos y hallazgos de múltiples organizaciones
+(institutos, gimnasios, empresas, eventos) de forma **totalmente aislada** entre sí.
 
-## Roles
-- **SUPERADMIN** — acceso global: crea entidades, asigna gestores y supervisa registros.
-- **GESTOR** — gestiona su entidad: zonas, hallazgos y reclamaciones.
-- **CLIENTE** — reporta pérdidas, consulta hallazgos y reclama objetos.
+---
 
-## Estructura
-- `backend/` — API (Node + TypeScript + Express + PostgreSQL)
-- `frontend/` — SPA (Vite + TypeScript + Tailwind)
-- `database/` — migraciones y seeds SQL
-- `e2e/` — tests Playwright
+## 1. Descripción general y características
 
-## Puesta en marcha
-1. Base de datos: `docker compose up -d db` (o un PostgreSQL local en `localhost:5432`).
-2. Migraciones y seed:
-   ```
-   cd backend && npm install && npm run migrate
-   psql -d conserjeria -f ../database/seeds/demo.sql
-   ```
-3. Backend: `cd backend && npm run dev`
-4. Frontend: `cd frontend && npm install && npm run dev`
+Cada organización ("entidad") opera su propio espacio de objetos perdidos con sus propias zonas,
+usuarios y registros, sin ver jamás los datos de otra entidad. La plataforma cubre el ciclo completo:
+reportar una pérdida → encontrar coincidencias → reclamar un objeto → verificar la propiedad → entregar.
+
+### Roles (RBAC de 3 niveles)
+- **SUPERADMIN** — acceso global a todas las entidades: crea/suspende entidades, asigna o revoca
+  gestores, vincula clientes y supervisa/corrige cualquier registro.
+- **GESTOR** — limitado a su `entidad_id`: configura su entidad, crea zonas, registra hallazgos
+  (incluida la `nota_privada` de verificación) y aprueba/rechaza reclamaciones.
+- **CLIENTE** — usuario final: elige su entidad activa, reporta pérdidas, consulta los objetos
+  encontrados (vista pública) y reclama los que cree suyos.
+
+### Características destacadas
+- **Aislamiento multi-tenant estricto**: todo registro cuelga de `entidad_id`; un GESTOR o CLIENTE
+  solo puede operar dentro de su entidad (cabecera `X-Entidad-Id` / JWT). Un gestor de la entidad A
+  recibe `403/404` ante datos de la entidad B.
+- **Privacidad por diseño**: la `nota_privada` del gestor (detalle que solo conoce el dueño) **nunca**
+  se serializa hacia el rol CLIENTE (sanitizador `aHallazgoPublico` en la capa de DTO).
+- **Motor de coincidencias bidireccional**: empareja pérdidas ↔ hallazgos dentro de la misma entidad
+  puntuando por categoría, zona, fecha y palabras de la descripción.
+- **Concurrencia controlada**: solo **una** reclamación puede quedar aprobada por hallazgo; la
+  aprobación usa `SELECT … FOR UPDATE` en transacción y rechaza automáticamente el resto de
+  reclamaciones pendientes del mismo objeto.
+- **Autenticación**: JWT (stateless) + Google OAuth2, contraseñas con `bcrypt`.
+- **Membresía N:M**: un cliente puede pertenecer a varias entidades (`usuarios_entidades`).
+
+---
+
+## 2. Configuración y despliegue en entorno local
+
+### Requisitos
+- **Node.js** ≥ 20
+- **PostgreSQL** 16 (vía Docker o instalación local en `localhost:5432`)
+- (Opcional) **Docker** para levantar la base de datos con `docker compose`
+
+### Pasos
+
+```bash
+# 1) Clonar el repositorio
+git clone https://github.com/William-glj/CDOP.git
+cd CDOP
+
+# 2) Variables de entorno (copia de ejemplo)
+#    Crea backend/.env  y  frontend/.env  a partir de .env.example
+```
+
+`backend/.env`:
+```env
+PORT=4000
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/conserjeria
+JWT_SECRET=cambiar-este-secreto
+```
+
+`frontend/.env`:
+```env
+VITE_API_URL=http://localhost:4000
+```
+
+```bash
+# 3) Base de datos (opción A: Docker)
+docker compose up -d db
+
+#    Base de datos (opción B: PostgreSQL local)
+#    Crear la base 'conserjeria' con usuario postgres/postgres
+
+# 4) Instalar dependencias y aplicar migraciones
+cd backend
+npm install
+npm run migrate
+
+# 5) Seed de demostración (opcional, solo desarrollo)
+psql -d conserjeria -f ../database/seeds/demo.sql
+
+# 6) Arrancar backend (http://localhost:4000)
+npm run dev
+
+# 7) Arrancar frontend (http://localhost:5173) en otra terminal
+cd ../frontend
+npm install
+npm run dev
+```
+
+> Nota: `npm run migrate` es idempotente (tabla `schema_migrations`) y detecta si la base ya fue
+> inicializada por `docker-entrypoint-initdb.d` para no duplicar las migraciones.
+
+### Scripts útiles
+
+| Comando | Dónde | Descripción |
+|---|---|---|
+| `npm run dev` | backend / frontend | Servidor de desarrollo con hot-reload |
+| `npm run build` | backend / frontend | Compilación estricta (TypeScript) |
+| `npm test` | backend / frontend | Suite de tests (Vitest) |
+| `npm run migrate` | backend | Aplica migraciones SQL pendientes |
+| `db:up` / `db:down` | raíz | Levanta / detiene la BD con Docker |
+
+---
+
+## 3. URLs de despliegue en producción
+
+| Componente | URL pública | Tecnología / host |
+|---|---|---|
+| **Frontend (SPA)** | https://cdop.vercel.app | Vite + Vanilla TypeScript (Vercel) |
+| **Backend (API)** | https://cdop.onrender.com | Node + Express (Render) |
+| **Base de datos** | *(sin URL pública — acceso interno)* | PostgreSQL (Neon, project `autumn-term-61995972`) |
+
+La base de datos no se expone públicamente: el backend se conecta mediante la variable `DATABASE_URL`
+(connection string de Neon). El frontend consume la API vía `VITE_API_URL`.
+
+---
+
+## 4. Proceso de Vibe Coding y prompts / ficheros de instrucciones clave
+
+### Qué es el "Vibe Coding" en este proyecto
+El desarrollo se realiza de forma **dirigida por prompts en lenguaje natural**: se describe la
+funcionalidad o la tarea y el agente de IA genera/modifica el código respetando unas reglas de
+proyecto muy estrictas. El proceso es **trazable**: cada prompt que toca código queda registrado.
+
+### Ficheros de instrucciones clave
+- **`AGENTS.md`** — reglas y contexto del proyecto (arquitectura por capas, aislamiento multi-tenant,
+  privacidad de `nota_privada`, concurrencia, prohibición de frameworks UI, TypeScript estricto sin
+  `any`, **confirmación obligatoria antes de modificar estructuras existentes**, inmutabilidad del
+  código durante las pruebas, y registro de trazabilidad).
+- **`docs/promptsOrden.md`** — **registro de trazabilidad** (*Vibe Coding*): cada prompt ejecutado que
+  genera o modifica código se anota al final siguiendo una plantilla fija (desarrollador, fecha, zona,
+  prompt íntegro, modelo del agente y resumen de archivos/cambios).
+- **`docs/contrato-api.md`** — contrato de la API REST (recursos, endpoints, roles, DTOs).
+- **`docs/documentoTecnico.md`** — diseño técnico multi-entidad (modelo de datos, aislamiento, seguridad).
+
+### Plantilla de trazabilidad (`docs/promptsOrden.md`)
+```markdown
+## Desarrollador: <dev> - <fecha> - <zona (Backend/Frontend/...)>
+
+---
+Prompt: <prompt íntegro enviado>
+
+- **Modelo del agente:** <modelo>
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `<ruta/archivo>`: <resumen del cambio>
+```
+
+### Prompts / fases clave del proyecto
+1. **Fase 1 — Esquema y núcleo del dominio**: definición del modelo relacional (ENUMs, tablas, FKs,
+   índices) y las capas `repository → service → routes` del backend, con `HallazgoPublicoDTO` para
+   ocultar `nota_privada`.
+2. **Fase 2 — Auditoría, seguridad y tests**: bloqueo del auto-registro como gestor, Google OAuth2,
+   suite exhaustiva (unit + API + integración) con casos de error y concurrencia.
+3. **Refactor a multi-entidad**: migración de `alumno/conserjeria` a `SUPERADMIN/GESTOR/CLIENTE`,
+   tablas `entidades`/`zonas`, middleware `requireTenantAccess()` y módulos verticales nuevos.
+4. **Finalización y endurecimiento**: supervisión global del SUPERADMIN, edición de entidad del gestor,
+   migración de tests E2E y validación completa (backend 126 + frontend 65 + E2E 23 tests).
+5. **Membresía N:M**: tabla `usuarios_entidades` para restringir el acceso del cliente solo a sus
+   entidades vinculadas (con `403` cross-entidad).
+
+---
+
+## Estructura del repositorio
+- `backend/` — API REST (Node + TypeScript + Express 5 + PostgreSQL), arquitectura por capas
+  (`*.routes.ts` → `*.service.ts` → `*.repository.ts`).
+- `frontend/` — SPA (Vite + Vanilla TypeScript + Tailwind), router propio basado en History API,
+  modularizado por rol (`cliente/`, `gestor/`, `superadmin/`).
+- `database/` — migraciones SQL (`migrations/`) y seeds (`seeds/demo.sql`).
+- `e2e/` — tests end-to-end con Playwright.
+- `docs/` — documentación técnica y trazabilidad de prompts.
 
 ## Cuentas de demo (contraseña `Password123!`)
 - Superadmin: `superadmin@demo.com`
@@ -29,6 +180,6 @@ Plataforma multi-tenant para gestionar objetos perdidos y hallazgos de múltiple
 - Cliente: `cliente@demo.com`
 
 ## Tests
-- Backend: `cd backend && npm test` (unit + api + integración, requiere PostgreSQL).
+- Backend: `cd backend && npm test` (unit + API + integración, requiere PostgreSQL).
 - Frontend: `cd frontend && npm test`.
 - E2E: `cd e2e && npm install && npx playwright install && npm test` (requiere stack en marcha).
