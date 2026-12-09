@@ -9,16 +9,16 @@ import { claseBoton, h, mensajeDeError } from './ui';
 function paginaSistema(codigo: string, titulo: string, mensaje: string, testid: string, nombreIcono: NombreIcono): HTMLElement {
   return h(
     'section',
-    { class: 'mx-auto max-w-xl animate-entrar rounded-lg border border-linea border-t-4 border-t-marca-700 bg-white px-6 py-12 text-center sm:px-10', 'data-testid': testid },
-    h('p', { class: 'font-display text-7xl font-semibold leading-none text-marca-200' }, codigo),
+    { class: 'cristal mx-auto max-w-xl animate-entrar rounded-[28px] px-6 py-12 text-center sm:px-10', 'data-testid': testid },
+    h('p', { class: 'bg-linear-135 from-[#ff7eb3] to-marca-500 bg-clip-text text-7xl font-extrabold leading-none tracking-tight text-transparent' }, codigo),
     h(
       'p',
-      { class: 'mt-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-800' },
+      { class: 'mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-500' },
       icono(nombreIcono, 'h-4 w-4'),
       'Conserjería Digital',
     ),
-    h('h1', { class: 'mt-3 text-3xl font-semibold text-marca-800 sm:text-4xl' }, titulo),
-    h('p', { class: 'mt-3 text-slate-600' }, mensaje),
+    h('h1', { class: 'mt-2 text-3xl font-extrabold sm:text-4xl' }, titulo),
+    h('p', { class: 'mt-3 font-medium text-suave' }, mensaje),
     h('a', { href: rutaInicio(rolActual()), class: `${claseBoton('primario')} mt-8` }, icono('atras', 'h-4 w-4'), 'Volver al inicio'),
   );
 }

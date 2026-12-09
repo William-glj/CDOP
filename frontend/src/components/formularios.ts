@@ -45,7 +45,7 @@ export function formularioPerdida(opciones: {
         'label',
         {
           class:
-            'flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-slate-700 ring-1 ring-linea transition ' +
+            'flex min-h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-white/75 px-4 py-2 text-sm font-semibold text-tinta ring-1 ring-inset ring-tinta/10 transition ' +
             'hover:ring-marca-300 has-checked:bg-marca-600 has-checked:text-white has-checked:ring-marca-600'
         },
         h('input', {
@@ -103,7 +103,7 @@ export function formularioPerdida(opciones: {
     zonaError,
     h(
       'div',
-      { class: 'flex justify-end gap-2 border-t border-linea pt-5' },
+      { class: 'flex justify-end gap-2 border-t border-tinta/10 pt-5' },
       opciones.alCancelar ? boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }) : null,
       enviar,
     ),
@@ -189,7 +189,7 @@ export function formularioReclamacion(opciones: {
 
   const form = h(
     'form',
-    { class: 'w-full animate-entrar space-y-4 rounded-lg bg-marca-50 p-4 sm:p-5', novalidate: true, 'data-testid': 'form-reclamacion' },
+    { class: 'w-full animate-entrar space-y-4 rounded-2xl bg-white/70 p-4 ring-1 ring-inset ring-white sm:p-5', novalidate: true, 'data-testid': 'form-reclamacion' },
     h(
       'div',
       { class: 'flex items-start gap-2.5 text-sm text-marca-900' },

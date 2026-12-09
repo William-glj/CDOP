@@ -28,35 +28,41 @@ const PASOS: Array<{ icono: NombreIcono; titulo: string; texto: string }> = [
   { icono: 'mano', titulo: 'Demuestra que es tuyo', texto: 'Un detalle que solo el dueño conoce.' },
 ];
 
-/** Panel institucional azul marino: lema del servicio y los tres pasos numerados. */
+const COLORES_PASO = ['from-[#ffb86b] to-[#ff7eb3]', 'from-[#6cc6ff] to-[#7a6cff]', 'from-[#5ee0a0] to-[#2bb5a6]'];
+
+/** Presentación del servicio sobre el fondo aurora: lema y los tres pasos en tarjetas de cristal. */
 function panelMarca(): HTMLElement {
   return h(
     'div',
-    { class: 'flex h-full flex-col justify-between gap-12 bg-marca-800 px-6 py-10 text-white sm:px-12 lg:py-14' },
-    logo(true),
+    { class: 'flex h-full flex-col justify-center gap-10 px-6 py-10 sm:px-12 lg:py-14' },
+    h('div', { class: 'hidden lg:block' }, logo()),
     h(
       'div',
       {},
-      h('p', { class: 'text-xs font-bold uppercase tracking-[0.18em] text-amber-300' }, 'Servicio de objetos perdidos'),
+      h('p', { class: 'inline-flex items-center gap-1.5 font-semibold text-marca-500' }, 'Servicio de objetos perdidos ', h('span', { 'aria-hidden': 'true' }, '✦')),
       h(
         'h2',
-        { class: 'mt-4 max-w-lg text-4xl font-semibold leading-[1.08] xl:text-5xl' },
-        'Lo que se pierde en el centro, ',
-        h('em', { class: 'text-amber-200' }, 'vuelve a su dueño.'),
+        { class: 'mt-3 max-w-lg text-4xl font-extrabold leading-[1.08] tracking-[-0.035em] xl:text-5xl' },
+        'Lo que se pierde, ',
+        h('span', { class: 'bg-linear-135 from-[#ff5fa2] to-marca-600 bg-clip-text text-transparent' }, 'vuelve a su dueño.'),
       ),
       h(
         'ol',
-        { class: 'mt-10 max-w-lg divide-y divide-white/15 border-y border-white/15' },
+        { class: 'mt-8 grid max-w-lg gap-3' },
         PASOS.map((paso, i) =>
           h(
             'li',
-            { class: 'flex items-start gap-5 py-5' },
-            h('span', { class: 'font-display text-4xl font-semibold leading-none text-amber-300', 'aria-hidden': 'true' }, String(i + 1)),
+            { class: 'cristal flex items-center gap-4 rounded-[20px] px-4 py-3.5' },
+            h(
+              'span',
+              { class: `grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-linear-135 text-white ${COLORES_PASO[i]}`, 'aria-hidden': 'true' },
+              icono(paso.icono, 'h-5 w-5'),
+            ),
             h(
               'div',
               {},
-              h('p', { class: 'flex items-center gap-2 font-semibold' }, icono(paso.icono, 'h-4 w-4 text-marca-200'), paso.titulo),
-              h('p', { class: 'mt-1 text-sm text-marca-100' }, paso.texto),
+              h('p', { class: 'font-bold' }, h('span', { class: 'text-marca-500' }, `${i + 1}. `), paso.titulo),
+              h('p', { class: 'mt-0.5 text-sm font-medium text-suave' }, paso.texto),
             ),
           ),
         ),
@@ -64,18 +70,18 @@ function panelMarca(): HTMLElement {
     ),
     h(
       'p',
-      { class: 'flex items-center gap-2 text-sm text-marca-100' },
-      icono('candado', 'h-4 w-4 text-amber-300'),
+      { class: 'flex items-center gap-2 text-sm font-semibold text-suave' },
+      icono('candado', 'h-4 w-4 text-marca-500'),
       'Los detalles de verificación nunca se muestran al alumnado.',
     ),
   );
 }
 
-/** Pantalla común a login y registro: panel del centro a la izquierda y formulario sobre papel a la derecha. */
+/** Pantalla común a login y registro: presentación a la izquierda y formulario de cristal a la derecha. */
 export function marcoAuth(titulo: string, subtitulo: string, ...contenido: Node[]): HTMLElement {
   return h(
     'section',
-    { class: 'grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' },
+    { class: 'mx-auto grid min-h-screen max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center' },
     h('div', { class: 'order-2 lg:order-1' }, panelMarca()),
     h(
       'div',
@@ -83,12 +89,12 @@ export function marcoAuth(titulo: string, subtitulo: string, ...contenido: Node[
       h(
         'div',
         { class: 'mx-auto w-full max-w-md animate-entrar' },
-        h('div', { class: 'mb-10 lg:hidden' }, logo()),
+        h('div', { class: 'mb-8 lg:hidden' }, logo()),
         h(
           'div',
-          { class: 'rounded-lg border border-linea border-t-4 border-t-marca-700 bg-white px-6 py-8 sm:px-8' },
-          h('h1', { class: 'text-4xl font-semibold text-marca-800' }, titulo),
-          h('p', { class: 'mt-2 text-[15px] text-slate-600' }, subtitulo),
+          { class: 'cristal rounded-[28px] px-6 py-8 sm:px-8' },
+          h('h1', { class: 'text-[34px] font-extrabold leading-tight tracking-[-0.035em]' }, titulo),
+          h('p', { class: 'mt-2 text-[15px] font-medium text-suave' }, subtitulo),
           h('div', { class: 'mt-8' }, contenido),
         ),
       ),
@@ -118,8 +124,8 @@ function cuentasDemo(form: HTMLFormElement): HTMLElement {
   };
   return h(
     'div',
-    { class: 'mt-8 border-t border-linea pt-6' },
-    h('p', { class: 'text-[11px] font-bold uppercase tracking-[0.14em] text-amber-800' }, 'Cuentas de demostración'),
+    { class: 'mt-8 border-t border-tinta/10 pt-6' },
+    h('p', { class: 'text-sm font-bold text-tinta' }, 'Cuentas de demostración'),
     h(
       'div',
       { class: 'mt-3 grid grid-cols-2 gap-2' },
@@ -128,16 +134,16 @@ function cuentasDemo(form: HTMLFormElement): HTMLElement {
           'button',
           {
             type: 'button',
-            class: 'flex min-h-11 items-center gap-2 rounded-md bg-white px-4 py-2 text-left text-sm font-semibold text-tinta ring-1 ring-marca-200 transition hover:bg-marca-50 hover:ring-marca-400',
+            class: 'flex min-h-11 items-center gap-2 rounded-[14px] bg-white/75 px-4 py-2 text-left text-sm font-bold text-tinta ring-1 ring-inset ring-tinta/10 transition hover:bg-white hover:ring-marca-300',
             title: demo.email,
             onclick: () => rellenar(demo.email),
           },
-          icono(demo.icono, 'h-4 w-4 text-marca-600'),
+          icono(demo.icono, 'h-4 w-4 text-marca-500'),
           demo.texto,
         ),
       ),
     ),
-    h('p', { class: 'mt-3 text-xs text-slate-600' }, 'conserje@demo.edu · alumno@demo.edu · Password123!'),
+    h('p', { class: 'mt-3 text-xs font-medium text-suave' }, 'conserje@demo.edu · alumno@demo.edu · Password123!'),
   );
 }
 
@@ -194,15 +200,15 @@ export function vistaLogin(ctx: ContextoRuta): HTMLElement {
       ? [
           h(
             'div',
-            { class: 'my-6 flex items-center gap-3 text-xs text-slate-500' },
-            h('span', { class: 'h-px flex-1 bg-linea' }),
+            { class: 'my-6 flex items-center gap-3 text-xs font-semibold text-suave' },
+            h('span', { class: 'h-px flex-1 bg-tinta/10' }),
             'o',
-            h('span', { class: 'h-px flex-1 bg-linea' }),
+            h('span', { class: 'h-px flex-1 bg-tinta/10' }),
           ),
           google,
         ]
       : []),
-    h('p', { class: 'mt-6 text-center text-sm text-slate-600' }, '¿No tienes cuenta? ', enlace('Regístrate', '/registro')),
+    h('p', { class: 'mt-6 text-center text-sm font-medium text-suave' }, '¿No tienes cuenta? ', enlace('Regístrate', '/registro')),
     cuentasDemo(form),
   );
 }

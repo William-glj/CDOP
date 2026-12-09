@@ -63,10 +63,10 @@ export function formularioHallazgo(opciones: {
       }),
       h(
         'div',
-        { class: 'rounded-md border-l-4 border-amber-600 bg-amber-50 p-4' },
+        { class: 'rounded-2xl bg-orange-50/90 p-4 ring-1 ring-orange-200' },
         h(
           'p',
-          { class: 'mb-2 inline-flex items-center gap-1.5 rounded-sm bg-amber-700 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white' },
+          { class: 'mb-2 inline-flex items-center gap-1.5 rounded-full bg-linear-135 from-[#ffb86b] to-[#ff7eb3] px-2.5 py-0.5 text-xs font-bold text-white' },
           icono('candado', 'h-3.5 w-3.5'),
           'Solo conserjería',
         ),
@@ -83,7 +83,7 @@ export function formularioHallazgo(opciones: {
     zonaError,
     h(
       'div',
-      { class: 'flex justify-end gap-2 border-t border-linea pt-5' },
+      { class: 'flex justify-end gap-2 border-t border-tinta/10 pt-5' },
       boton('Cancelar', { variante: 'fantasma', alPulsar: opciones.alCancelar }),
       enviar,
     ),
@@ -129,21 +129,21 @@ async function cargarPosiblesDuenos(hallazgo: HallazgoAdmin, destino: HTMLElemen
   const coincidencias = await api.coincidencias.paraHallazgo(hallazgo.id);
   destino.replaceChildren(
     coincidencias.length === 0
-      ? h('p', { class: 'text-sm text-slate-600' }, 'Ninguna pérdida abierta se parece a este objeto.')
+      ? h('p', { class: 'text-sm text-suave' }, 'Ninguna pérdida abierta se parece a este objeto.')
       : h(
           'ul',
           { class: 'space-y-2', 'data-testid': 'posibles-duenos' },
           coincidencias.map(({ perdida, puntuacion }) =>
             h(
               'li',
-              { class: 'rounded-md border border-linea bg-papel px-4 py-3' },
+              { class: 'rounded-2xl bg-white/70 px-4 py-3 ring-1 ring-inset ring-white' },
               h(
                 'div',
                 { class: 'flex items-start justify-between gap-3' },
                 h('span', { class: 'text-sm font-medium text-tinta' }, perdida.descripcion),
                 h(
                   'span',
-                  { class: 'shrink-0 rounded-sm bg-marca-600 px-2 py-0.5 text-xs font-bold text-white' },
+                  { class: 'shrink-0 rounded-full bg-linear-135 from-marca-500 to-[#b46cff] px-2.5 py-0.5 text-xs font-bold text-white' },
                   pluralizar(puntuacion, 'punto', 'puntos'),
                 ),
               ),
@@ -190,8 +190,8 @@ export function tarjetaHallazgoAdmin(hallazgo: HallazgoAdmin): HTMLElement {
     cuerpo: [
       h(
         'div',
-        { class: 'mt-4 flex items-start gap-2.5 rounded-md border-l-4 border-amber-600 bg-amber-50 px-4 py-3 text-sm text-amber-950', 'data-testid': 'nota-privada' },
-        icono('candado', 'mt-0.5 h-4 w-4 text-amber-600'),
+        { class: 'mt-4 flex items-start gap-2.5 rounded-2xl bg-orange-50/90 px-4 py-3 text-sm font-medium text-orange-950 ring-1 ring-orange-200', 'data-testid': 'nota-privada' },
+        icono('candado', 'mt-0.5 h-4 w-4 text-orange-500'),
         h('span', {}, h('span', { class: 'font-semibold' }, 'Nota privada: '), hallazgo.nota_privada),
       ),
     ],
@@ -249,8 +249,8 @@ export async function vistaHallazgosConserjeria(_ctx: ContextoRuta): Promise<HTM
     zonaFormulario.replaceChildren(
       tarjeta(
         [
-          h('h2', { class: 'text-2xl font-semibold text-tinta' }, 'Registrar objeto encontrado'),
-          h('p', { class: 'mb-6 mt-1 text-sm text-slate-600' }, 'La descripción pública la verá el alumnado; la nota privada, nunca.'),
+          h('h2', { class: 'text-2xl font-extrabold tracking-tight text-tinta' }, 'Registrar objeto encontrado'),
+          h('p', { class: 'mb-6 mt-1 text-sm text-suave' }, 'La descripción pública la verá el alumnado; la nota privada, nunca.'),
           formularioHallazgo({
             alCancelar: () => zonaFormulario.replaceChildren(),
             alEnviar: async (datos) => {

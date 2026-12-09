@@ -67,12 +67,12 @@ export async function vistaMisPerdidas(_ctx: ContextoRuta): Promise<HTMLElement>
       {
         type: 'button',
         class:
-          'flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-marca-300 bg-white/60 p-6 ' +
+          'flex min-h-48 flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed border-white bg-white/35 p-6 backdrop-blur ' +
           'text-marca-700 transition-colors hover:border-marca-500 hover:bg-white',
         onclick: mostrarFormulario,
       },
       h('span', { class: 'grid h-10 w-10 place-items-center rounded-full bg-marca-600 text-white' }, icono('mas')),
-      h('span', { class: 'font-display text-lg font-semibold' }, 'Reportar otra pérdida'),
+      h('span', { class: 'text-base font-bold' }, 'Reportar otra pérdida'),
     );
 
   const rejilla = (perdidas: Perdida[], conAtajo = false): HTMLElement =>
@@ -129,8 +129,8 @@ export async function vistaMisPerdidas(_ctx: ContextoRuta): Promise<HTMLElement>
     zonaFormulario.replaceChildren(
       tarjeta(
         [
-          h('h2', { class: 'text-2xl font-semibold text-tinta' }, 'Reportar una pérdida'),
-          h('p', { class: 'mb-6 mt-1 text-sm text-slate-600' }, 'Cuantos más detalles, mejores coincidencias encontraremos.'),
+          h('h2', { class: 'text-2xl font-extrabold tracking-tight text-tinta' }, 'Reportar una pérdida'),
+          h('p', { class: 'mb-6 mt-1 text-sm text-suave' }, 'Cuantos más detalles, mejores coincidencias encontraremos.'),
           formularioPerdida({
             textoBoton: 'Guardar pérdida',
             alCancelar: () => zonaFormulario.replaceChildren(),

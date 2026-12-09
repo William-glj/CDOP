@@ -7,15 +7,15 @@ export interface InfoEstado {
 
 // Clases completas (no generadas dinámicamente) para que Tailwind las detecte.
 const ESTADOS: Record<Estado, InfoEstado> = {
-  ABIERTA: { texto: 'Abierta', clase: 'bg-amber-50 text-amber-800 ring-amber-300/60' },
-  RESUELTA: { texto: 'Resuelta', clase: 'bg-emerald-50 text-emerald-700 ring-emerald-300/60' },
-  CERRADA: { texto: 'Cerrada', clase: 'bg-slate-100 text-slate-600 ring-slate-300/60' },
-  EN_CUSTODIA: { texto: 'En custodia', clase: 'bg-sky-50 text-sky-700 ring-sky-300/60' },
-  RESERVADO: { texto: 'Reservado', clase: 'bg-marca-50 text-marca-700 ring-marca-300/60' },
-  ENTREGADO: { texto: 'Entregado', clase: 'bg-emerald-50 text-emerald-700 ring-emerald-300/60' },
-  PENDIENTE: { texto: 'Pendiente', clase: 'bg-amber-50 text-amber-800 ring-amber-300/60' },
-  APROBADA: { texto: 'Aprobada', clase: 'bg-emerald-50 text-emerald-700 ring-emerald-300/60' },
-  RECHAZADA: { texto: 'Rechazada', clase: 'bg-rose-50 text-rose-700 ring-rose-300/60' },
+  ABIERTA: { texto: 'Abierta', clase: 'bg-[#fff0e0] text-amber-800' },
+  RESUELTA: { texto: 'Resuelta', clase: 'bg-emerald-100 text-emerald-800' },
+  CERRADA: { texto: 'Cerrada', clase: 'bg-slate-200/70 text-slate-700' },
+  EN_CUSTODIA: { texto: 'En custodia', clase: 'bg-sky-100 text-sky-800' },
+  RESERVADO: { texto: 'Reservado', clase: 'bg-marca-100 text-marca-800' },
+  ENTREGADO: { texto: 'Entregado', clase: 'bg-emerald-100 text-emerald-800' },
+  PENDIENTE: { texto: 'Pendiente', clase: 'bg-[#fff0e0] text-amber-800' },
+  APROBADA: { texto: 'Aprobada', clase: 'bg-emerald-100 text-emerald-800' },
+  RECHAZADA: { texto: 'Rechazada', clase: 'bg-rose-100 text-rose-800' },
 };
 
 export function infoEstado(estado: Estado): InfoEstado {
