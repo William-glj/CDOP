@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conserjería Digital · Exposición</title>
+<style>
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: block;
+  src: url(fuentes/manrope-latin.woff2) format('woff2');
+}
+:root {
+  --marca: #5b4ee8;
+  --marca-500: #7a6cff;
+  --marca-100: #ebe7ff;
+  --marca-50: #f4f2ff;
+  --tinta: #1d1b3a;
+  --suave: #5b587a;
+  --linea: #e6e2f3;
+  --papel: #f6f4fb;
+  --sombra: 0 10px 30px -14px rgb(60 40 120 / 0.22);
+  --sombra-alta: 0 40px 80px -30px rgb(60 40 120 / 0.45);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #14122b; overflow: hidden; }
+body {
+  font-family: Manrope, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--tinta);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum' 0;
+}
+svg.ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- Escenario 1920×1080 escalado a la ventana --- */
+#escenario { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%); }
+.diapo {
+  position: absolute; inset: 0; overflow: hidden;
+  padding: 92px 120px 120px;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(1100px 760px at 4% -8%, #ffd6e8 0%, transparent 62%),
+    radial-gradient(1000px 700px at 100% 0%, #c9e4ff 0%, transparent 62%),
+    radial-gradient(1100px 820px at 60% 112%, #d9d2ff 0%, transparent 62%),
+    var(--papel);
+  opacity: 0; visibility: hidden; transform: translateX(28px);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), visibility 0.4s;
+}
+.diapo.activa { opacity: 1; visibility: visible; transform: none; }
+.diapo.pasada { transform: translateX(-28px); }
+@media (prefers-reduced-motion: reduce) { .diapo { transition: none; transform: none !important; } }
+
+#progreso { position: fixed; left: 0; bottom: 0; height: 4px; width: 0; background: linear-gradient(90deg, #ff7eb3, #7a6cff); transition: width 0.3s ease; z-index: 5; }
+.ayuda {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 6;
+  padding: 10px 18px; border-radius: 12px; background: rgb(29 27 58 / 0.88); color: #fff;
+  font: 600 14px Manrope, system-ui, sans-serif; transition: opacity 0.6s; pointer-events: none;
+}
+.ayuda.oculta { opacity: 0; }
+
+/* --- Piezas comunes --- */
+.pie { position: absolute; left: 120px; right: 120px; bottom: 44px; display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 600; color: var(--suave); }
+.pie .marca-mini { display: inline-flex; align-items: center; gap: 12px; }
+.logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff7eb3, #7a6cff); box-shadow: 0 6px 16px -6px rgb(122 108 255 / 0.8); flex: none; }
+.logo svg { width: 22px; height: 22px; }
+.pie .logo { width: 32px; height: 32px; border-radius: 10px; }
+.pie .logo svg { width: 18px; height: 18px; }
+.pie .numero { font-variant-numeric: tabular-nums; }
+
+.antetitulo { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; color: var(--marca); }
+.antetitulo::after { content: '✦'; font-size: 22px; }
+.titulo { margin-top: 12px; font-size: 66px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; }
+.entradilla { margin-top: 20px; font-size: 29px; line-height: 1.45; color: var(--suave); font-weight: 500; max-width: 1240px; }
+.degradado-texto { background: linear-gradient(100deg, #ff6fae 0%, #a86cff 48%, #6e5cf6 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cristal { background: rgb(255 255 255 / 0.68); border: 1px solid rgb(255 255 255 / 0.95); box-shadow: var(--sombra); border-radius: 28px; }
+.icono { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; color: #fff; flex: none; box-shadow: 0 10px 22px -12px rgb(60 40 120 / 0.65); }
+.icono svg { width: 30px; height: 30px; }
+.icono.peq { width: 52px; height: 52px; border-radius: 15px; }
+.icono.peq svg { width: 25px; height: 25px; }
+.tono-marca { background: linear-gradient(135deg, #a893ff, #5b4ee8); }
+.tono-cielo { background: linear-gradient(135deg, #7ccaff, #5a7cff); }
+.tono-verde { background: linear-gradient(135deg, #5ee0b0, #10b27f); }
+.tono-ambar { background: linear-gradient(135deg, #ffc56e, #ff8650); }
+.tono-rosa { background: linear-gradient(135deg, #ffa0c9, #ec5592); }
+.chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px; background: rgb(255 255 255 / 0.75); border: 1px solid rgb(255 255 255 / 0.95); box-shadow: var(--sombra); font-size: 22px; font-weight: 700; color: var(--tinta); }
+.mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; font-variant-ligatures: none; }
+
+/* Capturas: ventana del navegador y móvil */
+.marco { border-radius: 22px; overflow: hidden; background: #fff; box-shadow: var(--sombra-alta); border: 1px solid rgb(255 255 255 / 0.9); }
+.marco .barra { height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 20px; background: #f3f1fa; border-bottom: 1px solid var(--linea); }
+.marco .barra i { width: 13px; height: 13px; border-radius: 50%; background: #ff6b6b; }
+.marco .barra i:nth-child(2) { background: #ffbe3d; }
+.marco .barra i:nth-child(3) { background: #36c96a; }
+.marco .barra span { margin-left: 16px; height: 28px; padding: 0 16px; border-radius: 9px; background: #fff; border: 1px solid var(--linea); font-size: 15px; font-weight: 600; color: var(--suave); display: inline-flex; align-items: center; gap: 8px; }
+.marco .barra span svg { width: 14px; height: 14px; }
+.marco img { display: block; width: 100%; }
+.movil { border-radius: 48px; padding: 11px; background: #1d1b3a; box-shadow: var(--sombra-alta); }
+.movil img { display: block; width: 100%; border-radius: 38px; }
+
+/* Listas con icono */
+.lista-check { list-style: none; display: grid; gap: 18px; }
+.lista-check li { display: flex; gap: 16px; align-items: flex-start; font-size: 26px; line-height: 1.4; font-weight: 600; color: var(--tinta); }
+.lista-check li::before {
+  content: ''; flex: none; width: 30px; height: 30px; margin-top: 3px; border-radius: 50%;
+  background: var(--marca-100) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b4ee8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+.puntos { list-style: none; display: grid; gap: 30px; }
+.puntos li { display: flex; gap: 22px; align-items: flex-start; }
+.puntos h3 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.puntos p { margin-top: 6px; font-size: 24px; line-height: 1.45; color: var(--suave); font-weight: 500; }
+
+/* --- 1. Portada --- */
+.portada .cabecera-marca { display: inline-flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.portada .cabecera-marca .logo { width: 56px; height: 56px; border-radius: 16px; }
+.portada .cabecera-marca .logo svg { width: 30px; height: 30px; }
+.portada .texto { margin-top: 150px; width: 900px; }
+.portada h1 { margin-top: 22px; font-size: 90px; line-height: 1.0; font-weight: 800; letter-spacing: -0.045em; }
+.portada .entradilla { max-width: 760px; }
+.portada .equipo { margin-top: 56px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.portada .equipo .url { margin-left: 10px; font-size: 22px; font-weight: 700; color: var(--marca); }
+.portada .escritorio { position: absolute; left: 1010px; top: 190px; width: 1060px; transform: perspective(2400px) rotateY(-9deg) rotateX(2deg); transform-origin: left center; }
+.portada .telefono { position: absolute; left: 930px; top: 520px; width: 250px; transform: rotate(-4deg); }
+
+/* --- 2. Problema / 3. Solución --- */
+.diapo .centro { margin-block: auto; padding-top: 30px; }
+.tres { margin-top: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.tarjeta { padding: 46px 44px; }
+.problema .tarjeta { padding: 56px 50px 60px; }
+.problema .icono { width: 76px; height: 76px; border-radius: 22px; }
+.problema .icono svg { width: 36px; height: 36px; }
+.problema .tarjeta h3 { font-size: 42px; margin-top: 36px; }
+.problema .tarjeta p { font-size: 29px; }
+.tarjeta h3 { margin-top: 30px; font-size: 36px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+.tarjeta p { margin-top: 14px; font-size: 26px; line-height: 1.45; color: var(--suave); font-weight: 500; }
+.rol { padding: 40px 40px 44px; }
+.rol .cabeza { display: flex; gap: 20px; align-items: center; padding-bottom: 28px; margin-bottom: 30px; border-bottom: 1px solid var(--linea); }
+.rol h3 { font-size: 38px; font-weight: 800; letter-spacing: -0.025em; }
+.rol .quien { font-size: 21px; font-weight: 600; color: var(--suave); margin-top: 2px; }
+.rol .lista-check li { font-size: 25px; }
+.sectores { margin-top: 40px; display: flex; gap: 14px; align-items: center; font-size: 23px; font-weight: 700; color: var(--suave); }
+
+/* --- 4. Ciclo --- */
+.dos { flex: 1; display: grid; gap: 64px; align-items: center; }
+.pasos { list-style: none; display: grid; gap: 22px; position: relative; }
+.pasos::before { content: ''; position: absolute; left: 27px; top: 30px; bottom: 30px; width: 3px; border-radius: 3px; background: linear-gradient(#ffb3d2, #b9adff); }
+.pasos li { display: flex; gap: 26px; align-items: flex-start; position: relative; }
+.pasos b { flex: none; width: 57px; height: 57px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7eb3, #7a6cff); box-shadow: 0 0 0 7px var(--papel), 0 10px 22px -10px rgb(91 78 232 / 0.8); }
+.pasos h3 { font-size: 31px; font-weight: 800; letter-spacing: -0.02em; }
+.pasos p { margin-top: 4px; font-size: 23px; line-height: 1.4; color: var(--suave); font-weight: 500; }
+
+/* --- 6. QR --- */
+.codigo-grande { display: inline-block; margin-top: 18px; padding: 12px 22px; border-radius: 14px; background: var(--marca-50); border: 1px dashed #b9adff; font-size: 40px; font-weight: 700; letter-spacing: 0.14em; color: var(--marca); }
+.nota { padding: 30px 34px; }
+.nota p { font-size: 23px; line-height: 1.5; color: var(--suave); font-weight: 500; }
+.nota strong { color: var(--tinta); }
+.cartel { width: 600px; justify-self: center; transform: rotate(2.2deg); border-radius: 26px; overflow: hidden; box-shadow: var(--sombra-alta), 0 0 0 1px rgb(255 255 255 / 0.9); background: #fff; }
+.cartel img { display: block; width: 100%; }
+
+/* --- 9. Arquitectura --- */
+.arquitectura { margin-top: 0; display: grid; grid-template-columns: 1fr 170px 1fr 170px 1fr; align-items: stretch; }
+.capa { padding: 38px 36px 34px; display: flex; flex-direction: column; }
+.capa .cabeza { display: flex; gap: 18px; align-items: center; }
+.capa h3 { font-size: 34px; font-weight: 800; letter-spacing: -0.025em; }
+.capa .subt { font-size: 21px; font-weight: 600; color: var(--suave); }
+.capa ul { margin-top: 28px; list-style: none; display: grid; gap: 14px; }
+.capa li { font-size: 24px; line-height: 1.4; font-weight: 600; padding-left: 26px; position: relative; }
+.capa li::before { content: ''; position: absolute; left: 4px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--marca-500); }
+.capa .despliegue { margin-top: auto; padding-top: 28px; }
+.capa .despliegue span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--tinta); color: #fff; font-size: 19px; font-weight: 700; }
+.flecha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; font-size: 17px; font-weight: 700; color: var(--suave); line-height: 1.35; }
+.flecha svg { width: 130px; height: 24px; color: var(--marca-500); }
+.principios { margin-top: 40px; display: flex; gap: 14px; flex-wrap: wrap; }
+.principios .chip { font-size: 21px; }
+
+/* --- 10. Seguridad --- */
+.rejilla-seguridad { margin-top: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.seguro { padding: 40px 38px 44px; display: flex; gap: 22px; align-items: flex-start; }
+.seguro h3 { font-size: 31px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.seguro p { margin-top: 10px; font-size: 24px; line-height: 1.45; color: var(--suave); font-weight: 500; }
+.seguro code { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-variant-ligatures: none; font-size: 0.9em; color: var(--marca); font-weight: 600; }
+
+/* --- 11. Calidad --- */
+.calidad { flex: 1; margin-top: 54px; display: grid; grid-template-columns: 1fr 470px; gap: 64px; }
+.cifras { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.cifra { padding: 30px 34px; }
+.cifra strong { display: block; font-size: 84px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.cifra .que { margin-top: 10px; font-size: 26px; font-weight: 800; }
+.cifra .como { margin-top: 4px; font-size: 21px; font-weight: 600; color: var(--suave); }
+.proceso { margin-top: 24px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.proceso .cristal { padding: 26px 30px; display: flex; gap: 18px; align-items: flex-start; }
+.proceso h3 { font-size: 24px; font-weight: 800; }
+.proceso p { margin-top: 4px; font-size: 20px; line-height: 1.45; color: var(--suave); font-weight: 500; }
+.proceso code { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-variant-ligatures: none; font-size: 0.92em; color: var(--marca); font-weight: 600; }
+.moviles { position: relative; }
+.moviles .movil { position: absolute; width: 260px; }
+.moviles .m1 { left: 0; top: 10px; transform: rotate(-4deg); }
+.moviles .m2 { right: 0; top: 70px; transform: rotate(4deg); }
+.moviles p { position: absolute; left: 0; right: 0; bottom: -6px; text-align: center; font-size: 21px; font-weight: 700; color: var(--suave); }
+
+/* --- 12. Cierre --- */
+.cierre { flex: 1; display: grid; grid-template-columns: 1fr 560px; gap: 80px; align-items: center; }
+.cierre h2 { font-size: 150px; line-height: 0.95; font-weight: 800; letter-spacing: -0.05em; }
+.cierre .pregunta { margin-top: 26px; font-size: 54px; font-weight: 800; letter-spacing: -0.03em; color: var(--suave); }
+.cierre .equipo { margin-top: 54px; display: flex; gap: 14px; }
+.tarjeta-qr { padding: 44px; text-align: center; }
+.tarjeta-qr .qr { width: 340px; height: 340px; margin: 0 auto; padding: 18px; border-radius: 26px; background: #fff; box-shadow: 0 0 0 3px #d9d2ff; }
+.tarjeta-qr .qr img { width: 100%; height: 100%; display: block; }
+.tarjeta-qr h3 { margin-top: 30px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
+.tarjeta-qr .url { margin-top: 6px; font-size: 26px; font-weight: 700; color: var(--marca); }
+.tarjeta-qr .cuenta { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--linea); font-size: 20px; font-weight: 600; color: var(--suave); line-height: 1.6; }
+.tarjeta-qr .cuenta b { color: var(--tinta); }
+
+/* ================= Exposición larga: piezas nuevas ================= */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: block;
+  src: url(fuentes/jetbrains-mono-latin.woff2) format('woff2');
+}
+.cod { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-variant-ligatures: none; font-size: 0.86em; font-weight: 600; color: var(--marca); }
+.pie .seccion-pie { margin-left: 6px; padding-left: 18px; border-left: 2px solid #d9d2ff; color: var(--marca); font-weight: 700; }
+.chip.peq { padding: 8px 18px; font-size: 19px; gap: 8px; }
+.chip.peq svg { width: 20px; height: 20px; color: var(--marca); }
+.chip .cod { font-size: 0.9em; }
+.tira { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.tira .rotulo { font-size: 20px; font-weight: 700; color: var(--suave); margin-right: 4px; }
+.aviso { margin-top: 24px; display: flex; gap: 20px; align-items: center; padding: 18px 28px; font-size: 23px; font-weight: 600; line-height: 1.4; }
+.aviso .cod { font-size: 0.88em; }
+.aviso p { text-wrap: balance; }
+
+/* --- Capítulos --- */
+.capitulo { justify-content: center; }
+.rejilla-cap { display: grid; grid-template-columns: 1fr 640px; gap: 90px; align-items: center; }
+.num-cap { font-size: 210px; line-height: 0.86; font-weight: 800; letter-spacing: -0.06em; padding-right: 10px; display: inline-block; }
+.capitulo h2 { margin-top: 30px; font-size: 100px; line-height: 0.98; font-weight: 800; letter-spacing: -0.045em; }
+.capitulo .entradilla { margin-top: 30px; max-width: 880px; }
+.cap-lista { padding: 44px 46px 48px; }
+.cap-lista h3 { font-size: 19px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--marca); }
+.cap-lista .lista-check { margin-top: 28px; gap: 20px; }
+.cuentas { list-style: none; margin-top: 30px; display: grid; gap: 26px; }
+.cuentas li { display: flex; gap: 20px; align-items: center; }
+.cuentas b { display: block; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; }
+.cuentas .mono { display: block; margin-top: 2px; font-size: 21px; font-weight: 500; color: var(--suave); }
+.cap-lista .pie-nota { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--linea); font-size: 20px; font-weight: 600; color: var(--suave); line-height: 1.5; }
+.ponentes { list-style: none; margin-top: 30px; display: grid; gap: 30px; }
+.ponentes li { display: grid; gap: 10px; }
+.ponentes .chip { justify-self: start; }
+.ponentes h4 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+
+/* --- Índice --- */
+.indice { list-style: none; margin-top: 46px; display: grid; gap: 18px; }
+.indice a { display: grid; grid-template-columns: 62px 1fr auto; gap: 30px; align-items: center; padding: 20px 34px 20px 24px; color: inherit; text-decoration: none; }
+.indice b { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7eb3, #7a6cff); box-shadow: 0 10px 22px -10px rgb(91 78 232 / 0.8); }
+.indice h3 { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.indice p { margin-top: 3px; font-size: 22px; font-weight: 500; color: var(--suave); }
+.indice .diap { padding: 8px 18px; border-radius: 999px; background: var(--marca-50); border: 1px solid #d9d2ff; font-size: 19px; font-weight: 700; color: var(--marca); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- Flujos por rol --- */
+.flujos .rol { padding: 36px 38px 40px; }
+.flujos .rol .cabeza { padding-bottom: 24px; margin-bottom: 26px; }
+.flujos .quien { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500; }
+.pasitos { list-style: none; counter-reset: paso; display: grid; gap: 15px; }
+.pasitos li { counter-increment: paso; position: relative; padding-left: 50px; font-size: 24px; line-height: 1.35; font-weight: 600; }
+.pasitos li::before { content: counter(paso); position: absolute; left: 0; top: -1px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 800; color: var(--marca); background: var(--marca-100); }
+.pasitos b { font-weight: 800; color: var(--marca); }
+
+/* --- Tablas --- */
+.tabla { padding: 6px 34px 10px; }
+.tabla .fila { display: grid; gap: 28px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linea); font-size: 21px; line-height: 1.38; font-weight: 600; }
+.tabla .fila:first-child { border-top: 0; }
+.tabla .fila.cab { padding: 16px 0 10px; font-size: 15px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
+.tabla code { font-family: 'JetBrains Mono', monospace; font-variant-ligatures: none; font-size: 0.84em; font-weight: 600; color: var(--marca); }
+.tabla .suave { color: var(--suave); font-weight: 500; }
+.tabla-errores .fila { grid-template-columns: 1.08fr 1.17fr 0.75fr; }
+.tabla-tests .fila { grid-template-columns: 270px 290px 1fr 90px 90px; font-size: 20px; }
+.tabla-tests .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-tests .fila:not(.cab) .num:nth-last-child(2) { font-size: 26px; font-weight: 800; color: var(--marca); }
+.punto { display: inline-block; width: 13px; height: 13px; margin-right: 14px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
+.http { display: inline-block; min-width: 54px; padding: 0 8px; border-radius: 8px; text-align: center; font: 700 18px/1.55 'JetBrains Mono', monospace; vertical-align: 1px; }
+.http.h4 { background: #ffe1ec; color: #b0204f; }
+.http.h9 { background: #ffedd5; color: #9a4508; }
+.http.h0 { background: #e0efff; color: #1b5fb8; }
+.vivo { display: inline-flex; align-items: center; gap: 7px; margin-left: 12px; padding: 3px 12px 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #ff7eb3, #7a6cff); color: #fff; font-size: 14px; font-weight: 800; letter-spacing: 0.03em; vertical-align: 2px; white-space: nowrap; font-style: normal; }
+.vivo::before { content: ''; border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+
+/* --- Tarjetas de código --- */
+.codigo { margin: 0; min-width: 0; border-radius: 22px; overflow: hidden; background: #1a1834; border: 1px solid #2f2b58; box-shadow: var(--sombra-alta); color: #e9e6fb; }
+.codigo .cab { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 20px 0 22px; background: #24214b; border-bottom: 1px solid #34306a; }
+.codigo .cab i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #ff6b6b; }
+.codigo .cab i:nth-child(2) { background: #ffbe3d; }
+.codigo .cab i:nth-child(3) { background: #36c96a; }
+.codigo .ruta { margin-left: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 17px 'JetBrains Mono', monospace; color: #aaa4d8; font-variant-ligatures: none; }
+.codigo .ruta b { color: #fff; font-weight: 700; }
+.codigo .que { margin-left: auto; flex: none; padding: 4px 13px; border-radius: 999px; background: rgb(168 147 255 / 0.2); color: #d6ceff; font: 700 15px Manrope, sans-serif; letter-spacing: 0.01em; }
+.codigo pre { margin: 0; padding: 21px 0 21px; font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--tam, 21px); line-height: 1.5; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; tab-size: 2; }
+.codigo code { display: block; font: inherit; }
+.codigo .l { display: block; position: relative; padding: 0 30px; white-space: pre; }
+.codigo .l.d { background: rgb(122 108 255 / 0.24); box-shadow: inset 4px 0 0 #a893ff; }
+.codigo .l.con-nota::before { content: ''; position: absolute; left: var(--ini); width: calc(var(--col) - var(--ini) - 14px); top: 50%; border-top: 2px dotted rgb(168 147 255 / 0.6); }
+.codigo .nota { position: absolute; left: var(--col); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 2px 14px 2px 3px; border-radius: 999px; background: #302c60; border: 1px solid rgb(168 147 255 / 0.55); color: #f3f0ff; font: 700 18px/1.3 Manrope, sans-serif; white-space: nowrap; letter-spacing: 0; }
+.codigo .nota b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #ff7eb3, #7a6cff); color: #fff; font-size: 13px; font-weight: 800; }
+.codigo .kw { color: #c6adff; }
+.codigo .cf, .codigo .im { color: #ff96cb; }
+.codigo .dt { color: #ffd591; }
+.codigo .st, .codigo .vs, .codigo .ss, .codigo .ch { color: #aee8a8; }
+.codigo .co, .codigo .do, .codigo .cv, .codigo .an { color: #9792c4; font-style: italic; }
+.codigo .dv, .codigo .fl, .codigo .bn, .codigo .cn { color: #ffb88f; }
+.codigo .fu, .codigo .bu { color: #92ccff; }
+.codigo .op { color: #d2cdf1; }
+.codigo .sc, .codigo .at { color: #ffd591; }
+.codigo .va, .codigo .ot, .codigo .ex, .codigo .pp { color: inherit; }
+.codigo .al, .codigo .er, .codigo .wa { color: #ff8f8f; }
+.codigo .ok { color: #66e3b5; }
+.codigo .ok.fuerte { font-weight: 700; }
+.columna-codigo { display: grid; gap: 16px; align-content: start; }
+
+/* --- Puesta en marcha --- */
+.local { margin-top: 34px; display: grid; grid-template-columns: 1010px 1fr; gap: 40px; align-items: start; }
+.notas-lado { display: grid; gap: 18px; }
+.notas-lado .cristal { padding: 24px 28px; display: flex; gap: 18px; align-items: flex-start; }
+.notas-lado h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+.notas-lado p { margin-top: 4px; font-size: 20px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+
+/* --- Integración continua --- */
+.ci { margin-top: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.ci .cristal { padding: 24px 26px; display: flex; gap: 16px; align-items: flex-start; }
+.ci h3 { font-size: 24px; font-weight: 800; }
+.ci h3 .mono { font-size: 0.92em; }
+.ci p { margin-top: 4px; font-size: 19px; line-height: 1.4; font-weight: 600; color: var(--suave); }
+
+/* --- Stack --- */
+.pila { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.pila .cristal { padding: 30px 32px 32px; }
+.pila .cabeza { display: flex; gap: 16px; align-items: center; }
+.pila h3 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.etiquetas { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 9px; }
+.etiq { padding: 6px 14px; border-radius: 999px; background: var(--marca-50); border: 1px solid #ddd6ff; font-size: 18px; font-weight: 700; color: #4436cc; }
+.pila p { margin-top: 18px; font-size: 20px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+
+/* --- Recorrido de una petición --- */
+.rotulo-bloque { margin-top: 34px; font-size: 18px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
+.tuberia { margin-top: 16px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 26px; }
+.etapa { position: relative; padding: 20px 18px 22px; text-align: center; }
+.etapa:not(:last-child)::after { content: ''; position: absolute; right: -21px; top: 50%; width: 16px; height: 16px; border-top: 3px solid var(--marca-500); border-right: 3px solid var(--marca-500); transform: translateY(-50%) rotate(45deg); }
+.etapa b { width: 34px; height: 34px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7eb3, #7a6cff); }
+.etapa .mono { display: block; margin-top: 14px; font-size: 17px; font-weight: 700; color: var(--tinta); }
+.etapa p { margin-top: 6px; font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--suave); }
+
+/* --- Tarjetas numeradas --- */
+.tres-pasos { margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.tres-pasos .cristal { padding: 28px 30px 30px; }
+.tres-pasos .num { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 21px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7eb3, #7a6cff); }
+.tres-pasos h3 { margin-top: 18px; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; }
+.tres-pasos p { margin-top: 8px; font-size: 20px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+.tres-pasos .cod { font-size: 0.9em; }
+.tres-pasos.compacta { margin-top: 24px; }
+.tres-pasos.compacta .cristal { display: grid; grid-template-columns: 46px 1fr; column-gap: 16px; align-items: center; align-content: start; padding: 24px 28px 26px; }
+.tres-pasos.compacta h3 { margin-top: 0; }
+.tres-pasos.compacta p { grid-column: 1 / -1; margin-top: 12px; }
+
+/* --- Modelo de datos --- */
+.er { position: relative; margin-top: 18px; height: 616px; }
+.er svg.lineas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.er svg.lineas path { fill: none; stroke: #a89bff; stroke-width: 2.5; }
+.er svg.lineas path.gestor { stroke-dasharray: 7 7; }
+.tabla-er { position: absolute; padding: 0 0 8px; overflow: hidden; }
+.tabla-er h3 { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--linea); background: rgb(255 255 255 / 0.55); font: 700 20px 'JetBrains Mono', monospace; letter-spacing: -0.02em; }
+.tabla-er h3 svg { width: 20px; height: 20px; color: var(--marca); flex: none; }
+.tabla-er ul { list-style: none; padding: 4px 18px 0; }
+.tabla-er li { height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 500 17px 'JetBrains Mono', monospace; color: var(--tinta); }
+.tabla-er li i { font: 800 12px Manrope, sans-serif; font-style: normal; letter-spacing: 0.06em; color: var(--suave); }
+.tabla-er li.ent { color: var(--marca); font-weight: 700; }
+.tabla-er li.privada { color: #b45309; font-weight: 700; }
+.rel { position: absolute; transform: translate(-50%, -50%); padding: 3px 11px; border-radius: 999px; background: #fff; border: 1px solid #d9d2ff; font-size: 15px; font-weight: 700; color: var(--marca); white-space: nowrap; box-shadow: 0 4px 12px -8px rgb(60 40 120 / 0.5); }
+.er-leyenda { margin-top: 18px; }
+
+/* --- Vibe coding: ciclo y cronología --- */
+.ciclo { position: relative; margin-top: 44px; display: grid; grid-template-columns: repeat(5, 1fr 46px) 1fr; align-items: stretch; }
+.nodo { padding: 24px 20px 24px; text-align: center; }
+.nodo .icono { margin: 0 auto; }
+.nodo h3 { margin-top: 14px; font-size: 23px; font-weight: 800; letter-spacing: -0.01em; }
+.nodo p { margin-top: 4px; font-size: 18px; line-height: 1.35; font-weight: 600; color: var(--suave); }
+.nodo.tests { background: rgb(255 255 255 / 0.85); box-shadow: 0 0 0 3px #d9d2ff, var(--sombra); }
+.paso-flecha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--marca-500); font-size: 15px; font-weight: 800; }
+.paso-flecha svg { width: 34px; height: 20px; }
+.vuelta { position: absolute; left: 0; top: 100%; width: 100%; height: 70px; overflow: visible; }
+.vuelta path { fill: none; stroke: #ff7eb3; stroke-width: 3; stroke-dasharray: 8 7; }
+.vuelta .punta { stroke-dasharray: none; stroke-linecap: round; stroke-linejoin: round; }
+.vuelta text { font: 800 17px Manrope, sans-serif; fill: #d63c82; }
+.cronologia { position: relative; margin-top: 118px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; }
+.cronologia::before { content: ''; position: absolute; left: 12px; right: 12px; top: 11px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #ffb3d2, #b9adff); }
+.hito { position: relative; padding-top: 42px; }
+.hito::before { content: ''; position: absolute; left: 0; top: 0; width: 25px; height: 25px; border-radius: 50%; background: linear-gradient(135deg, #ff7eb3, #7a6cff); box-shadow: 0 0 0 6px var(--papel); }
+.hito time { font-size: 24px; font-weight: 800; color: var(--marca); }
+.hito h3 { margin-top: 6px; font-size: 21px; line-height: 1.35; font-weight: 700; }
+.hito p { margin-top: 6px; font-size: 18px; line-height: 1.4; font-weight: 600; color: var(--suave); }
+
+/* --- Reglas y registro --- */
+.documento { margin-top: 30px; }
+.documento .barra span { font-family: 'JetBrains Mono', monospace; }
+.reglas { list-style: none; padding: 24px 32px 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 36px; }
+.reglas li { display: grid; gap: 4px; padding-left: 18px; border-left: 3px solid #d9d2ff; }
+.reglas b { font: 700 18px/1.35 'JetBrains Mono', monospace; color: var(--marca); letter-spacing: -0.02em; }
+.reglas span { font-size: 20px; line-height: 1.4; font-weight: 600; color: var(--tinta); }
+
+/* --- Prompts clave --- */
+.citas { margin-top: 30px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.cita { margin: 0; padding: 26px 32px 26px; display: flex; flex-direction: column; }
+.cita figcaption { display: flex; gap: 14px; align-items: center; font-size: 23px; font-weight: 800; letter-spacing: -0.01em; }
+.cita figcaption b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: #fff; background: linear-gradient(135deg, #ff7eb3, #7a6cff); flex: none; }
+.cita blockquote { margin-top: 14px; padding-left: 20px; border-left: 4px solid #d9d2ff; font-size: 19.5px; line-height: 1.5; font-weight: 500; color: var(--tinta); }
+.cita blockquote .cod { font-size: 0.88em; }
+.cita .autor { margin-top: auto; padding-top: 14px; font-size: 17px; font-weight: 700; color: var(--suave); }
+.cita .autor span { color: var(--marca); }
+
+/* --- Lecciones --- */
+.lecciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+.lecciones .cristal { padding: 36px 38px; display: flex; gap: 24px; align-items: flex-start; }
+.lecciones h3 { font-size: 31px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.lecciones p { margin-top: 10px; font-size: 22px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+
+/* --- Deep-dive QR --- */
+.flujo-qr { display: grid; grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr 44px 1fr; align-items: stretch; }
+.flujo-qr .cristal { padding: 26px 24px 28px; }
+.actor { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--marca-100); color: var(--marca); font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.flujo-qr h3 { margin-top: 16px; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.flujo-qr p { margin-top: 10px; font-size: 19px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+.flujo-qr .mono { display: block; margin-top: 12px; font-size: 16px; font-weight: 600; color: var(--marca); line-height: 1.45; }
+.flujo-qr .flecha-mini { display: grid; place-items: center; color: var(--marca-500); }
+.flujo-qr .flecha-mini svg { width: 34px; height: 20px; }
+.propiedades { margin-top: 34px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.propiedades .cristal { padding: 24px 28px; display: flex; gap: 18px; align-items: flex-start; }
+.propiedades h3 { font-size: 24px; font-weight: 800; }
+.propiedades p { margin-top: 4px; font-size: 19px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+
+/* --- Deep-dive concurrencia --- */
+.carrera { position: relative; display: grid; grid-template-columns: 150px repeat(4, 1fr); column-gap: 16px; row-gap: 26px; align-items: stretch; }
+.carril { display: flex; flex-direction: column; justify-content: center; gap: 10px; font-size: 22px; font-weight: 800; }
+.carril .icono { width: 46px; height: 46px; border-radius: 14px; }
+.carril .icono svg { width: 22px; height: 22px; }
+.paso-tx { padding: 16px 18px 18px; border-radius: 18px; background: #fff; border: 1px solid var(--linea); box-shadow: var(--sombra); font-size: 19px; line-height: 1.3; font-weight: 800; }
+.paso-tx .mono { display: block; font-size: 15px; font-weight: 700; color: var(--marca); }
+.paso-tx small { display: block; margin-top: 8px; font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--suave); }
+.paso-tx.bloqueo { box-shadow: 0 0 0 3px #b7f0d8, var(--sombra); }
+.espera { grid-column: 3 / 5; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 18px; border: 2px dashed #f7a65a; background: repeating-linear-gradient(135deg, #fff5e8 0 14px, #ffe9cf 14px 28px); font-size: 21px; font-weight: 800; color: #9a4508; }
+.espera svg { width: 26px; height: 26px; }
+.resultado { align-self: center; justify-self: start; padding: 9px 16px; border-radius: 14px; font: 800 19px Manrope, sans-serif; white-space: nowrap; }
+.resultado b { margin-right: 8px; font: 700 21px 'JetBrains Mono', monospace; }
+.resultado.bien { background: #d9f7ea; color: #0b6b45; }
+.resultado.mal { background: #ffe1ec; color: #b0204f; }
+.marca-commit { position: absolute; top: -18px; bottom: 52px; width: 0; border-left: 3px dashed #7a6cff; }
+.marca-commit span { position: absolute; top: -26px; left: -60px; width: 120px; text-align: center; font-size: 15px; font-weight: 800; color: var(--marca); letter-spacing: 0.06em; }
+.eje-tiempo { grid-column: 2 / 6; display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; color: var(--suave); }
+.eje-tiempo::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, #d9d2ff, #7a6cff); }
+.dos-codigos { margin-top: 30px; display: grid; grid-template-columns: 620px 1fr; gap: 36px; align-items: start; }
+.explica { margin-top: 18px; display: grid; gap: 16px; }
+.explica .cristal { padding: 20px 26px; display: flex; gap: 16px; align-items: flex-start; }
+.explica h3 { font-size: 22px; font-weight: 800; }
+.explica p { margin-top: 2px; font-size: 19px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+
+/* --- Puntos opcionales y requisitos --- */
+.opcionales { margin-top: 34px; display: grid; grid-template-columns: 1fr 960px; gap: 40px; align-items: start; }
+.estado-op { padding: 26px 30px; display: flex; gap: 20px; align-items: flex-start; }
+.estado-op + .estado-op { margin-top: 18px; }
+.estado-op h3 { font-size: 25px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.estado-op p { margin-top: 6px; font-size: 19px; line-height: 1.45; font-weight: 500; color: var(--suave); }
+.estado-op.no { opacity: 0.82; }
+.tono-gris { background: linear-gradient(135deg, #c4c1d8, #8d89a8); }
+.requisitos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px 28px; }
+.req { padding: 22px 28px; display: flex; gap: 20px; align-items: center; }
+.req h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.015em; }
+.req p { margin-top: 3px; font-size: 19px; line-height: 1.4; font-weight: 600; color: var(--suave); }
+.req .cod { font-size: 0.9em; }
+
+/* --- Impresión / PDF: una diapositiva por página --- */
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { background: none; overflow: visible; height: auto; }
+  #escenario { position: static; transform: none !important; width: 1920px; height: auto; }
+  .diapo { position: relative; opacity: 1 !important; visibility: visible !important; transform: none !important; transition: none; width: 1920px; height: 1080px; break-after: page; }
+  #progreso, .ayuda { display: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-etiqueta" viewBox="0 0 24 24"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-portapapeles" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-caja" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4"/><path d="M13 17V9"/><path d="M18 17V6"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-chispa" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-ubicacion" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-impresora" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol id="i-movil" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-entrar" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-servidor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></symbol>
+  <symbol id="i-base" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></symbol>
+  <symbol id="i-llave" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-capas" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
+  <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"/></symbol>
+  <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+  <symbol id="i-documento" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></symbol>
+  <symbol id="i-flecha-larga" viewBox="0 0 130 24"><path d="M2 12h122M112 3l12 9-12 9"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3M12 15h5"/></symbol>
+  <symbol id="i-rama" viewBox="0 0 24 24"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+  <symbol id="i-codigo" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<div id="escenario">
+
+<!-- 1. Portada -->
+<section class="diapo portada" aria-label="Portada">
+  <div class="cabecera-marca"><span class="logo"><svg class="ic"><use href="#i-etiqueta"/></svg></span>Conserjería Digital</div>
+  <div class="texto">
+    <p class="antetitulo">Práctica DAW · Diciembre de 2026</p>
+    <h1>Lo que se pierde,<br><span class="degradado-texto">vuelve a su dueño.</span></h1>
+    <p class="entradilla">Plataforma multi-entidad de objetos perdidos para institutos, gimnasios, empresas y eventos.</p>
+    <div class="equipo"><span class="chip">navaronex</span><span class="chip">William-glj</span><span class="url">cdop.vercel.app</span></div>
+  </div>
+  <div class="marco escritorio"><div class="barra"><i></i><i></i><i></i><span><svg class="ic"><use href="#i-candado"/></svg>cdop.vercel.app/hallazgos</span></div><img src="img/02-cliente-hallazgos.jpg" alt="Catálogo de objetos encontrados"></div>
+  <div class="movil telefono"><img src="img/16-movil-hallazgos.jpg" alt="La misma vista en el móvil"></div>
+</section>
+
+<!-- Índice -->
+<section class="diapo" aria-label="Índice">
+  <p class="antetitulo">Índice</p>
+  <h2 class="titulo">Qué vamos a ver</h2>
+  <ol class="indice">
+    <li><a class="cristal" href="#1" data-salto="cap-demo"><b>1</b><div><h3>Demo en vivo</h3><p>El flujo correcto de cada rol y qué pasa cuando alguien se equivoca</p></div><span class="diap"></span></a></li>
+    <li><a class="cristal" href="#1" data-salto="cap-testing"><b>2</b><div><h3>Despliegue local y testing</h3><p>Arrancarlo desde cero y ver pasar los 315 tests</p></div><span class="diap"></span></a></li>
+    <li><a class="cristal" href="#1" data-salto="cap-stack"><b>3</b><div><h3>Stack y arquitectura</h3><p>Tres piezas desplegadas por separado y el código que las une</p></div><span class="diap"></span></a></li>
+    <li><a class="cristal" href="#1" data-salto="cap-vibe"><b>4</b><div><h3>Vibe coding</h3><p>Cómo trabajamos con IA: reglas escritas, prompts por fases y tests</p></div><span class="diap"></span></a></li>
+    <li><a class="cristal" href="#1" data-salto="cap-deep"><b>5</b><div><h3>Deep-dives</h3><p>navaronex: unirse con un QR · William-glj: aprobaciones simultáneas</p></div><span class="diap"></span></a></li>
+  </ol>
+</section>
+
+<!-- 2. Problema -->
+<section class="diapo" aria-label="El problema">
+  <p class="antetitulo">El problema</p>
+  <h2 class="titulo">Cada centro tiene una caja de objetos perdidos.<br>Nadie sabe qué hay dentro.</h2>
+  <div class="tres centro problema">
+    <article class="cristal tarjeta">
+      <span class="icono tono-cielo"><svg class="ic"><use href="#i-buscar"/></svg></span>
+      <h3>El dueño no se entera</h3>
+      <p>Pierde algo y no sabe si alguien lo ha entregado ni a quién preguntar.</p>
+    </article>
+    <article class="cristal tarjeta">
+      <span class="icono tono-ambar"><svg class="ic"><use href="#i-candado"/></svg></span>
+      <h3>Nadie puede verificar</h3>
+      <p>¿Cómo sabe el conserje que quien lo reclama es el dueño de verdad?</p>
+    </article>
+    <article class="cristal tarjeta">
+      <span class="icono tono-rosa"><svg class="ic"><use href="#i-portapapeles"/></svg></span>
+      <h3>Todo queda en papel</h3>
+      <p>Libretas y cajas: sin historial, sin avisos y sin datos para mejorar.</p>
+    </article>
+  </div>
+</section>
+
+<!-- 3. Solución -->
+<section class="diapo" aria-label="La solución">
+  <p class="antetitulo">La solución</p>
+  <h2 class="titulo">Una plataforma, muchos centros.<br>Cada uno, totalmente aislado.</h2>
+  <div class="centro">
+  <div class="tres">
+    <article class="cristal rol">
+      <div class="cabeza"><span class="icono tono-cielo"><svg class="ic"><use href="#i-usuario"/></svg></span><div><h3>Cliente</h3><p class="quien">Alumnos, socios, empleados…</p></div></div>
+      <ul class="lista-check">
+        <li>Reporta lo que ha perdido</li>
+        <li>Ve lo que se ha encontrado en su centro</li>
+        <li>Reclama el objeto demostrando que es suyo</li>
+      </ul>
+    </article>
+    <article class="cristal rol">
+      <div class="cabeza"><span class="icono tono-marca"><svg class="ic"><use href="#i-caja"/></svg></span><div><h3>Gestor</h3><p class="quien">Conserjería, recepción, secretaría</p></div></div>
+      <ul class="lista-check">
+        <li>Registra objetos con foto y nota privada</li>
+        <li>Verifica, aprueba y entrega</li>
+        <li>Consulta las estadísticas de su centro</li>
+      </ul>
+    </article>
+    <article class="cristal rol">
+      <div class="cabeza"><span class="icono tono-verde"><svg class="ic"><use href="#i-escudo"/></svg></span><div><h3>Superadmin</h3><p class="quien">Quien gestiona la plataforma</p></div></div>
+      <ul class="lista-check">
+        <li>Crea y suspende centros</li>
+        <li>Asigna gestores y clientes</li>
+        <li>Supervisa y corrige cualquier registro</li>
+      </ul>
+    </article>
+  </div>
+  <p class="sectores">Para <span class="chip">Institutos</span><span class="chip">Gimnasios</span><span class="chip">Empresas</span><span class="chip">Eventos</span></p>
+  </div>
+</section>
+
+<!-- 4. Ciclo completo -->
+<section class="diapo" aria-label="Cómo funciona">
+  <p class="antetitulo">Cómo funciona</p>
+  <h2 class="titulo">Del objeto perdido a su dueño en cinco pasos</h2>
+  <div class="dos" style="grid-template-columns: 640px 1fr; margin-top: 20px">
+    <ol class="pasos">
+      <li><b>1</b><div><h3>Reporta</h3><p>El cliente describe lo que ha perdido, con foto si quiere.</p></div></li>
+      <li><b>2</b><div><h3>Coincide</h3><p>El sistema cruza pérdidas y hallazgos por categoría, zona, fecha y texto.</p></div></li>
+      <li><b>3</b><div><h3>Reclama</h3><p>Pide el objeto respondiendo qué lo identifica.</p></div></li>
+      <li><b>4</b><div><h3>Verifica</h3><p>El gestor lo compara con su nota privada y decide.</p></div></li>
+      <li><b>5</b><div><h3>Entrega</h3><p>El objeto se entrega y la pérdida queda resuelta.</p></div></li>
+    </ol>
+    <div class="marco"><div class="barra"><i></i><i></i><i></i><span><svg class="ic"><use href="#i-candado"/></svg>cdop.vercel.app/reclamaciones</span></div><img src="img/04-cliente-reclamaciones.jpg" alt="Mis reclamaciones del cliente"></div>
+  </div>
+</section>
+
+<!-- 5. Verificación -->
+<section class="diapo" aria-label="Verificación con nota privada">
+  <p class="antetitulo">Privacidad por diseño</p>
+  <h2 class="titulo">Solo el dueño conoce el detalle</h2>
+  <div class="dos" style="grid-template-columns: 700px 1fr; margin-top: 10px">
+    <ul class="puntos">
+      <li><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-candado"/></svg></span><div><h3>Nota privada</h3><p>Al registrar un objeto, el gestor anota un detalle que solo sabe el dueño: una pegatina, unas iniciales…</p></div></li>
+      <li><span class="icono peq tono-marca"><svg class="ic"><use href="#i-escudo"/></svg></span><div><h3>Nunca llega al cliente</h3><p>El servidor la elimina antes de responder a cualquier cliente.</p></div></li>
+      <li><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-chispa"/></svg></span><div><h3>Pista, no veredicto</h3><p>El sistema puntúa la coincidencia; la decisión es del gestor.</p></div></li>
+      <li><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Una sola aprobación</h3><p>Si dos gestores aprueban a la vez, solo uno gana: transacción con <span class="mono">SELECT … FOR UPDATE</span>.</p></div></li>
+    </ul>
+    <div class="marco"><div class="barra"><i></i><i></i><i></i><span><svg class="ic"><use href="#i-candado"/></svg>cdop.vercel.app/gestor/reclamaciones</span></div><img src="img/07-gestor-revision.jpg" alt="Revisión de una reclamación"></div>
+  </div>
+</section>
+
+<!-- 7. Estadísticas -->
+<section class="diapo" aria-label="Estadísticas">
+  <p class="antetitulo">Para cada centro</p>
+  <h2 class="titulo">Cada centro ve cómo funciona su conserjería</h2>
+  <div class="dos" style="grid-template-columns: 1060px 1fr; margin-top: 10px">
+    <div class="marco"><div class="barra"><i></i><i></i><i></i><span><svg class="ic"><use href="#i-candado"/></svg>cdop.vercel.app/gestor/estadisticas</span></div><img src="img/12-gestor-estadisticas-tooltip.jpg" alt="Panel de estadísticas del gestor"></div>
+    <ul class="puntos" style="gap: 26px">
+      <li><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Tasa de devolución</h3><p>y tiempo medio hasta la entrega.</p></div></li>
+      <li><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-alerta"/></svg></span><div><h3>Objetos olvidados</h3><p>Los que llevan más de 30 días esperando.</p></div></li>
+      <li><span class="icono peq tono-marca"><svg class="ic"><use href="#i-grafico"/></svg></span><div><h3>Evolución y reparto</h3><p>Últimas 8 semanas, por categoría, zona y estado.</p></div></li>
+      <li><span class="icono peq tono-rosa"><svg class="ic"><use href="#i-rayo"/></svg></span><div><h3>Gráficos propios</h3><p>Sin librerías. Con teclado, tooltip y vista en tabla.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 8. Superadmin -->
+<section class="diapo" aria-label="Superadmin">
+  <p class="antetitulo">Superadmin</p>
+  <h2 class="titulo">Control global de la plataforma</h2>
+  <div class="dos" style="grid-template-columns: 640px 1fr; margin-top: 10px">
+    <ul class="puntos">
+      <li><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-caja"/></svg></span><div><h3>Crea centros</h3><p>Y les asigna gestores y clientes.</p></div></li>
+      <li><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-pausa"/></svg></span><div><h3>Suspende de verdad</h3><p>Su gestor y sus clientes quedan bloqueados (403) con un aviso claro.</p></div></li>
+      <li><span class="icono peq tono-marca"><svg class="ic"><use href="#i-grafico"/></svg></span><div><h3>Compara centros</h3><p>Qué parte de lo encontrado vuelve a su dueño en cada uno.</p></div></li>
+      <li><span class="icono peq tono-verde"><svg class="ic"><use href="#i-escudo"/></svg></span><div><h3>Supervisa</h3><p>Corrige o elimina cualquier registro de cualquier centro.</p></div></li>
+    </ul>
+    <div class="marco"><div class="barra"><i></i><i></i><i></i><span><svg class="ic"><use href="#i-candado"/></svg>cdop.vercel.app/admin/estadisticas</span></div><img src="img/15-admin-estadisticas.jpg" alt="Estadísticas globales del superadmin"></div>
+  </div>
+</section>
+
+<!-- Capítulo 1 · Demo en vivo -->
+<section class="diapo capitulo" id="cap-demo" data-seccion="1 · Demo en vivo" aria-label="Parte 1: demo en vivo">
+  <div class="rejilla-cap">
+    <div>
+      <p class="num-cap degradado-texto">01</p>
+      <h2>Demo en vivo</h2>
+      <p class="entradilla">Primero, el flujo correcto de cada rol. Después, lo que pasa cuando un usuario hace algo mal.</p>
+    </div>
+    <aside class="cristal cap-lista">
+      <h3>Cuentas de la demo</h3>
+      <ul class="cuentas">
+        <li><span class="icono peq tono-verde"><svg class="ic"><use href="#i-escudo"/></svg></span><div><b>Superadmin</b><span class="mono">superadmin@demo.com</span></div></li>
+        <li><span class="icono peq tono-marca"><svg class="ic"><use href="#i-caja"/></svg></span><div><b>Gestor del instituto</b><span class="mono">gestor@instituto.demo</span></div></li>
+        <li><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-usuario"/></svg></span><div><b>Cliente</b><span class="mono">cliente@demo.com</span></div></li>
+      </ul>
+      <p class="pie-nota">En producción: <b>cdop.vercel.app</b>, con una sesión de cada rol abierta en paralelo.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- Flujos correctos -->
+<section class="diapo" aria-label="Flujo correcto de cada rol">
+  <p class="antetitulo">Demo en vivo</p>
+  <h2 class="titulo">El flujo correcto de cada rol</h2>
+  <div class="centro">
+  <div class="tres flujos">
+    <article class="cristal rol">
+      <div class="cabeza"><span class="icono tono-verde"><svg class="ic"><use href="#i-escudo"/></svg></span><div><h3>Superadmin</h3><p class="quien">superadmin@demo.com</p></div></div>
+      <ol class="pasitos">
+        <li>Crea un centro</li>
+        <li>Le asigna un gestor</li>
+        <li>Compara los centros en <b>Estadísticas</b></li>
+        <li>Revisa y borra registros en <b>Supervisión</b></li>
+        <li>Suspende un centro y lo reactiva</li>
+      </ol>
+    </article>
+    <article class="cristal rol">
+      <div class="cabeza"><span class="icono tono-marca"><svg class="ic"><use href="#i-caja"/></svg></span><div><h3>Gestor</h3><p class="quien">gestor@instituto.demo</p></div></div>
+      <ol class="pasitos">
+        <li>Crea las zonas de su centro</li>
+        <li>Registra un objeto con <b>foto</b> y <b>nota privada</b></li>
+        <li>Compara la prueba del cliente con la nota</li>
+        <li><b>Aprueba</b>: las demás se rechazan solas</li>
+        <li>Confirma la <b>entrega</b> en mano</li>
+        <li>Consulta sus <b>estadísticas</b> e imprime el cartel QR</li>
+      </ol>
+    </article>
+    <article class="cristal rol">
+      <div class="cabeza"><span class="icono tono-cielo"><svg class="ic"><use href="#i-usuario"/></svg></span><div><h3>Cliente</h3><p class="quien">cliente@demo.com</p></div></div>
+      <ol class="pasitos">
+        <li>Se registra o entra con Google</li>
+        <li>Se une a su centro con el <b>código o el QR</b></li>
+        <li>Reporta lo que ha perdido</li>
+        <li>Ve las <b>coincidencias</b></li>
+        <li><b>Reclama</b> con una prueba de que es suyo</li>
+        <li>Aprobada: pasa a recogerlo</li>
+      </ol>
+    </article>
+  </div>
+  </div>
+</section>
+
+<!-- Flujos con errores -->
+<section class="diapo" aria-label="Flujos con errores">
+  <p class="antetitulo">Demo en vivo</p>
+  <h2 class="titulo">Y cuando un usuario hace algo mal</h2>
+  <div class="centro">
+  <div class="cristal tabla tabla-errores">
+    <div class="fila cab"><span>Lo que hace mal el usuario</span><span>Lo que responde la aplicación</span><span>Dónde se frena</span></div>
+    <div class="fila"><span>Escribe mal la contraseña<i class="vivo">en directo</i></span><span class="suave"><b class="http h4">401</b> «Credenciales inválidas» · tras 10 fallos: <b class="http h9">429</b></span><span><code>limiteLogin</code></span></div>
+    <div class="fila"><span>Un cliente abre <code>/gestor/reclamaciones</code><i class="vivo">en directo</i></span><span class="suave">Página <b class="http h4">403</b>, sin pedir nada a la API</span><span><code>resolverGuardia()</code></span></div>
+    <div class="fila"><span>Un cliente llama a la API del gestor</span><span class="suave"><b class="http h4">403</b> «No tienes permiso para realizar esta acción»</span><span><code>requireRole()</code></span></div>
+    <div class="fila"><span>Cambia <code>X-Entidad-Id</code> a un centro ajeno</span><span class="suave"><b class="http h4">403</b> «No tienes acceso a esta entidad»</span><span><code>requireTenantAccess()</code></span></div>
+    <div class="fila"><span>Un gestor pide una reclamación de otro centro</span><span class="suave"><b class="http h4">403</b> «No tienes acceso a esta reclamación»</span><span><code>verificarTenant()</code></span></div>
+    <div class="fila"><span>Reclama dos veces el mismo objeto</span><span class="suave"><b class="http h9">409</b> «Ya existe una reclamación para este objeto»</span><span><code>reclamaciones.service</code></span></div>
+    <div class="fila"><span>Escribe mal el código de un centro<i class="vivo">en directo</i></span><span class="suave"><b class="http h0">404</b> «No hay ningún centro con ese código»</span><span><code>unirsePorCodigo()</code></span></div>
+    <div class="fila"><span>Dos gestores aprueban lo mismo a la vez</span><span class="suave">Uno gana; el otro recibe <b class="http h9">409</b></span><span><code>SELECT … FOR UPDATE</code></span></div>
+    <div class="fila"><span>Entra con su centro suspendido</span><span class="suave"><b class="http h4">403</b> <code>ENTIDAD_SUSPENDIDA</code> y un aviso claro</span><span><code>requireTenantAccess()</code></span></div>
+    <div class="fila"><span>Sube una foto enorme o datos no válidos</span><span class="suave"><b class="http h0">413</b> o <b class="http h0">400</b> con el error de cada campo</span><span><code>express.json</code> · Zod</span></div>
+  </div>
+  </div>
+</section>
+
+<!-- Código: primera barrera -->
+<section class="diapo" aria-label="Primera barrera: el router">
+  <p class="antetitulo">Demo en vivo · El código</p>
+  <h2 class="titulo">Primera barrera: el router del navegador</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="guardia.ts" data-ruta="frontend/src/core/router.ts" data-que="frontend · resolverGuardia()" data-tam="21" data-col="880" data-notas="2:Rutas que solo redirigen, como «/»|5:Login y registro: solo sin sesión|9:Sin sesión: al login, y después vuelve|12:Con otro rol: página 403|16:Todo bien: se pinta la vista"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/src/core/<b>router.ts</b></span><span class="que">frontend · resolverGuardia()</span></figcaption><pre style="--tam:21px; --col:880px"><code><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">resolverGuardia</span>(ruta<span class="op">:</span> Ruta<span class="op">,</span> rol<span class="op">:</span> Rol <span class="op">|</span> <span class="dt">null</span><span class="op">,</span> pathname <span class="op">=</span> <span class="st">&#39;/&#39;</span>)<span class="op">:</span> ResultadoGuardia {</span><span class="l con-nota" style="--ini:332px">  <span class="cf">if</span> (ruta<span class="op">.</span><span class="at">redirigir</span>) {<span class="nota"><b>1</b>Rutas que solo redirigen, como «/»</span></span><span class="l">    <span class="cf">return</span> { permitido<span class="op">:</span> <span class="kw">false</span><span class="op">,</span> destino<span class="op">:</span> ruta<span class="op">.</span><span class="fu">redirigir</span>(rol) }<span class="op">;</span></span><span class="l">  }</span><span class="l con-nota" style="--ini:471px">  <span class="cf">if</span> (ruta<span class="op">.</span><span class="at">soloInvitados</span> <span class="op">&amp;&amp;</span> rol) {<span class="nota"><b>2</b>Login y registro: solo sin sesión</span></span><span class="l">    <span class="cf">return</span> { permitido<span class="op">:</span> <span class="kw">false</span><span class="op">,</span> destino<span class="op">:</span> <span class="fu">rutaInicio</span>(rol) }<span class="op">;</span></span><span class="l">  }</span><span class="l">  <span class="cf">if</span> (ruta<span class="op">.</span><span class="at">roles</span>) {</span><span class="l con-nota" style="--ini:232px">    <span class="cf">if</span> (<span class="op">!</span>rol) {<span class="nota"><b>3</b>Sin sesión: al login, y después vuelve</span></span><span class="l">      <span class="cf">return</span> { permitido<span class="op">:</span> <span class="kw">false</span><span class="op">,</span> destino<span class="op">:</span> <span class="vs">`/login?next=</span><span class="sc">${</span><span class="pp">encodeURIComponent</span>(pathname)<span class="sc">}</span><span class="vs">`</span> }<span class="op">;</span></span><span class="l">    }</span><span class="l con-nota" style="--ini:496px">    <span class="cf">if</span> (<span class="op">!</span>ruta<span class="op">.</span><span class="at">roles</span><span class="op">.</span><span class="fu">includes</span>(rol)) {<span class="nota"><b>4</b>Con otro rol: página 403</span></span><span class="l">      <span class="cf">return</span> { permitido<span class="op">:</span> <span class="kw">false</span><span class="op">,</span> destino<span class="op">:</span> <span class="st">&#39;/403&#39;</span> }<span class="op">;</span></span><span class="l">    }</span><span class="l">  }</span><span class="l con-nota" style="--ini:408px">  <span class="cf">return</span> { permitido<span class="op">:</span> <span class="kw">true</span> }<span class="op">;</span><span class="nota"><b>5</b>Todo bien: se pinta la vista</span></span><span class="l">}</span></code></pre></figure>
+  <div class="cristal aviso"><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-alerta"/></svg></span><p>El navegador se puede saltar, con las DevTools o con <span class="cod">curl</span>. Por eso la API vuelve a comprobarlo todo.</p></div>
+  </div>
+</section>
+
+<!-- Código: segunda barrera -->
+<section class="diapo" aria-label="Segunda barrera: la API">
+  <p class="antetitulo">Demo en vivo · El código</p>
+  <h2 class="titulo">Segunda barrera: la API decide</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="rol.ts" data-ruta="backend/src/auth/auth.middleware.ts" data-que="backend · requireRole()" data-tam="21" data-col="1060" data-notas="4:Usuario del token, ya verificado|5:Sin token: 401|9:Rol no permitido: 403|13:Pasa a la siguiente guardia"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/auth/<b>auth.middleware.ts</b></span><span class="que">backend · requireRole()</span></figcaption><pre style="--tam:21px; --col:1060px"><code><span class="l"><span class="co">/** Guardia de rol: solo permite el paso a los roles indicados. */</span></span><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">requireRole</span>(<span class="op">...</span>roles<span class="op">:</span> Rol[]) {</span><span class="l">  <span class="cf">return</span> (req<span class="op">:</span> Request<span class="op">,</span> _res<span class="op">:</span> Response<span class="op">,</span> next<span class="op">:</span> NextFunction)<span class="op">:</span> <span class="dt">void</span> <span class="kw">=&gt;</span> {</span><span class="l con-nota" style="--ini:370px">    <span class="kw">const</span> auth <span class="op">=</span> req<span class="op">.</span><span class="at">auth</span><span class="op">;</span><span class="nota"><b>1</b>Usuario del token, ya verificado</span></span><span class="l con-nota" style="--ini:244px">    <span class="cf">if</span> (<span class="op">!</span>auth) {<span class="nota"><b>2</b>Sin token: 401</span></span><span class="l">      <span class="fu">next</span>(<span class="kw">new</span> <span class="fu">UnauthorizedError</span>(<span class="st">&#39;No autenticado&#39;</span>))<span class="op">;</span></span><span class="l">      <span class="cf">return</span><span class="op">;</span></span><span class="l">    }</span><span class="l con-nota" style="--ini:496px">    <span class="cf">if</span> (<span class="op">!</span>roles<span class="op">.</span><span class="fu">includes</span>(auth<span class="op">.</span><span class="at">rol</span>)) {<span class="nota"><b>3</b>Rol no permitido: 403</span></span><span class="l">      <span class="fu">next</span>(<span class="kw">new</span> <span class="fu">ForbiddenError</span>(<span class="st">&#39;No tienes permiso para realizar esta acción&#39;</span>))<span class="op">;</span></span><span class="l">      <span class="cf">return</span><span class="op">;</span></span><span class="l">    }</span><span class="l con-nota" style="--ini:181px">    <span class="fu">next</span>()<span class="op">;</span><span class="nota"><b>4</b>Pasa a la siguiente guardia</span></span><span class="l">  }<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+  <div class="tira"><span class="rotulo">Cada ruta declara sus roles:</span><span class="chip peq"><span class="cod">requireRole('CLIENTE')</span></span><span class="chip peq"><span class="cod">requireRole('GESTOR', 'SUPERADMIN')</span></span><span class="chip peq"><span class="cod">requireRole('SUPERADMIN')</span></span></div>
+  </div>
+</section>
+
+<!-- Capítulo 2 · Despliegue local y testing -->
+<section class="diapo capitulo" id="cap-testing" data-seccion="2 · Local y testing" aria-label="Parte 2: despliegue local y testing">
+  <div class="rejilla-cap">
+    <div>
+      <p class="num-cap degradado-texto">02</p>
+      <h2>Despliegue local y testing</h2>
+      <p class="entradilla">Cómo se arranca desde cero y cómo comprobamos que todo funciona, en local y en cada push.</p>
+    </div>
+    <aside class="cristal cap-lista">
+      <h3>En esta parte</h3>
+      <ul class="lista-check">
+        <li>La puesta en marcha en local</li>
+        <li>Los cinco tipos de test, de un vistazo</li>
+        <li>Un ejemplo de cada tipo</li>
+        <li>Los tests, ejecutados en directo</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- En local -->
+<section class="diapo" aria-label="Puesta en marcha en local">
+  <p class="antetitulo">Despliegue local</p>
+  <h2 class="titulo">De cero a funcionando, en cinco minutos</h2>
+  <div class="local">
+    <figure class="codigo" data-fuente="local.sh" data-ruta="Terminal · los pasos del README" data-que="bash" data-tam="20"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta"><b>Terminal · los pasos del README</b></span><span class="que">bash</span></figcaption><pre style="--tam:20px"><code><span class="l"><span class="fu">git</span> clone https://github.com/William-glj/CDOP.git <span class="kw">&amp;&amp;</span> <span class="bu">cd</span> CDOP</span><span class="l"><span class="ex">docker</span> compose up <span class="at">-d</span> db              <span class="co"># PostgreSQL 16 en el puerto 5432</span></span><span class="l"><span class="bu">cd</span> backend</span><span class="l"><span class="ex">npm</span> install</span><span class="l"><span class="ex">npm</span> run migrate                      <span class="co"># crea las tablas</span></span><span class="l"><span class="ex">docker</span> compose cp ../database/seeds/demo.sql db:/tmp/demo.sql</span><span class="l"><span class="ex">docker</span> compose exec db psql <span class="at">-U</span> postgres <span class="at">-d</span> conserjeria <span class="at">-f</span> /tmp/demo.sql</span><span class="l"><span class="ex">npm</span> run dev                          <span class="co"># API en http://localhost:4000</span></span><span class="l"> </span><span class="l"><span class="bu">cd</span> ../frontend                       <span class="co"># en otra terminal</span></span><span class="l"><span class="ex">npm</span> install</span><span class="l"><span class="ex">npm</span> run dev                          <span class="co"># web en http://localhost:5173</span></span></code></pre></figure>
+    <div class="notas-lado">
+      <div class="cristal"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-terminal"/></svg></span><div><h3>Requisitos</h3><p>Node 22.12 o superior y Docker Desktop (o un PostgreSQL 16 instalado).</p></div></div>
+      <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Sin ficheros .env</h3><p>Los valores por defecto ya apuntan a la base de datos local.</p></div></div>
+      <div class="cristal"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-rama"/></svg></span><div><h3>Comprobado</h3><p>Probado desde un clon limpio del repositorio, con los datos de demo.</p></div></div>
+      <div class="cristal"><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-alerta"/></svg></span><div><h3>¿Algo falla?</h3><p>El README trae una tabla con los errores típicos y su solución.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Visión general de los tests -->
+<section class="diapo" aria-label="Visión general de los tests">
+  <p class="antetitulo">Testing</p>
+  <h2 class="titulo">315 tests en cinco capas</h2>
+  <div class="cristal tabla tabla-tests" style="margin-top: 32px">
+    <div class="fila cab"><span>Tipo</span><span>Herramientas</span><span>Qué comprueba</span><span class="num">Tests</span><span class="num">Tiempo</span></div>
+    <div class="fila"><span><i class="punto" style="--c:#5a7cff"></i>Unitarios · backend</span><span class="suave">Vitest + mocks</span><span class="suave">Servicios, motor de coincidencias, DTO sin nota privada, JWT y códigos de invitación</span><span class="num">91</span><span class="num suave">1 s</span></div>
+    <div class="fila"><span><i class="punto" style="--c:#7a6cff"></i>API · backend</span><span class="suave">Vitest + Supertest</span><span class="suave">Códigos HTTP, permisos de los tres roles, aislamiento entre centros, nota privada, límite de login y suspensión</span><span class="num">85</span><span class="num suave">8 s</span></div>
+    <div class="fila"><span><i class="punto" style="--c:#10b27f"></i>Integración · backend</span><span class="suave">Vitest + PostgreSQL real</span><span class="suave">Transacciones, aprobaciones simultáneas con <code>FOR UPDATE</code> y repositorios</span><span class="num">12</span><span class="num suave">1 s</span></div>
+    <div class="fila"><span><i class="punto" style="--c:#ff8650"></i>Unitarios · frontend</span><span class="suave">Vitest + jsdom</span><span class="suave">Router y guardas, sesión, cliente HTTP, componentes, gráficos, fotos y QR</span><span class="num">98</span><span class="num suave">2 s</span></div>
+    <div class="fila"><span><i class="punto" style="--c:#ec5592"></i>End-to-end</span><span class="suave">Playwright + axe-core</span><span class="suave">Flujos completos de los tres roles, permisos, alta por QR y accesibilidad WCAG 2.2 AA</span><span class="num">29</span><span class="num suave">1 min</span></div>
+  </div>
+  <figure class="codigo" style="margin-top: 26px" data-fuente="tests.sh" data-ruta="Terminal · ejecutar los tests" data-que="bash" data-tam="19"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta"><b>Terminal · ejecutar los tests</b></span><span class="que">bash</span></figcaption><pre style="--tam:19px"><code><span class="l"><span class="bu">cd</span> backend  <span class="kw">&amp;&amp;</span> <span class="ex">npm</span> test              <span class="co"># 188 tests: crea y migra su propia base de test</span></span><span class="l"><span class="bu">cd</span> frontend <span class="kw">&amp;&amp;</span> <span class="ex">npm</span> test              <span class="co"># 98 tests</span></span><span class="l"><span class="bu">cd</span> e2e      <span class="kw">&amp;&amp;</span> <span class="ex">npx</span> playwright test   <span class="co"># 29 tests: arranca la API y la web si no están en marcha</span></span><span class="l"><span class="ex">npx</span> playwright show-report           <span class="co"># informe HTML con cada paso</span></span></code></pre></figure>
+</section>
+
+<!-- Test unitario de frontend -->
+<section class="diapo" aria-label="Test unitario de frontend">
+  <p class="antetitulo">Testing · Unitario de frontend</p>
+  <h2 class="titulo">La guardia del router, probada sin navegador</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="test-router.ts" data-ruta="frontend/tests/router.test.ts" data-que="Vitest + jsdom" data-tam="20"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/tests/<b>router.test.ts</b></span><span class="que">Vitest + jsdom</span></figcaption><pre style="--tam:20px"><code><span class="l"><span class="fu">describe</span>(<span class="st">&#39;resolverGuardia&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span><span class="l">  <span class="kw">const</span> privada<span class="op">:</span> Ruta <span class="op">=</span> { ruta<span class="op">:</span> <span class="st">&#39;/perdidas&#39;</span><span class="op">,</span> roles<span class="op">:</span> [<span class="st">&#39;CLIENTE&#39;</span>] }<span class="op">;</span></span><span class="l"> </span><span class="l">  <span class="fu">it</span>(<span class="st">&#39;manda al login (con next) si no hay sesión&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span><span class="l">    <span class="fu">expect</span>(<span class="fu">resolverGuardia</span>(privada<span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&#39;/perdidas&#39;</span>))<span class="op">.</span><span class="fu">toEqual</span>({ permitido<span class="op">:</span> <span class="kw">false</span><span class="op">,</span> destino<span class="op">:</span> <span class="st">&#39;/login?next=%2Fperdidas&#39;</span> })<span class="op">;</span></span><span class="l">  })<span class="op">;</span></span><span class="l"> </span><span class="l">  <span class="fu">it</span>(<span class="st">&#39;devuelve 403 si el rol no está permitido&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span><span class="l">    <span class="fu">expect</span>(<span class="fu">resolverGuardia</span>(privada<span class="op">,</span> <span class="st">&#39;GESTOR&#39;</span>))<span class="op">.</span><span class="fu">toEqual</span>({ permitido<span class="op">:</span> <span class="kw">false</span><span class="op">,</span> destino<span class="op">:</span> <span class="st">&#39;/403&#39;</span> })<span class="op">;</span></span><span class="l">  })<span class="op">;</span></span><span class="l"> </span><span class="l">  <span class="fu">it</span>(<span class="st">&#39;permite el paso al rol correcto y a las rutas públicas&#39;</span><span class="op">,</span> () <span class="kw">=&gt;</span> {</span><span class="l">    <span class="fu">expect</span>(<span class="fu">resolverGuardia</span>(privada<span class="op">,</span> <span class="st">&#39;CLIENTE&#39;</span>))<span class="op">.</span><span class="fu">toEqual</span>({ permitido<span class="op">:</span> <span class="kw">true</span> })<span class="op">;</span></span><span class="l">    <span class="fu">expect</span>(<span class="fu">resolverGuardia</span>({ ruta<span class="op">:</span> <span class="st">&#39;/403&#39;</span> }<span class="op">,</span> <span class="kw">null</span>))<span class="op">.</span><span class="fu">toEqual</span>({ permitido<span class="op">:</span> <span class="kw">true</span> })<span class="op">;</span></span><span class="l">  })<span class="op">;</span></span><span class="l">})<span class="op">;</span></span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-rayo"/></svg>98 tests de frontend en 2 segundos</span><span class="chip peq"><svg class="ic"><use href="#i-monitor"/></svg>jsdom simula el DOM</span><span class="chip peq"><svg class="ic"><use href="#i-capas"/></svg>También sesión, cliente HTTP, componentes y QR</span></div>
+  </div>
+</section>
+
+<!-- Test de API -->
+<section class="diapo" aria-label="Test de API">
+  <p class="antetitulo">Testing · API</p>
+  <h2 class="titulo">La nota privada nunca llega a un cliente</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="test-api.ts" data-ruta="backend/tests/api/privacidad.api.test.ts" data-que="Vitest + Supertest" data-tam="21" data-col="1010" data-notas="2:Un objeto con una nota privada secreta|4:Petición HTTP real, como cliente|9:La respuesta es correcta…|10:…pero el secreto no aparece|11:…ni siquiera el nombre del campo"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/tests/api/<b>privacidad.api.test.ts</b></span><span class="que">Vitest + Supertest</span></figcaption><pre style="--tam:21px; --col:1010px"><code><span class="l"><span class="fu">it</span>(<span class="st">&#39;el listado público de hallazgos no filtra nota_privada&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> {</span><span class="l con-nota" style="--ini:471px">  <span class="cf">await</span> <span class="fu">crearHallazgoConSecreto</span>()<span class="op">;</span><span class="nota"><b>1</b>Un objeto con una nota privada secreta</span></span><span class="l"> </span><span class="l con-nota" style="--ini:446px">  <span class="kw">const</span> res <span class="op">=</span> <span class="cf">await</span> <span class="fu">request</span>(app)<span class="nota"><b>2</b>Petición HTTP real, como cliente</span></span><span class="l">    <span class="op">.</span><span class="fu">get</span>(<span class="st">&#39;/api/hallazgos&#39;</span>)</span><span class="l">    <span class="op">.</span><span class="fu">set</span>(<span class="st">&#39;Authorization&#39;</span><span class="op">,</span> <span class="vs">`Bearer </span><span class="sc">${</span>tokenCliente<span class="sc">}</span><span class="vs">`</span>)</span><span class="l">    <span class="op">.</span><span class="fu">set</span>(<span class="st">&#39;X-Entidad-Id&#39;</span><span class="op">,</span> entidadId)<span class="op">;</span></span><span class="l"> </span><span class="l con-nota" style="--ini:433px">  <span class="fu">expect</span>(res<span class="op">.</span><span class="at">status</span>)<span class="op">.</span><span class="fu">toBe</span>(<span class="dv">200</span>)<span class="op">;</span><span class="nota"><b>3</b>La respuesta es correcta…</span></span><span class="l con-nota" style="--ini:773px">  <span class="fu">expect</span>(<span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>(res<span class="op">.</span><span class="at">body</span>))<span class="op">.</span><span class="at">not</span><span class="op">.</span><span class="fu">toContain</span>(SECRETO)<span class="op">;</span><span class="nota"><b>4</b>…pero el secreto no aparece</span></span><span class="l con-nota" style="--ini:862px">  <span class="fu">expect</span>(<span class="bu">JSON</span><span class="op">.</span><span class="fu">stringify</span>(res<span class="op">.</span><span class="at">body</span>))<span class="op">.</span><span class="at">not</span><span class="op">.</span><span class="fu">toContain</span>(<span class="st">&#39;nota_privada&#39;</span>)<span class="op">;</span><span class="nota"><b>5</b>…ni siquiera el nombre del campo</span></span><span class="l">})<span class="op">;</span></span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-rayo"/></svg>85 tests de API en 8 segundos</span><span class="chip peq"><svg class="ic"><use href="#i-base"/></svg>Su propia base de test, creada y migrada sola</span><span class="chip peq"><svg class="ic"><use href="#i-escudo"/></svg>Las reglas críticas de AGENTS.md, una a una</span></div>
+  </div>
+</section>
+
+<!-- Test E2E -->
+<section class="diapo" aria-label="Test end-to-end">
+  <p class="antetitulo">Testing · End-to-end</p>
+  <h2 class="titulo">El ciclo completo, con dos navegadores a la vez</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="test-e2e.ts" data-ruta="e2e/specs/devolucion.spec.ts" data-que="Playwright · resumen de los pasos" data-tam="20" data-col="1050" data-notas="6:Gestor y cliente, cada uno con su sesión|11:Cada paso sale en el informe"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">e2e/specs/<b>devolucion.spec.ts</b></span><span class="que">Playwright · resumen de los pasos</span></figcaption><pre style="--tam:20px; --col:1050px"><code><span class="l"><span class="fu">test</span>(<span class="st">&#39;devolución completa de un objeto perdido&#39;</span><span class="op">,</span> <span class="kw">async</span> ({ browser }) <span class="kw">=&gt;</span> {</span><span class="l">  <span class="kw">const</span> id <span class="op">=</span> <span class="fu">idUnico</span>()<span class="op">;</span></span><span class="l">  <span class="kw">const</span> descripcionHallazgo <span class="op">=</span> <span class="vs">`Calculadora científica </span><span class="sc">${</span>id<span class="sc">}</span><span class="vs">`</span><span class="op">;</span></span><span class="l">  <span class="kw">const</span> notaPrivada <span class="op">=</span> <span class="vs">`Pegatina con el código </span><span class="sc">${</span>id<span class="sc">}</span><span class="vs"> en la tapa`</span><span class="op">;</span></span><span class="l"> </span><span class="l con-nota" style="--ini:666px">  <span class="kw">const</span> contextoGestor <span class="op">=</span> <span class="cf">await</span> browser<span class="op">.</span><span class="fu">newContext</span>()<span class="op">;</span><span class="nota"><b>1</b>Gestor y cliente, cada uno con su sesión</span></span><span class="l">  <span class="kw">const</span> contextoCliente <span class="op">=</span> <span class="cf">await</span> browser<span class="op">.</span><span class="fu">newContext</span>()<span class="op">;</span></span><span class="l">  <span class="kw">const</span> gestor <span class="op">=</span> <span class="cf">await</span> contextoGestor<span class="op">.</span><span class="fu">newPage</span>()<span class="op">;</span></span><span class="l">  <span class="kw">const</span> cliente <span class="op">=</span> <span class="cf">await</span> contextoCliente<span class="op">.</span><span class="fu">newPage</span>()<span class="op">;</span></span><span class="l"> </span><span class="l con-nota" style="--ini:1002px">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el gestor registra el objeto encontrado&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span><span class="nota"><b>2</b>Cada paso sale en el informe</span></span><span class="l">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el cliente reporta la pérdida y ve la coincidencia&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span></span><span class="l">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el cliente reclama el objeto con su prueba de propiedad&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span></span><span class="l">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el gestor compara con la nota privada y aprueba&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span></span><span class="l">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el cliente ve la reclamación aprobada&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span></span><span class="l">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el gestor confirma la entrega física&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span></span><span class="l">  <span class="cf">await</span> test<span class="op">.</span><span class="fu">step</span>(<span class="st">&#39;el caso queda resuelto para el cliente&#39;</span><span class="op">,</span> <span class="kw">async</span> () <span class="kw">=&gt;</span> { … })<span class="op">;</span></span><span class="l">})<span class="op">;</span></span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-rayo"/></svg>29 tests E2E en 1 minuto</span><span class="chip peq"><svg class="ic"><use href="#i-monitor"/></svg>Chromium contra la API y la web reales</span><span class="chip peq"><svg class="ic"><use href="#i-documento"/></svg>Capturas y traza de cada fallo</span></div>
+  </div>
+</section>
+
+<!-- Test de accesibilidad -->
+<section class="diapo" aria-label="Test de accesibilidad">
+  <p class="antetitulo">Testing · Accesibilidad</p>
+  <h2 class="titulo">Cada pantalla de cada rol, auditada con axe</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="test-a11y.ts" data-ruta="e2e/specs/accesibilidad.spec.ts" data-que="Playwright + axe-core" data-tam="20" data-col="1090" data-notas="1:Las normas WCAG 2.2 AA|8:Abre las tablas de los gráficos|13:axe revisa la página entera"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">e2e/specs/<b>accesibilidad.spec.ts</b></span><span class="que">Playwright + axe-core</span></figcaption><pre style="--tam:20px; --col:1090px"><code><span class="l con-nota" style="--ini:906px"><span class="kw">const</span> NORMAS <span class="op">=</span> [<span class="st">&#39;wcag2a&#39;</span><span class="op">,</span> <span class="st">&#39;wcag2aa&#39;</span><span class="op">,</span> <span class="st">&#39;wcag21a&#39;</span><span class="op">,</span> <span class="st">&#39;wcag21aa&#39;</span><span class="op">,</span> <span class="st">&#39;wcag22aa&#39;</span>]<span class="op">;</span><span class="nota"><b>1</b>Las normas WCAG 2.2 AA</span></span><span class="l"> </span><span class="l"><span class="kw">async</span> <span class="kw">function</span> <span class="fu">auditar</span>(page<span class="op">:</span> Page<span class="op">,</span> ruta<span class="op">:</span> <span class="dt">string</span>)<span class="op">:</span> <span class="bu">Promise</span><span class="op">&lt;</span><span class="dt">string</span>[]<span class="op">&gt;</span> {</span><span class="l">  <span class="cf">await</span> page<span class="op">.</span><span class="fu">goto</span>(ruta)<span class="op">;</span></span><span class="l">  <span class="cf">await</span> page<span class="op">.</span><span class="fu">waitForLoadState</span>(<span class="st">&#39;networkidle&#39;</span>)<span class="op">;</span></span><span class="l">  <span class="cf">await</span> <span class="fu">expect</span>(page<span class="op">.</span><span class="fu">locator</span>(<span class="st">&#39;h1&#39;</span>)<span class="op">.</span><span class="fu">first</span>())<span class="op">.</span><span class="fu">toBeVisible</span>()<span class="op">;</span></span><span class="l">  <span class="co">// Las vistas en tabla de los gráficos también se revisan.</span></span><span class="l con-nota" style="--ini:390px">  <span class="cf">await</span> page<span class="op">.</span><span class="fu">evaluate</span>(() <span class="kw">=&gt;</span> {<span class="nota"><b>2</b>Abre las tablas de los gráficos</span></span><span class="l">    <span class="bu">document</span><span class="op">.</span><span class="fu">querySelectorAll</span>(<span class="st">&#39;details&#39;</span>)<span class="op">.</span><span class="fu">forEach</span>((detalle) <span class="kw">=&gt;</span> {</span><span class="l">      detalle<span class="op">.</span><span class="at">open</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span></span><span class="l">    })<span class="op">;</span></span><span class="l">  })<span class="op">;</span></span><span class="l con-nota" style="--ini:978px">  <span class="kw">const</span> resultado <span class="op">=</span> <span class="cf">await</span> <span class="kw">new</span> <span class="fu">AxeBuilder</span>({ page })<span class="op">.</span><span class="fu">withTags</span>(NORMAS)<span class="op">.</span><span class="fu">analyze</span>()<span class="op">;</span><span class="nota"><b>3</b>axe revisa la página entera</span></span><span class="l">  <span class="cf">return</span> resultado<span class="op">.</span><span class="at">violations</span><span class="op">.</span><span class="fu">map</span>(</span><span class="l">    (v) <span class="kw">=&gt;</span> <span class="vs">`</span><span class="sc">${</span>ruta<span class="sc">}</span><span class="vs"> → </span><span class="sc">${</span>v<span class="op">.</span><span class="at">id</span><span class="sc">}</span><span class="vs"> (</span><span class="sc">${</span>v<span class="op">.</span><span class="at">impact</span> <span class="op">??</span> <span class="st">&#39;sin impacto&#39;</span><span class="sc">}</span><span class="vs">): </span><span class="sc">${</span>v<span class="op">.</span><span class="at">nodes</span><span class="op">.</span><span class="fu">map</span>((n) <span class="kw">=&gt;</span> n<span class="op">.</span><span class="at">target</span><span class="op">.</span><span class="fu">join</span>(<span class="st">&#39; &#39;</span>))<span class="op">.</span><span class="fu">join</span>(<span class="st">&#39; | &#39;</span>)<span class="sc">}</span><span class="vs">`</span><span class="op">,</span></span><span class="l">  )<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-check"/></svg>0 problemas de accesibilidad</span><span class="chip peq"><svg class="ic"><use href="#i-usuario"/></svg>Pantallas públicas, de cliente, de gestor y de superadmin</span><span class="chip peq"><svg class="ic"><use href="#i-ojo"/></svg>Contraste, etiquetas, foco y títulos</span></div>
+  </div>
+</section>
+
+<!-- Salida real y CI -->
+<section class="diapo" aria-label="Los tests en verde">
+  <p class="antetitulo">Testing · Resultado</p>
+  <h2 class="titulo">Todo en verde, también en GitHub Actions</h2>
+  <figure class="codigo" style="margin-top: 32px" data-fuente="salida-e2e.txt" data-ruta="Terminal · npx playwright test (salida abreviada)" data-que="ejecución real" data-tam="19"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta"><b>Terminal · npx playwright test (salida abreviada)</b></span><span class="que">ejecución real</span></figcaption><pre style="--tam:19px"><code><span class="l"><span class="co">Running 29 tests using 1 worker</span></span><span class="l"> <span class="ok">✓</span>   3 accesibilidad.spec.ts › pantallas del gestor sin problemas de accesibilidad <span class="co">(5.6s)</span></span><span class="l"> <span class="ok">✓</span>   5 configuracion-entidad.spec.ts › el superadmin crea una entidad y asigna un gestor <span class="co">(2.3s)</span></span><span class="l"> <span class="ok">✓</span>   7 devolucion.spec.ts › devolución completa de un objeto perdido <span class="co">(10.8s)</span></span><span class="l"> <span class="ok">✓</span>   8 devolucion.spec.ts › un cliente no puede reclamar dos veces el mismo objeto <span class="co">(3.3s)</span></span><span class="l"> <span class="ok">✓</span>  14 permisos.spec.ts › tras iniciar sesión vuelve a la página que se pedía <span class="co">(807ms)</span></span><span class="l"> <span class="ok">✓</span>  16 permisos.spec.ts › el login con contraseña incorrecta muestra un error y no entra <span class="co">(847ms)</span></span><span class="l"> <span class="ok">✓</span>  20 permisos.spec.ts › un cliente no puede entrar en las páginas del gestor <span class="co">(1.8s)</span></span><span class="l"> <span class="ok">✓</span>  25 permisos.spec.ts › la API rechaza (403) a un cliente aunque llame directamente al endpoint admin <span class="co">(1.3s)</span></span><span class="l"> <span class="ok">✓</span>  26 permisos.spec.ts › el cliente nunca recibe la nota privada de los hallazgos <span class="co">(1.4s)</span></span><span class="l"> <span class="ok">✓</span>  27 permisos.spec.ts › la navegación es SPA: los enlaces no recargan la página <span class="co">(1.6s)</span></span><span class="l"> <span class="ok">✓</span>  28 unirse.spec.ts › un cliente nuevo se une a un centro abriendo el enlace del QR <span class="co">(2.2s)</span></span><span class="l"> <span class="ok">✓</span>  29 unirse.spec.ts › un código erróneo muestra el error junto al campo <span class="co">(1.3s)</span></span><span class="l"><span class="ok fuerte"> 29 passed <span class="co">(59.4s)</span></span></span></code></pre></figure>
+  <div class="ci">
+    <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3 class="mono">backend</h3><p>Tipos y 188 tests contra PostgreSQL</p></div></div>
+    <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3 class="mono">frontend</h3><p>Tipos, 98 tests y build de producción</p></div></div>
+    <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3 class="mono">e2e</h3><p>29 tests en Chromium e informe HTML</p></div></div>
+    <div class="cristal"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-rama"/></svg></span><div><h3>En cada push</h3><p>Y en cada pull request, en todas las ramas</p></div></div>
+  </div>
+</section>
+
+<!-- 11. Calidad -->
+<section class="diapo" aria-label="Calidad">
+  <p class="antetitulo">Calidad</p>
+  <h2 class="titulo">Probado de punta a punta</h2>
+  <div class="calidad">
+    <div>
+      <div class="cifras">
+        <div class="cristal cifra"><strong>188</strong><p class="que">tests de backend</p><p class="como">Unitarios, de API y de integración</p></div>
+        <div class="cristal cifra"><strong>98</strong><p class="que">tests de frontend</p><p class="como">Vitest + jsdom</p></div>
+        <div class="cristal cifra"><strong>29</strong><p class="que">tests E2E</p><p class="como">Playwright, flujos completos en el navegador</p></div>
+        <div class="cristal cifra"><strong>0</strong><p class="que">fallos de accesibilidad</p><p class="como">WCAG 2.2 AA, auditado con axe-core</p></div>
+      </div>
+      <div class="proceso">
+        <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-rayo"/></svg></span><div><h3>Integración continua</h3><p>GitHub Actions: tipos, tests, build y E2E en cada push.</p></div></div>
+        <div class="cristal"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-documento"/></svg></span><div><h3>Proceso trazable</h3><p>Reglas en <code>AGENTS.md</code> y prompts en <code>promptsOrden.md</code>.</p></div></div>
+      </div>
+    </div>
+    <div class="moviles">
+      <div class="movil m1"><img src="img/16-movil-hallazgos.jpg" alt="Cliente en el móvil"></div>
+      <div class="movil m2"><img src="img/17-movil-estadisticas.jpg" alt="Gestor en el móvil"></div>
+      <p>Responsive: del móvil al escritorio</p>
+    </div>
+  </div>
+</section>
+
+<!-- Capítulo 3 · Stack y arquitectura -->
+<section class="diapo capitulo" id="cap-stack" data-seccion="3 · Stack y arquitectura" aria-label="Parte 3: stack y arquitectura">
+  <div class="rejilla-cap">
+    <div>
+      <p class="num-cap degradado-texto">03</p>
+      <h2>Stack y arquitectura</h2>
+      <p class="entradilla">Qué usamos, cómo se reparte el trabajo entre las piezas y el código que lo sostiene.</p>
+    </div>
+    <aside class="cristal cap-lista">
+      <h3>En esta parte</h3>
+      <ul class="lista-check">
+        <li>El stack y dónde está desplegado</li>
+        <li>Frontend: una SPA sin frameworks</li>
+        <li>Backend: guardias, servicios y repositorios</li>
+        <li>Base de datos y seguridad</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- Stack -->
+<section class="diapo" aria-label="Stack tecnológico">
+  <p class="antetitulo">Stack tecnológico</p>
+  <h2 class="titulo">Lo justo para cada pieza</h2>
+  <div class="pila centro">
+    <article class="cristal"><div class="cabeza"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-monitor"/></svg></span><h3>Frontend</h3></div><div class="etiquetas"><span class="etiq">TypeScript 5.9</span><span class="etiq">Vite 7</span><span class="etiq">Tailwind CSS 4</span></div><p>TypeScript nativo, como pide el enunciado. Vite compila al instante y Tailwind da el estilo sin componentes ajenos.</p></article>
+    <article class="cristal"><div class="cabeza"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-servidor"/></svg></span><h3>Backend</h3></div><div class="etiquetas"><span class="etiq">Node.js</span><span class="etiq">Express 5</span><span class="etiq">Zod 4</span><span class="etiq">pg</span></div><p>API REST por capas. Zod valida cada petición y <span class="cod">pg</span> ejecuta SQL siempre parametrizado.</p></article>
+    <article class="cristal"><div class="cabeza"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-escudo"/></svg></span><h3>Seguridad</h3></div><div class="etiquetas"><span class="etiq">JWT</span><span class="etiq">bcrypt</span><span class="etiq">helmet</span><span class="etiq">rate-limit</span><span class="etiq">Google OAuth2</span></div><p>Sesión sin estado, contraseñas cifradas, cabeceras seguras y freno a la fuerza bruta.</p></article>
+    <article class="cristal"><div class="cabeza"><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-base"/></svg></span><h3>Base de datos</h3></div><div class="etiquetas"><span class="etiq">PostgreSQL 16</span><span class="etiq">Migraciones SQL</span></div><p>Relaciones claras entre centros, objetos y reclamaciones, y transacciones con bloqueo de filas.</p></article>
+    <article class="cristal"><div class="cabeza"><span class="icono peq tono-rosa"><svg class="ic"><use href="#i-check"/></svg></span><h3>Tests</h3></div><div class="etiquetas"><span class="etiq">Vitest</span><span class="etiq">Supertest</span><span class="etiq">jsdom</span><span class="etiq">Playwright</span><span class="etiq">axe-core</span></div><p>Un mismo ejecutor para backend y frontend, y un navegador real para los E2E.</p></article>
+    <article class="cristal"><div class="cabeza"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-rayo"/></svg></span><h3>Despliegue</h3></div><div class="etiquetas"><span class="etiq">Vercel</span><span class="etiq">Render · Docker</span><span class="etiq">Neon</span><span class="etiq">GitHub Actions</span></div><p>Capas gratuitas, despliegue automático al subir cambios e integración continua.</p></article>
+  </div>
+</section>
+
+<!-- 9. Arquitectura -->
+<section class="diapo" aria-label="Arquitectura">
+  <p class="antetitulo">Arquitectura</p>
+  <h2 class="titulo">Tres piezas, desplegadas por separado</h2>
+  <div class="centro">
+  <div class="arquitectura">
+    <article class="cristal capa">
+      <div class="cabeza"><span class="icono tono-cielo"><svg class="ic"><use href="#i-monitor"/></svg></span><div><h3>Frontend</h3><p class="subt">SPA en TypeScript puro</p></div></div>
+      <ul>
+        <li>Vite + Tailwind CSS</li>
+        <li>Router propio (History API) con guardas por rol</li>
+        <li>Componentes: funciones que devuelven nodos del DOM</li>
+      </ul>
+      <p class="despliegue"><span>Vercel</span></p>
+    </article>
+    <div class="flecha"><svg class="ic"><use href="#i-flecha-larga"/></svg>HTTPS · JSON<br>JWT + X-Entidad-Id</div>
+    <article class="cristal capa">
+      <div class="cabeza"><span class="icono tono-marca"><svg class="ic"><use href="#i-servidor"/></svg></span><div><h3>API REST</h3><p class="subt">Node + Express 5</p></div></div>
+      <ul>
+        <li>Capas: routes → service → repository</li>
+        <li>Validación con Zod</li>
+        <li>JWT y Google OAuth2</li>
+      </ul>
+      <p class="despliegue"><span>Render · Docker</span></p>
+    </article>
+    <div class="flecha"><svg class="ic"><use href="#i-flecha-larga"/></svg>SQL<br>parametrizado</div>
+    <article class="cristal capa">
+      <div class="cabeza"><span class="icono tono-verde"><svg class="ic"><use href="#i-base"/></svg></span><div><h3>Base de datos</h3><p class="subt">PostgreSQL</p></div></div>
+      <ul>
+        <li>Migraciones SQL versionadas</li>
+        <li>Restricciones, índices y enums</li>
+        <li>Datos de demo con fotos</li>
+      </ul>
+      <p class="despliegue"><span>Neon</span></p>
+    </article>
+  </div>
+  <div class="principios">
+    <span class="chip">Sin frameworks de interfaz</span>
+    <span class="chip">TypeScript estricto, sin <span class="mono">any</span></span>
+    <span class="chip">Todo cuelga de <span class="mono">entidad_id</span></span>
+    <span class="chip">Sin <span class="mono">innerHTML</span></span>
+  </div>
+  </div>
+</section>
+
+<!-- Frontend: h() -->
+<section class="diapo" aria-label="Componentes sin frameworks">
+  <p class="antetitulo">Arquitectura · Frontend</p>
+  <h2 class="titulo">Componentes: funciones que devuelven nodos</h2>
+  <figure class="codigo" style="margin-top: 30px" data-fuente="h.ts" data-ruta="frontend/src/components/ui.ts" data-que="frontend · h()" data-tam="19" data-col="1010" data-notas="6:Crea el nodo real del DOM|9:onClick se convierte en addEventListener|11:class va a className|19:El texto entra como texto: sin innerHTML, sin XSS"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/src/components/<b>ui.ts</b></span><span class="que">frontend · h()</span></figcaption><pre style="--tam:19px; --col:1010px"><code><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">h</span><span class="op">&lt;</span>K <span class="kw">extends</span> <span class="kw">keyof</span> HTMLElementTagNameMap<span class="op">&gt;</span>(</span><span class="l">  etiqueta<span class="op">:</span> K<span class="op">,</span></span><span class="l">  atributos<span class="op">:</span> <span class="bu">Record</span><span class="op">&lt;</span><span class="dt">string</span><span class="op">,</span> ValorAtributo<span class="op">&gt;</span> <span class="op">=</span> {}<span class="op">,</span></span><span class="l">  <span class="op">...</span>hijos<span class="op">:</span> <span class="bu">Array</span><span class="op">&lt;</span>Hijo <span class="op">|</span> Hijo[]<span class="op">&gt;</span></span><span class="l">)<span class="op">:</span> HTMLElementTagNameMap[K] {</span><span class="l con-nota" style="--ini:634px">  <span class="kw">const</span> elemento <span class="op">=</span> <span class="bu">document</span><span class="op">.</span><span class="fu">createElement</span>(etiqueta)<span class="op">;</span><span class="nota"><b>1</b>Crea el nodo real del DOM</span></span><span class="l">  <span class="cf">for</span> (<span class="kw">const</span> [nombre<span class="op">,</span> valor] <span class="kw">of</span> <span class="bu">Object</span><span class="op">.</span><span class="fu">entries</span>(atributos)) {</span><span class="l">    <span class="cf">if</span> (valor <span class="op">===</span> <span class="kw">null</span> <span class="op">||</span> valor <span class="op">===</span> <span class="kw">undefined</span> <span class="op">||</span> valor <span class="op">===</span> <span class="kw">false</span>) <span class="cf">continue</span><span class="op">;</span></span><span class="l con-nota" style="--ini:475px">    <span class="cf">if</span> (<span class="kw">typeof</span> valor <span class="op">===</span> <span class="st">&#39;function&#39;</span>) {<span class="nota"><b>2</b>onClick se convierte en addEventListener</span></span><span class="l">      elemento<span class="op">.</span><span class="fu">addEventListener</span>(nombre<span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">^</span><span class="ss">on/</span><span class="op">,</span> <span class="st">&#39;&#39;</span>)<span class="op">.</span><span class="fu">toLowerCase</span>()<span class="op">,</span> valor)<span class="op">;</span></span><span class="l con-nota" style="--ini:452px">    } <span class="cf">else</span> <span class="cf">if</span> (nombre <span class="op">===</span> <span class="st">&#39;class&#39;</span>) {<span class="nota"><b>3</b>class va a className</span></span><span class="l">      elemento<span class="op">.</span><span class="at">className</span> <span class="op">=</span> <span class="bu">String</span>(valor)<span class="op">;</span></span><span class="l">    } <span class="cf">else</span> {</span><span class="l">      elemento<span class="op">.</span><span class="fu">setAttribute</span>(nombre<span class="op">,</span> valor <span class="op">===</span> <span class="kw">true</span> <span class="op">?</span> <span class="st">&#39;&#39;</span> <span class="op">:</span> <span class="bu">String</span>(valor))<span class="op">;</span></span><span class="l">    }</span><span class="l">  }</span><span class="l">  <span class="cf">for</span> (<span class="kw">const</span> hijo <span class="kw">of</span> hijos<span class="op">.</span><span class="fu">flat</span>()) {</span><span class="l">    <span class="cf">if</span> (hijo <span class="op">===</span> <span class="kw">null</span> <span class="op">||</span> hijo <span class="op">===</span> <span class="kw">undefined</span> <span class="op">||</span> hijo <span class="op">===</span> <span class="kw">false</span>) <span class="cf">continue</span><span class="op">;</span></span><span class="l con-nota" style="--ini:771px">    elemento<span class="op">.</span><span class="fu">append</span>(hijo <span class="kw">instanceof</span> <span class="bu">Node</span> <span class="op">?</span> hijo <span class="op">:</span> <span class="bu">String</span>(hijo))<span class="op">;</span><span class="nota"><b>4</b>El texto entra como texto: sin innerHTML, sin XSS</span></span><span class="l">  }</span><span class="l">  <span class="cf">return</span> elemento<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+</section>
+
+<!-- Frontend: router -->
+<section class="diapo" aria-label="Router propio">
+  <p class="antetitulo">Arquitectura · Frontend</p>
+  <h2 class="titulo">Un router propio sobre la History API</h2>
+  <figure class="codigo" style="margin-top: 30px" data-fuente="router.ts" data-ruta="frontend/src/core/router.ts" data-que="frontend · Router" data-tam="19" data-col="1150" data-notas="1:Un solo listener para toda la app|9:Los enlaces externos, como siempre|10:No se recarga la página|18:Cambia la URL con la History API|20:Pinta la vista (y popstate, al volver)"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/src/core/<b>router.ts</b></span><span class="que">frontend · Router</span></figcaption><pre style="--tam:19px; --col:1150px"><code><span class="l con-nota" style="--ini:714px"><span class="kw">private</span> <span class="kw">readonly</span> alPulsar <span class="op">=</span> (evento<span class="op">:</span> <span class="bu">MouseEvent</span>)<span class="op">:</span> <span class="dt">void</span> <span class="kw">=&gt;</span> {<span class="nota"><b>1</b>Un solo listener para toda la app</span></span><span class="l">  <span class="co">// … se ignoran los clics con Ctrl, ⌘, Mayús o Alt y los que no son del botón principal</span></span><span class="l">  <span class="kw">const</span> objetivo <span class="op">=</span> evento<span class="op">.</span><span class="at">target</span><span class="op">;</span></span><span class="l">  <span class="cf">if</span> (<span class="op">!</span>(objetivo <span class="kw">instanceof</span> <span class="bu">Element</span>)) <span class="cf">return</span><span class="op">;</span></span><span class="l">  <span class="kw">const</span> enlace <span class="op">=</span> objetivo<span class="op">.</span><span class="fu">closest</span>(<span class="st">&#39;a&#39;</span>)<span class="op">;</span></span><span class="l">  <span class="cf">if</span> (<span class="op">!</span>enlace <span class="op">||</span> <span class="op">!</span>enlace<span class="op">.</span><span class="fu">hasAttribute</span>(<span class="st">&#39;href&#39;</span>)) <span class="cf">return</span><span class="op">;</span></span><span class="l">  <span class="cf">if</span> ((enlace<span class="op">.</span><span class="at">target</span> <span class="op">&amp;&amp;</span> enlace<span class="op">.</span><span class="at">target</span> <span class="op">!==</span> <span class="st">&#39;_self&#39;</span>) <span class="op">||</span> enlace<span class="op">.</span><span class="fu">hasAttribute</span>(<span class="st">&#39;download&#39;</span>)) <span class="cf">return</span><span class="op">;</span></span><span class="l">  <span class="kw">const</span> url <span class="op">=</span> <span class="kw">new</span> <span class="fu">URL</span>(enlace<span class="op">.</span><span class="at">href</span><span class="op">,</span> <span class="bu">window</span><span class="op">.</span><span class="at">location</span><span class="op">.</span><span class="at">href</span>)<span class="op">;</span></span><span class="l con-nota" style="--ini:634px">  <span class="cf">if</span> (url<span class="op">.</span><span class="at">origin</span> <span class="op">!==</span> <span class="bu">window</span><span class="op">.</span><span class="at">location</span><span class="op">.</span><span class="at">origin</span>) <span class="cf">return</span><span class="op">;</span><span class="nota"><b>2</b>Los enlaces externos, como siempre</span></span><span class="l con-nota" style="--ini:338px">  evento<span class="op">.</span><span class="fu">preventDefault</span>()<span class="op">;</span><span class="nota"><b>3</b>No se recarga la página</span></span><span class="l">  <span class="kw">void</span> <span class="kw">this</span><span class="op">.</span><span class="fu">navegar</span>(url<span class="op">.</span><span class="at">pathname</span> <span class="op">+</span> url<span class="op">.</span><span class="at">search</span>)<span class="op">;</span></span><span class="l">}<span class="op">;</span></span><span class="l"> </span><span class="l"><span class="fu">navegar</span>(destino<span class="op">:</span> <span class="dt">string</span><span class="op">,</span> opciones<span class="op">:</span> OpcionesNavegacion <span class="op">=</span> {})<span class="op">:</span> <span class="bu">Promise</span><span class="op">&lt;</span><span class="dt">void</span><span class="op">&gt;</span> {</span><span class="l">  <span class="kw">const</span> actual <span class="op">=</span> <span class="bu">window</span><span class="op">.</span><span class="at">location</span><span class="op">.</span><span class="at">pathname</span> <span class="op">+</span> <span class="bu">window</span><span class="op">.</span><span class="at">location</span><span class="op">.</span><span class="at">search</span><span class="op">;</span></span><span class="l">  <span class="cf">if</span> (opciones<span class="op">.</span><span class="at">reemplazar</span> <span class="op">||</span> destino <span class="op">===</span> actual) {</span><span class="l">    <span class="bu">window</span><span class="op">.</span><span class="at">history</span><span class="op">.</span><span class="fu">replaceState</span>(<span class="kw">null</span><span class="op">,</span> <span class="st">&#39;&#39;</span><span class="op">,</span> destino)<span class="op">;</span></span><span class="l con-nota" style="--ini:155px">  } <span class="cf">else</span> {<span class="nota"><b>4</b>Cambia la URL con la History API</span></span><span class="l">    <span class="bu">window</span><span class="op">.</span><span class="at">history</span><span class="op">.</span><span class="fu">pushState</span>(<span class="kw">null</span><span class="op">,</span> <span class="st">&#39;&#39;</span><span class="op">,</span> destino)<span class="op">;</span></span><span class="l con-nota" style="--ini:76px">  }<span class="nota"><b>5</b>Pinta la vista (y popstate, al volver)</span></span><span class="l">  <span class="cf">return</span> <span class="kw">this</span><span class="op">.</span><span class="fu">renderizar</span>()<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+</section>
+
+<!-- Frontend: rutas y cliente HTTP -->
+<section class="diapo" aria-label="Rutas y cliente HTTP">
+  <p class="antetitulo">Arquitectura · Frontend</p>
+  <h2 class="titulo">Rutas declarativas y un único cliente HTTP</h2>
+  <div class="columna-codigo" style="margin-top: 30px">
+    <figure class="codigo" data-fuente="rutas.ts" data-ruta="frontend/src/core/rutas.ts" data-que="qué rol entra en cada pantalla" data-tam="19"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/src/core/<b>rutas.ts</b></span><span class="que">qué rol entra en cada pantalla</span></figcaption><pre style="--tam:19px"><code><span class="l"><span class="im">export</span> <span class="kw">const</span> rutas<span class="op">:</span> Ruta[] <span class="op">=</span> [</span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/&#39;</span><span class="op">,</span> redirigir<span class="op">:</span> rutaInicio }<span class="op">,</span></span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/login&#39;</span><span class="op">,</span> vista<span class="op">:</span> vistaLogin<span class="op">,</span> titulo<span class="op">:</span> <span class="st">&#39;Iniciar sesión&#39;</span><span class="op">,</span> soloInvitados<span class="op">:</span> <span class="kw">true</span> }<span class="op">,</span></span><span class="l">  <span class="co">// CLIENTE</span></span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/perdidas&#39;</span><span class="op">,</span> vista<span class="op">:</span> vistaMisPerdidas<span class="op">,</span> titulo<span class="op">:</span> <span class="st">&#39;Mis pérdidas&#39;</span><span class="op">,</span> roles<span class="op">:</span> [<span class="st">&#39;CLIENTE&#39;</span>] }<span class="op">,</span></span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/unirse/:codigo&#39;</span><span class="op">,</span> vista<span class="op">:</span> vistaUnirse<span class="op">,</span> titulo<span class="op">:</span> <span class="st">&#39;Unirse a un centro&#39;</span><span class="op">,</span> roles<span class="op">:</span> [<span class="st">&#39;CLIENTE&#39;</span>] }<span class="op">,</span></span><span class="l">  <span class="co">// GESTOR</span></span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/gestor/reclamaciones/:id&#39;</span><span class="op">,</span> vista<span class="op">:</span> vistaDetalleReclamacion<span class="op">,</span> titulo<span class="op">:</span> <span class="st">&#39;Revisar reclamación&#39;</span><span class="op">,</span> roles<span class="op">:</span> [<span class="st">&#39;GESTOR&#39;</span>] }<span class="op">,</span></span><span class="l">  <span class="co">// SUPERADMIN</span></span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/admin&#39;</span><span class="op">,</span> vista<span class="op">:</span> vistaSuperAdminPanel<span class="op">,</span> titulo<span class="op">:</span> <span class="st">&#39;Administración&#39;</span><span class="op">,</span> roles<span class="op">:</span> [<span class="st">&#39;SUPERADMIN&#39;</span>] }<span class="op">,</span></span><span class="l">  <span class="co">// … (20 rutas en total)</span></span><span class="l">  { ruta<span class="op">:</span> <span class="st">&#39;/403&#39;</span><span class="op">,</span> vista<span class="op">:</span> vista403<span class="op">,</span> titulo<span class="op">:</span> <span class="st">&#39;Acceso denegado&#39;</span> }<span class="op">,</span></span><span class="l">]<span class="op">;</span></span></code></pre></figure>
+    <figure class="codigo" data-fuente="peticion.ts" data-ruta="frontend/src/core/apiClient.ts" data-que="toda llamada a la API pasa por aquí" data-tam="19" data-col="920" data-notas="2:El token de la sesión|5:El centro activo del cliente"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/src/core/<b>apiClient.ts</b></span><span class="que">toda llamada a la API pasa por aquí</span></figcaption><pre style="--tam:19px; --col:920px"><code><span class="l"><span class="kw">const</span> sesion <span class="op">=</span> <span class="fu">obtenerSesion</span>()<span class="op">;</span></span><span class="l con-nota" style="--ini:760px"><span class="cf">if</span> (sesion) cabeceras<span class="op">.</span><span class="at">Authorization</span> <span class="op">=</span> <span class="vs">`Bearer </span><span class="sc">${</span>sesion<span class="op">.</span><span class="at">token</span><span class="sc">}</span><span class="vs">`</span><span class="op">;</span><span class="nota"><b>1</b>El token de la sesión</span></span><span class="l"> </span><span class="l"><span class="co">// El CLIENTE envía su entidad activa; el GESTOR la lleva en su propio JWT.</span></span><span class="l con-nota" style="--ini:486px"><span class="kw">const</span> entidad <span class="op">=</span> <span class="fu">obtenerEntidadActiva</span>()<span class="op">;</span><span class="nota"><b>2</b>El centro activo del cliente</span></span><span class="l"><span class="cf">if</span> (entidad) cabeceras[<span class="st">&#39;X-Entidad-Id&#39;</span>] <span class="op">=</span> entidad<span class="op">.</span><span class="at">id</span><span class="op">;</span></span></code></pre></figure>
+  </div>
+</section>
+
+<!-- Backend: una petición por dentro -->
+<section class="diapo" aria-label="Una petición por dentro">
+  <p class="antetitulo">Arquitectura · Backend</p>
+  <h2 class="titulo">Una petición, de principio a fin</h2>
+  <figure class="codigo" style="margin-top: 32px" data-fuente="ruta.ts" data-ruta="backend/src/reclamaciones/reclamaciones.routes.ts" data-que="backend · ruta" data-tam="20" data-col="1000" data-notas="2:El usuario del JWT|3:El superadmin no se limita a un centro|5:La ruta solo responde: decide el servicio"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/reclamaciones/<b>reclamaciones.routes.ts</b></span><span class="que">backend · ruta</span></figcaption><pre style="--tam:20px; --col:1000px"><code><span class="l">reclamacionesRouter<span class="op">.</span><span class="fu">post</span>(<span class="st">&#39;/:id/aprobar&#39;</span><span class="op">,</span> <span class="fu">requireRole</span>(<span class="st">&#39;GESTOR&#39;</span><span class="op">,</span> <span class="st">&#39;SUPERADMIN&#39;</span>)<span class="op">,</span> <span class="fu">requireTenantAccess</span>()<span class="op">,</span> <span class="kw">async</span> (req<span class="op">,</span> res) <span class="kw">=&gt;</span> {</span><span class="l con-nota" style="--ini:342px">  <span class="kw">const</span> auth <span class="op">=</span> req<span class="op">.</span><span class="at">auth</span><span class="op">!;</span><span class="nota"><b>1</b>El usuario del JWT</span></span><span class="l con-nota" style="--ini:882px">  <span class="kw">const</span> entidadId <span class="op">=</span> auth<span class="op">.</span><span class="at">rol</span> <span class="op">===</span> <span class="st">&#39;SUPERADMIN&#39;</span> <span class="op">?</span> <span class="kw">null</span> <span class="op">:</span> auth<span class="op">.</span><span class="at">entidadId</span><span class="op">;</span><span class="nota"><b>2</b>El superadmin no se limita a un centro</span></span><span class="l">  <span class="kw">const</span> reclamacion <span class="op">=</span> <span class="cf">await</span> reclamacionesService<span class="op">.</span><span class="fu">aprobarReclamacion</span>(<span class="fu">param</span>(req<span class="op">,</span> <span class="st">&#39;id&#39;</span>)<span class="op">,</span> entidadId)<span class="op">;</span></span><span class="l con-nota" style="--ini:330px">  res<span class="op">.</span><span class="fu">json</span>(reclamacion)<span class="op">;</span><span class="nota"><b>3</b>La ruta solo responde: decide el servicio</span></span><span class="l">})<span class="op">;</span></span></code></pre></figure>
+  <p class="rotulo-bloque">Por dónde pasa una petición protegida</p>
+  <div class="tuberia">
+    <div class="cristal etapa"><b>1</b><span class="mono">helmet · cors</span><p>Cabeceras seguras y orígenes permitidos</p></div>
+    <div class="cristal etapa"><b>2</b><span class="mono">express.json</span><p>Cuerpo de 2 MB como máximo</p></div>
+    <div class="cristal etapa"><b>3</b><span class="mono">autenticar</span><p>Verifica el JWT</p></div>
+    <div class="cristal etapa"><b>4</b><span class="mono">requireRole</span><p>¿Su rol puede hacerlo?</p></div>
+    <div class="cristal etapa"><b>5</b><span class="mono">requireTenant<wbr>Access</span><p>¿Es su centro? ¿Está activo?</p></div>
+    <div class="cristal etapa"><b>6</b><span class="mono">schema.parse</span><p>Zod valida la entrada</p></div>
+    <div class="cristal etapa"><b>7</b><span class="mono">servicio → repositorio</span><p>Reglas de negocio y SQL parametrizado</p></div>
+  </div>
+  <div class="cristal aviso" style="margin-top: 30px"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-escudo"/></svg></span><p>Si una guardia falla, la cadena se corta ahí. Un único <span class="cod">manejadorErrores</span> traduce cada fallo a <span class="cod">400</span>, <span class="cod">401</span>, <span class="cod">403</span>, <span class="cod">404</span>, <span class="cod">409</span> o <span class="cod">413</span>, y nunca enseña el error interno.</p></div>
+</section>
+
+<!-- Backend: aislamiento entre centros -->
+<section class="diapo" aria-label="Aislamiento entre centros">
+  <p class="antetitulo">Arquitectura · Backend</p>
+  <h2 class="titulo">Cada centro, aislado de los demás</h2>
+  <figure class="codigo" style="margin-top: 30px" data-fuente="tenant.ts" data-ruta="backend/src/auth/auth.middleware.ts" data-que="backend · requireTenantAccess()" data-tam="21" data-col="1100" data-notas="1:El GESTOR no elige: su centro va en el JWT|3:El cliente dice en qué centro está…|5:…y se comprueba en la base de datos|6:No es miembro: 403|10:Centro suspendido: 403 y aviso|19:Desde aquí, todo filtra por este centro"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/auth/<b>auth.middleware.ts</b></span><span class="que">backend · requireTenantAccess()</span></figcaption><pre style="--tam:21px; --col:1100px"><code><span class="l con-nota" style="--ini:950px"><span class="co">// CLIENTE: la entidad activa llega en la cabecera `X-Entidad-Id` y debe</span><span class="nota"><b>1</b>El GESTOR no elige: su centro va en el JWT</span></span><span class="l"><span class="co">// ser una de las entidades a las que el usuario está vinculado.</span></span><span class="l con-nota" style="--ini:597px"><span class="kw">const</span> cabecera <span class="op">=</span> req<span class="op">.</span><span class="fu">header</span>(<span class="st">&#39;X-Entidad-Id&#39;</span>)<span class="op">;</span><span class="nota"><b>2</b>El cliente dice en qué centro está…</span></span><span class="l"><span class="co">// … sin cabecera o con un id mal formado: 400</span></span><span class="l con-nota" style="--ini:799px"><span class="kw">const</span> acceso <span class="op">=</span> <span class="cf">await</span> <span class="fu">estadoAcceso</span>(auth<span class="op">.</span><span class="at">usuarioId</span><span class="op">,</span> cabecera)<span class="op">;</span><span class="nota"><b>3</b>…y se comprueba en la base de datos</span></span><span class="l con-nota" style="--ini:320px"><span class="cf">if</span> (<span class="op">!</span>acceso<span class="op">.</span><span class="at">miembro</span>) {<span class="nota"><b>4</b>No es miembro: 403</span></span><span class="l">  <span class="fu">next</span>(<span class="kw">new</span> <span class="fu">ForbiddenError</span>(<span class="st">&#39;No tienes acceso a esta entidad&#39;</span>))<span class="op">;</span></span><span class="l">  <span class="cf">return</span><span class="op">;</span></span><span class="l">}</span><span class="l con-nota" style="--ini:307px"><span class="cf">if</span> (<span class="op">!</span>acceso<span class="op">.</span><span class="at">activa</span>) {<span class="nota"><b>5</b>Centro suspendido: 403 y aviso</span></span><span class="l">  <span class="fu">next</span>(</span><span class="l">    <span class="kw">new</span> <span class="fu">ForbiddenError</span>(</span><span class="l">      <span class="st">&#39;Este centro está suspendido temporalmente. Elige otro o vuelve más tarde.&#39;</span><span class="op">,</span></span><span class="l">      ENTIDAD_SUSPENDIDA<span class="op">,</span></span><span class="l">    )<span class="op">,</span></span><span class="l">  )<span class="op">;</span></span><span class="l">  <span class="cf">return</span><span class="op">;</span></span><span class="l">}</span><span class="l con-nota" style="--ini:370px">auth<span class="op">.</span><span class="at">entidadId</span> <span class="op">=</span> cabecera<span class="op">;</span><span class="nota"><b>6</b>Desde aquí, todo filtra por este centro</span></span><span class="l"><span class="fu">next</span>()<span class="op">;</span></span></code></pre></figure>
+</section>
+
+<!-- Backend: nota privada -->
+<section class="diapo" aria-label="La nota privada no sale del servidor">
+  <p class="antetitulo">Arquitectura · Backend</p>
+  <h2 class="titulo">La nota privada no sale del servidor</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="dto.ts" data-ruta="backend/src/dto/hallazgo.dto.ts" data-que="backend · aHallazgoPublico()" data-tam="22" data-col="1130" data-notas="3:Se aparta la nota y se devuelve el resto"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/dto/<b>hallazgo.dto.ts</b></span><span class="que">backend · aHallazgoPublico()</span></figcaption><pre style="--tam:22px; --col:1130px"><code><span class="l"><span class="co">/** Sanitiza un hallazgo eliminando la nota privada antes de exponerlo. */</span></span><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">aHallazgoPublico</span>(hallazgo<span class="op">:</span> HallazgoEntity)<span class="op">:</span> HallazgoPublicoDTO {</span><span class="l con-nota" style="--ini:822px">  <span class="kw">const</span> { nota_privada<span class="op">:</span> _ignorada<span class="op">,</span> <span class="op">...</span>publico } <span class="op">=</span> hallazgo<span class="op">;</span><span class="nota"><b>1</b>Se aparta la nota y se devuelve el resto</span></span><span class="l">  <span class="cf">return</span> publico<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+  <div class="tres-pasos">
+    <div class="cristal"><span class="num">1</span><h3>El gestor la escribe</h3><p>Al registrar el objeto anota un detalle que solo conoce el dueño. Solo él la ve en su panel.</p></div>
+    <div class="cristal"><span class="num">2</span><h3>El servicio la quita</h3><p>Toda respuesta para un cliente pasa por <span class="cod">aHallazgoPublico()</span>, también las coincidencias.</p></div>
+    <div class="cristal"><span class="num">3</span><h3>Un test lo vigila</h3><p><span class="cod">privacidad.api.test.ts</span> busca el secreto en cada respuesta, en cada push.</p></div>
+  </div>
+  </div>
+</section>
+
+<!-- Base de datos -->
+<section class="diapo" aria-label="Modelo de datos">
+  <p class="antetitulo">Arquitectura · Base de datos</p>
+  <h2 class="titulo">Todo cuelga de un centro</h2>
+  <div class="er">
+    <svg class="lineas" viewBox="0 0 1680 616" aria-hidden="true">
+      <path class="gestor" d="M120 40 V14 H1110 V40"/>
+      <path d="M330 144 H450"/>
+      <path d="M780 144 H900"/>
+      <path d="M1230 144 H1350"/>
+      <path d="M165 248 V340"/>
+      <path d="M285 248 V294 H600 V340"/>
+      <path d="M1065 248 V340"/>
+      <path d="M330 459 H450"/>
+      <path d="M900 459 H810"/>
+    </svg>
+    <div class="cristal tabla-er" style="left: 0; top: 40px; width: 330px"><h3><svg class="ic"><use href="#i-usuario"/></svg>usuarios</h3><ul><li>id<i>PK</i></li><li>email</li><li>rol</li><li>google_id</li><li class="ent">entidad_id<i>FK</i></li></ul></div>
+    <div class="cristal tabla-er" style="left: 450px; top: 85px; width: 330px"><h3><svg class="ic"><use href="#i-capas"/></svg>usuarios_entidades</h3><ul><li>usuario_id<i>PK · FK</i></li><li class="ent">entidad_id<i>PK · FK</i></li></ul></div>
+    <div class="cristal tabla-er" style="left: 900px; top: 40px; width: 330px"><h3><svg class="ic"><use href="#i-etiqueta"/></svg>entidades</h3><ul><li>id<i>PK</i></li><li>nombre</li><li>tipo</li><li>slug</li><li>activa</li></ul></div>
+    <div class="cristal tabla-er" style="left: 1350px; top: 70px; width: 330px"><h3><svg class="ic"><use href="#i-ubicacion"/></svg>zonas</h3><ul><li>id<i>PK</i></li><li class="ent">entidad_id<i>FK</i></li><li>nombre</li></ul></div>
+    <div class="cristal tabla-er" style="left: 0; top: 340px; width: 330px"><h3><svg class="ic"><use href="#i-buscar"/></svg>perdidas</h3><ul><li>id<i>PK</i></li><li class="ent">entidad_id<i>FK</i></li><li>usuario_id<i>FK</i></li><li>zona_id<i>FK</i></li><li>estado</li><li>imagen</li></ul></div>
+    <div class="cristal tabla-er" style="left: 450px; top: 340px; width: 360px"><h3><svg class="ic"><use href="#i-portapapeles"/></svg>reclamaciones</h3><ul><li>id<i>PK</i></li><li class="ent">entidad_id<i>FK</i></li><li>hallazgo_id<i>FK</i></li><li>perdida_id<i>FK</i></li><li>usuario_id<i>FK</i></li><li>estado</li></ul></div>
+    <div class="cristal tabla-er" style="left: 900px; top: 340px; width: 330px"><h3><svg class="ic"><use href="#i-caja"/></svg>hallazgos</h3><ul><li>id<i>PK</i></li><li class="ent">entidad_id<i>FK</i></li><li>gestor_id<i>FK</i></li><li>zona_id<i>FK</i></li><li class="privada">nota_privada<i>SOLO GESTOR</i></li><li>estado</li><li>imagen</li></ul></div>
+    <span class="rel" style="left: 615px; top: 14px">el gestor pertenece a un centro</span>
+    <span class="rel" style="left: 615px; top: 230px">clientes ⇄ centros (N:M)</span>
+    <span class="rel" style="left: 1290px; top: 144px">1:N</span>
+    <span class="rel" style="left: 165px; top: 294px">reporta</span>
+    <span class="rel" style="left: 450px; top: 294px">reclama</span>
+    <span class="rel" style="left: 1065px; top: 294px">custodia</span>
+    <span class="rel" style="left: 390px; top: 459px">origina</span>
+    <span class="rel" style="left: 855px; top: 459px">recibe</span>
+    <div class="cristal" style="position: absolute; left: 1290px; top: 340px; width: 390px; padding: 26px 28px"><p style="font-size: 20px; font-weight: 800; color: var(--marca)">entidad_id en todas las tablas de datos</p><p style="margin-top: 10px; font-size: 18px; line-height: 1.45; font-weight: 500; color: var(--suave)">Cada consulta del gestor o del cliente filtra por su centro.</p><p style="margin-top: 16px; font-size: 18px; line-height: 1.45; font-weight: 500; color: var(--suave)"><span class="cod">EN_CUSTODIA → RESERVADO → ENTREGADO</span></p><p style="margin-top: 16px; font-size: 18px; line-height: 1.45; font-weight: 500; color: var(--suave)">3 migraciones SQL versionadas.</p></div>
+  </div>
+</section>
+
+<!-- 10. Seguridad -->
+<section class="diapo" aria-label="Seguridad">
+  <p class="antetitulo">Seguridad</p>
+  <h2 class="titulo">Las reglas se cumplen en el servidor</h2>
+  <div class="rejilla-seguridad centro">
+    <article class="cristal seguro"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-capas"/></svg></span><div><h3>Aislamiento por entidad</h3><p>Cada consulta filtra por centro. Datos de otro centro → <code>403</code>.</p></div></article>
+    <article class="cristal seguro"><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-candado"/></svg></span><div><h3>Nota privada protegida</h3><p>Se quita en el servidor antes de responder a un cliente.</p></div></article>
+    <article class="cristal seguro"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Aprobaciones sin carreras</h3><p>Transacción y bloqueo de fila: una sola aprobación por objeto.</p></div></article>
+    <article class="cristal seguro"><span class="icono peq tono-rosa"><svg class="ic"><use href="#i-llave"/></svg></span><div><h3>Login protegido</h3><p>bcrypt y bloqueo tras 10 intentos fallidos en 15 minutos.</p></div></article>
+    <article class="cristal seguro"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-escudo"/></svg></span><div><h3>Cabeceras seguras</h3><p><code>helmet</code> (CSP, nosniff, frame-ancestors) y CORS por lista de orígenes.</p></div></article>
+    <article class="cristal seguro"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-filtro"/></svg></span><div><h3>Entrada validada</h3><p>Zod en cada petición, UUID comprobados y SQL siempre parametrizado.</p></div></article>
+  </div>
+</section>
+
+<!-- Seguridad: límite de login -->
+<section class="diapo" aria-label="Límite de intentos de login">
+  <p class="antetitulo">Seguridad</p>
+  <h2 class="titulo">Fuerza bruta: diez intentos y fuera</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="limite.ts" data-ruta="backend/src/auth/limiteLogin.ts" data-que="backend · express-rate-limit" data-tam="21" data-col="1270" data-notas="2:Ventana de 15 minutos|3:10 intentos fallidos|4:Los aciertos no cuentan|7:Por IP y email, no a toda la clase|9:Al pasarse: 429 y un mensaje"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/auth/<b>limiteLogin.ts</b></span><span class="que">backend · express-rate-limit</span></figcaption><pre style="--tam:21px; --col:1270px"><code><span class="l"><span class="im">export</span> <span class="kw">const</span> limiteLogin <span class="op">=</span> <span class="fu">rateLimit</span>({</span><span class="l con-nota" style="--ini:383px">  windowMs<span class="op">:</span> QUINCE_MINUTOS<span class="op">,</span><span class="nota"><b>1</b>Ventana de 15 minutos</span></span><span class="l con-nota" style="--ini:395px">  limit<span class="op">:</span> MAX_INTENTOS_LOGIN<span class="op">,</span><span class="nota"><b>2</b>10 intentos fallidos</span></span><span class="l con-nota" style="--ini:433px">  skipSuccessfulRequests<span class="op">:</span> <span class="kw">true</span><span class="op">,</span><span class="nota"><b>3</b>Los aciertos no cuentan</span></span><span class="l">  standardHeaders<span class="op">:</span> <span class="st">&#39;draft-7&#39;</span><span class="op">,</span></span><span class="l">  legacyHeaders<span class="op">:</span> <span class="kw">false</span><span class="op">,</span></span><span class="l con-nota" style="--ini:1051px">  keyGenerator<span class="op">:</span> (req) <span class="kw">=&gt;</span> <span class="vs">`</span><span class="sc">${</span>req<span class="op">.</span><span class="at">ip</span> <span class="op">??</span> <span class="st">&#39;ip-desconocida&#39;</span><span class="sc">}</span><span class="vs">|</span><span class="sc">${</span><span class="fu">emailDelCuerpo</span>(req)<span class="sc">}</span><span class="vs">`</span><span class="op">,</span><span class="nota"><b>4</b>Por IP y email, no a toda la clase</span></span><span class="l">  handler<span class="op">:</span> (_req<span class="op">,</span> res<span class="op">,</span> _next<span class="op">,</span> opciones) <span class="kw">=&gt;</span> {</span><span class="l con-nota" style="--ini:572px">    res<span class="op">.</span><span class="fu">status</span>(opciones<span class="op">.</span><span class="at">statusCode</span>)<span class="op">.</span><span class="fu">json</span>({<span class="nota"><b>5</b>Al pasarse: 429 y un mensaje</span></span><span class="l">      error<span class="op">:</span> <span class="st">&#39;Demasiados intentos fallidos. Espera unos minutos antes de volver a intentarlo.&#39;</span><span class="op">,</span></span><span class="l">    })<span class="op">;</span></span><span class="l">  }<span class="op">,</span></span><span class="l">})<span class="op">;</span></span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-check"/></svg>Probado: el intento 11 recibe <span class="cod">429</span></span><span class="chip peq"><svg class="ic"><use href="#i-llave"/></svg>Contraseñas con bcrypt</span><span class="chip peq"><svg class="ic"><use href="#i-escudo"/></svg>Mismo error si el email no existe</span></div>
+  </div>
+</section>
+
+<!-- Capítulo 4 · Vibe coding -->
+<section class="diapo capitulo" id="cap-vibe" data-seccion="4 · Vibe coding" aria-label="Parte 4: vibe coding">
+  <div class="rejilla-cap">
+    <div>
+      <p class="num-cap degradado-texto">04</p>
+      <h2>Vibe coding</h2>
+      <p class="entradilla">Cómo trabajamos con asistentes de IA sin perder el control del proyecto.</p>
+    </div>
+    <aside class="cristal cap-lista">
+      <h3>En esta parte</h3>
+      <ul class="lista-check">
+        <li>El ciclo de trabajo, fase a fase</li>
+        <li>El fichero de reglas: <span class="cod">AGENTS.md</span></li>
+        <li>El registro de prompts</li>
+        <li>Prompts clave y lo que aprendimos</li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- Cómo trabajamos -->
+<section class="diapo" aria-label="Cómo trabajamos con IA">
+  <p class="antetitulo">Vibe coding</p>
+  <h2 class="titulo">Reglas escritas y los tests como árbitro</h2>
+  <div class="ciclo">
+    <div class="cristal nodo"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-documento"/></svg></span><h3 class="mono">AGENTS.md</h3><p>Las reglas del proyecto</p></div>
+    <div class="paso-flecha"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal nodo"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-mensaje"/></svg></span><h3>Prompt por fases</h3><p>Una tarea acotada cada vez</p></div>
+    <div class="paso-flecha"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal nodo"><span class="icono peq tono-rosa"><svg class="ic"><use href="#i-codigo"/></svg></span><h3>El agente propone</h3><p>Código y sus tests</p></div>
+    <div class="paso-flecha"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal nodo tests"><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-check"/></svg></span><h3>¿Pasan los tests?</h3><p>Si no, vuelta al prompt</p></div>
+    <div class="paso-flecha"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg>sí</div>
+    <div class="cristal nodo"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-usuario"/></svg></span><h3>Revisión humana</h3><p>Diff, CI y commit</p></div>
+    <div class="paso-flecha"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal nodo"><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-portapapeles"/></svg></span><h3 class="mono">promptsOrden.md</h3><p>Registro del prompt</p></div>
+    <svg class="vuelta" viewBox="0 0 1680 70" preserveAspectRatio="none" aria-hidden="true"><path d="M984 6 V48 H410 V14"/><path class="punta" d="M398 24 L410 8 L422 24"/><text x="697" y="40" text-anchor="middle">no: se corrige el prompt</text></svg>
+  </div>
+  <div class="cronologia">
+    <div class="hito"><time>2 dic</time><h3>Esquema, dominio, seguridad y Google OAuth2; SPA y primeros E2E</h3><p>Primera versión, para un instituto</p></div>
+    <div class="hito"><time>4 dic</time><h3>Refactor a multi-entidad con tres roles</h3><p>Gimnasios, empresas, eventos…</p></div>
+    <div class="hito"><time>7–8 dic</time><h3>Membresías N:M de clientes y centros</h3><p>Cada cliente ve solo sus centros</p></div>
+    <div class="hito"><time>8–9 dic</time><h3>Rediseño «Aurora» y fotos de los objetos</h3><p>La interfaz definitiva</p></div>
+    <div class="hito"><time>10 dic</time><h3>Supervisión, QR, estadísticas, seguridad, CI y accesibilidad</h3><p>La versión de hoy</p></div>
+  </div>
+</section>
+
+<!-- Reglas y registro -->
+<section class="diapo" aria-label="AGENTS.md y el registro de prompts">
+  <p class="antetitulo">Vibe coding · Ficheros de instrucciones</p>
+  <h2 class="titulo">Las reglas que la IA lee antes de empezar</h2>
+  <div class="marco documento">
+    <div class="barra"><i></i><i></i><i></i><span><svg class="ic"><use href="#i-documento"/></svg>AGENTS.md · las reglas que más nos ayudaron</span></div>
+    <ul class="reglas">
+      <li><b>Strict Framework Ban</b><span>Solo TypeScript nativo, Vite y Tailwind CSS.</span></li>
+      <li><b>Tenant Isolation (CRITICAL)</b><span>Toda consulta de un gestor o un cliente filtra por <span class="cod">entidad_id</span>.</span></li>
+      <li><b>Server-Side Data Privacy (CRITICAL)</b><span>La <span class="cod">nota_privada</span> nunca sale hacia un cliente.</span></li>
+      <li><b>Concurrency Control on Approvals</b><span>Aprobar es una transacción con <span class="cod">SELECT … FOR UPDATE</span>.</span></li>
+      <li><b>Mandatory Developer Confirmation</b><span>Pedir permiso antes de tocar estructuras existentes.</span></li>
+      <li><b>Strict Code Immutability During Testing</b><span>Prohibido cambiar el código probado para que pase un test.</span></li>
+    </ul>
+  </div>
+  <figure class="codigo" style="margin-top: 24px" data-fuente="plantilla.md" data-ruta="AGENTS.md · plantilla obligatoria de cada entrada de docs/promptsOrden.md" data-que="un registro por prompt" data-tam="19"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">AGENTS.md · plantilla obligatoria de cada entrada de docs/<b>promptsOrden.md</b></span><span class="que">un registro por prompt</span></figcaption><pre style="--tam:19px"><code><span class="l"><span class="fu">## Desarrollador: &lt;Developer (from Name config git user.name)&gt; - &lt;Date (YYYY-MM-DD HH:mm)&gt; - &lt;Zone (Backend Frontend) or&gt;</span></span><span class="l"> </span><span class="l">---</span><span class="l">Prompt: <span class="dt">&lt;</span><span class="kw">Full</span><span class="ot"> prompt sent verbatim</span><span class="dt">&gt;</span></span><span class="l"> </span><span class="l"><span class="ss">- </span>**Modelo del agente:** <span class="dt">&lt;</span><span class="kw">Agent</span><span class="ot"> identifier model</span><span class="dt">&gt;</span></span><span class="l"> </span><span class="l">---</span><span class="l"> </span><span class="l">Resumen de los archivos modificados y de los cambios generados:</span><span class="l"><span class="ss">- </span><span class="in">`&lt;path/to/file&gt;`</span>: <span class="dt">&lt;</span><span class="kw">Concise</span><span class="ot"> applied changes of summary the</span><span class="dt">&gt;</span></span></code></pre></figure>
+</section>
+
+<!-- Prompts clave -->
+<section class="diapo" aria-label="Prompts clave">
+  <p class="antetitulo">Vibe coding · Prompts clave</p>
+  <h2 class="titulo">Cuatro prompts que marcaron el proyecto</h2>
+  <div class="citas">
+    <figure class="cristal cita"><figcaption><b>1</b>Fijar el rol y las reglas</figcaption><blockquote>«Actúa como un arquitecto de software senior siguiendo estrictamente todas las reglas definidas en <span class="cod">AGENTS.md</span> (incluyendo la regla de inmutabilidad del código durante las pruebas y el registro obligatorio de este turno en <span class="cod">docs/promptsOrden.md</span>). …»</blockquote><p class="autor">— <span>William-glj</span>, al empezar cada fase</p></figure>
+    <figure class="cristal cita"><figcaption><b>2</b>Dar el permiso que exigen las reglas</figcaption><blockquote>«Lee el nuevo fichero <span class="cod">@AGENTS.md</span> actualizado a la arquitectura Multi-Entidad (Multi-Tenant) con 3 roles (<span class="cod">SUPERADMIN</span>, <span class="cod">GESTOR</span>, <span class="cod">CLIENTE</span>). Por la presente, otorgo mi confirmación explícita para modificar, renombrar y refactorizar las estructuras existentes del proyecto antiguo …»</blockquote><p class="autor">— <span>William-glj</span>, en el cambio a multi-entidad</p></figure>
+    <figure class="cristal cita"><figcaption><b>3</b>Pedir una funcionalidad acotada</figcaption><blockquote>«Siguiendo estrictamente las convenciones y arquitectura definidas en <span class="cod">@AGENTS.md</span>, restringe el acceso de los clientes para que solo puedan visualizar y operar en las entidades a las que están vinculados, eliminando el acceso global actual. Implementa un modelo de membresía múltiple (N:M) …»</blockquote><p class="autor">— <span>William-glj</span>, membresías N:M</p></figure>
+    <figure class="cristal cita"><figcaption><b>4</b>Iterar la interfaz sobre maquetas</figcaption><blockquote>«no me gusta esta interfaz, rediseñemosla de nuevo»<br>«dame otras mas, no me han gustado esas 4»<br>«me gusta bastante la E»</blockquote><p class="autor">— <span>navaronex</span>, hasta dar con el diseño «Aurora»</p></figure>
+  </div>
+</section>
+
+<!-- Lo que aprendimos -->
+<section class="diapo" aria-label="Lo que aprendimos">
+  <p class="antetitulo">Vibe coding · Conclusiones</p>
+  <h2 class="titulo">Lo que aprendimos</h2>
+  <div class="lecciones centro">
+    <div class="cristal"><span class="icono tono-cielo"><svg class="ic"><use href="#i-documento"/></svg></span><div><h3>Un fichero de reglas evita que la IA «olvide»</h3><p>Sin frameworks, filtrar siempre por centro, nunca enviar la nota privada: decisiones que se mantienen de una sesión a otra.</p></div></div>
+    <div class="cristal"><span class="icono tono-marca"><svg class="ic"><use href="#i-capas"/></svg></span><div><h3>Mejor por fases que un prompt enorme</h3><p>Cada fase es acotada y acaba con sus tests, así que es fácil revisar qué ha cambiado.</p></div></div>
+    <div class="cristal"><span class="icono tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Los tests deciden</h3><p>La regla de inmutabilidad impide que la IA «arregle» un test cambiando el código que se está probando.</p></div></div>
+    <div class="cristal"><span class="icono tono-rosa"><svg class="ic"><use href="#i-usuario"/></svg></span><div><h3>La IA propone; nosotros revisamos</h3><p>Cada cambio pasa por el diff, los tests y la integración continua antes de llegar a <span class="cod">master</span>.</p></div></div>
+  </div>
+</section>
+
+<!-- Capítulo 5 · Deep-dives -->
+<section class="diapo capitulo" id="cap-deep" data-seccion="5 · Deep-dives" aria-label="Parte 5: deep-dives">
+  <div class="rejilla-cap">
+    <div>
+      <p class="num-cap degradado-texto">05</p>
+      <h2>Deep-dives</h2>
+      <p class="entradilla">Cinco minutos cada uno, sobre una parte original o compleja del proyecto.</p>
+    </div>
+    <aside class="cristal cap-lista">
+      <h3>Quién y qué</h3>
+      <ul class="ponentes">
+        <li><span class="chip peq"><svg class="ic"><use href="#i-qr"/></svg>navaronex</span><h4>Unirse a un centro con un QR</h4></li>
+        <li><span class="chip peq"><svg class="ic"><use href="#i-candado"/></svg>William-glj</span><h4>Aprobaciones simultáneas sin conflictos</h4></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<!-- 6. Unirse con QR -->
+<section class="diapo" aria-label="Unirse con un QR">
+  <p class="antetitulo">Deep-dive · navaronex</p>
+  <h2 class="titulo">Unirse a un centro: escanear y listo</h2>
+  <div class="dos" style="grid-template-columns: 1fr 640px; margin-top: 10px">
+    <div>
+      <ul class="puntos">
+        <li><span class="icono peq tono-marca"><svg class="ic"><use href="#i-impresora"/></svg></span><div><h3>El gestor imprime el cartel</h3><p>Un A4 con el QR del centro, listo desde «Mi entidad».</p></div></li>
+        <li><span class="icono peq tono-cielo"><svg class="ic"><use href="#i-movil"/></svg></span><div><h3>Se escanea con el móvil</h3><p>O se escribe el código a mano si no hay cámara.</p></div></li>
+        <li><span class="icono peq tono-verde"><svg class="ic"><use href="#i-entrar"/></svg></span><div><h3>Ya está dentro</h3><p>Si no había iniciado sesión, entra o se registra y vuelve solo al centro.</p></div></li>
+      </ul>
+      <div class="cristal nota" style="margin-top: 40px">
+        <p><strong>Un código por centro</strong>, derivado con HMAC-SHA256 de su id y su slug: sin tablas nuevas y sin caracteres que se confundan (0/O, 1/I/L).</p>
+        <span class="codigo-grande mono">N6Y9-W1M8</span>
+      </div>
+    </div>
+    <div class="cartel"><img src="img/10-cartel-recorte.jpg" alt="Cartel imprimible con el código QR del centro"></div>
+  </div>
+</section>
+
+<!-- QR: el flujo -->
+<section class="diapo" aria-label="Unirse con QR: el flujo">
+  <p class="antetitulo">Deep-dive · navaronex</p>
+  <h2 class="titulo">Del cartel al centro, paso a paso</h2>
+  <div class="centro">
+  <div class="flujo-qr">
+    <div class="cristal"><span class="actor">Gestor</span><h3>Imprime el cartel</h3><p>Desde «Mi entidad», con el QR y el código.</p><span class="mono">GET /api/entidades/<wbr>mi/invitacion</span></div>
+    <div class="flecha-mini"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal"><span class="actor">Cliente</span><h3>Escanea el QR</h3><p>Con la cámara del móvil, o escribe el código.</p><span class="mono">/unirse/N6Y9W1M8</span></div>
+    <div class="flecha-mini"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal"><span class="actor">SPA</span><h3>¿Hay sesión?</h3><p>Si no, al login o al registro, y vuelve solo.</p><span class="mono">/login?next=/unirse/…</span></div>
+    <div class="flecha-mini"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal"><span class="actor">API</span><h3>Busca el centro</h3><p>Recalcula el código de cada centro y compara.</p><span class="mono">POST /api/entidades/unirse</span></div>
+    <div class="flecha-mini"><svg class="ic" viewBox="0 0 34 20"><path d="M2 10h28M22 3l8 7-8 7"/></svg></div>
+    <div class="cristal"><span class="actor">Cliente</span><h3>¡Dentro!</h3><p>Membresía creada: ya ve lo encontrado en su centro.</p><span class="mono">usuarios_entidades</span></div>
+  </div>
+  <div class="propiedades">
+    <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-base"/></svg></span><div><h3>Sin migraciones</h3><p>El código no se guarda: se calcula cada vez.</p></div></div>
+    <div class="cristal"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-llave"/></svg></span><div><h3>Imposible de adivinar</h3><p>HMAC-SHA256 con un secreto que solo tiene el servidor.</p></div></div>
+    <div class="cristal"><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-alerta"/></svg></span><div><h3>A prueba de erratas</h3><p>Minúsculas, espacios y guiones valen; O es 0, e I y L son 1.</p></div></div>
+  </div>
+  </div>
+</section>
+
+<!-- QR: el código -->
+<section class="diapo" aria-label="Unirse con QR: el código">
+  <p class="antetitulo">Deep-dive · navaronex</p>
+  <h2 class="titulo">El código no se guarda: se calcula</h2>
+  <div class="columna-codigo" style="margin-top: 30px">
+    <figure class="codigo" data-fuente="hmac.ts" data-ruta="backend/src/entidades/invitacion.ts" data-que="backend · codigoInvitacion()" data-tam="19" data-col="1010" data-notas="1:Crockford base32: sin I, L, O ni U|5:HMAC-SHA256 con un secreto del servidor|10:8 caracteres y sin sesgo"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/entidades/<b>invitacion.ts</b></span><span class="que">backend · codigoInvitacion()</span></figcaption><pre style="--tam:19px; --col:1010px"><code><span class="l con-nota" style="--ini:634px"><span class="kw">const</span> ALFABETO <span class="op">=</span> <span class="st">&#39;0123456789ABCDEFGHJKMNPQRSTVWXYZ&#39;</span><span class="op">;</span><span class="nota"><b>1</b>Crockford base32: sin I, L, O ni U</span></span><span class="l"><span class="kw">const</span> LONGITUD <span class="op">=</span> <span class="dv">8</span><span class="op">;</span></span><span class="l"> </span><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">codigoInvitacion</span>(entidad<span class="op">:</span> { id<span class="op">:</span> <span class="dt">string</span><span class="op">;</span> slug<span class="op">:</span> <span class="dt">string</span> })<span class="op">:</span> <span class="dt">string</span> {</span><span class="l con-nota" style="--ini:760px">  <span class="kw">const</span> resumen <span class="op">=</span> <span class="fu">createHmac</span>(<span class="st">&#39;sha256&#39;</span><span class="op">,</span> config<span class="op">.</span><span class="at">invitacionSecret</span>)<span class="nota"><b>2</b>HMAC-SHA256 con un secreto del servidor</span></span><span class="l">    <span class="op">.</span><span class="fu">update</span>(<span class="vs">`</span><span class="sc">${</span>entidad<span class="op">.</span><span class="at">id</span><span class="sc">}</span><span class="vs">:</span><span class="sc">${</span>entidad<span class="op">.</span><span class="at">slug</span><span class="sc">}</span><span class="vs">`</span>)</span><span class="l">    <span class="op">.</span><span class="fu">digest</span>()<span class="op">;</span></span><span class="l">  <span class="kw">let</span> codigo <span class="op">=</span> <span class="st">&#39;&#39;</span><span class="op">;</span></span><span class="l">  <span class="co">// 256 es múltiplo de 32, así que el módulo no introduce sesgo.</span></span><span class="l con-nota" style="--ini:908px">  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> LONGITUD<span class="op">;</span> i <span class="op">+=</span> <span class="dv">1</span>) codigo <span class="op">+=</span> ALFABETO[resumen[i] <span class="op">%</span> <span class="dv">32</span>]<span class="op">;</span><span class="nota"><b>3</b>8 caracteres y sin sesgo</span></span><span class="l">  <span class="cf">return</span> codigo<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+    <figure class="codigo" data-fuente="normalizar.ts" data-ruta="backend/src/entidades/invitacion.ts" data-que="backend · normalizarCodigo()" data-tam="19" data-col="1010" data-notas="3:Da igual mayúsculas o minúsculas|4:Fuera espacios y guiones|5:La O se lee como cero|6:La I y la L, como uno"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/entidades/<b>invitacion.ts</b></span><span class="que">backend · normalizarCodigo()</span></figcaption><pre style="--tam:19px; --col:1010px"><code><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">normalizarCodigo</span>(texto<span class="op">:</span> <span class="dt">string</span>)<span class="op">:</span> <span class="dt">string</span> {</span><span class="l">  <span class="cf">return</span> texto</span><span class="l con-nota" style="--ini:247px">    <span class="op">.</span><span class="fu">toUpperCase</span>()<span class="nota"><b>1</b>Da igual mayúsculas o minúsculas</span></span><span class="l con-nota" style="--ini:338px">    <span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">[\s-]</span><span class="ss">/g</span><span class="op">,</span> <span class="st">&#39;&#39;</span>)<span class="nota"><b>2</b>Fuera espacios y guiones</span></span><span class="l con-nota" style="--ini:304px">    <span class="op">.</span><span class="fu">replace</span>(<span class="ss">/O/g</span><span class="op">,</span> <span class="st">&#39;0&#39;</span>)<span class="nota"><b>3</b>La O se lee como cero</span></span><span class="l con-nota" style="--ini:349px">    <span class="op">.</span><span class="fu">replace</span>(<span class="ss">/</span><span class="sc">[IL]</span><span class="ss">/g</span><span class="op">,</span> <span class="st">&#39;1&#39;</span>)<span class="op">;</span><span class="nota"><b>4</b>La I y la L, como uno</span></span><span class="l">}</span></code></pre></figure>
+  </div>
+</section>
+
+<!-- QR: unirse -->
+<section class="diapo" aria-label="Unirse con QR: el servicio">
+  <p class="antetitulo">Deep-dive · navaronex</p>
+  <h2 class="titulo">Unirse: normalizar, buscar y crear la membresía</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="unirse.ts" data-ruta="backend/src/entidades/entidades.service.ts" data-que="backend · unirsePorCodigo()" data-tam="21" data-col="1250" data-notas="5:Primero se normaliza|7:Formato imposible: 404|9:El centro cuyo código coincide|11:Suspendido: 403|15:Membresía N:M, sin duplicados"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/entidades/<b>entidades.service.ts</b></span><span class="que">backend · unirsePorCodigo()</span></figcaption><pre style="--tam:21px; --col:1250px"><code><span class="l"><span class="im">export</span> <span class="kw">async</span> <span class="kw">function</span> <span class="fu">unirsePorCodigo</span>(</span><span class="l">  usuarioId<span class="op">:</span> <span class="dt">string</span><span class="op">,</span></span><span class="l">  texto<span class="op">:</span> <span class="dt">string</span><span class="op">,</span></span><span class="l">)<span class="op">:</span> <span class="bu">Promise</span><span class="op">&lt;</span>EntidadPublicoDTO<span class="op">&gt;</span> {</span><span class="l con-nota" style="--ini:559px">  <span class="kw">const</span> codigo <span class="op">=</span> <span class="fu">normalizarCodigo</span>(texto)<span class="op">;</span><span class="nota"><b>1</b>Primero se normaliza</span></span><span class="l">  <span class="kw">const</span> noExiste <span class="op">=</span> <span class="kw">new</span> <span class="fu">NotFoundError</span>(<span class="st">&#39;No hay ningún centro con ese código. Revisa que esté bien escrito.&#39;</span>)<span class="op">;</span></span><span class="l con-nota" style="--ini:622px">  <span class="cf">if</span> (<span class="op">!</span><span class="fu">esCodigoValido</span>(codigo)) <span class="cf">throw</span> noExiste<span class="op">;</span><span class="nota"><b>2</b>Formato imposible: 404</span></span><span class="l"> </span><span class="l con-nota" style="--ini:1214px">  <span class="kw">const</span> entidad <span class="op">=</span> (<span class="cf">await</span> entidadesRepo<span class="op">.</span><span class="fu">listar</span>())<span class="op">.</span><span class="fu">find</span>((e) <span class="kw">=&gt;</span> <span class="fu">codigoInvitacion</span>(e) <span class="op">===</span> codigo)<span class="op">;</span><span class="nota"><b>3</b>El centro cuyo código coincide</span></span><span class="l">  <span class="cf">if</span> (<span class="op">!</span>entidad) <span class="cf">throw</span> noExiste<span class="op">;</span></span><span class="l con-nota" style="--ini:345px">  <span class="cf">if</span> (<span class="op">!</span>entidad<span class="op">.</span><span class="at">activa</span>) {<span class="nota"><b>4</b>Suspendido: 403</span></span><span class="l">    <span class="cf">throw</span> <span class="kw">new</span> <span class="fu">ForbiddenError</span>(<span class="st">&#39;Este centro está suspendido temporalmente&#39;</span><span class="op">,</span> ENTIDAD_SUSPENDIDA)<span class="op">;</span></span><span class="l">  }</span><span class="l"> </span><span class="l con-nota" style="--ini:723px">  <span class="cf">await</span> membresiasRepo<span class="op">.</span><span class="fu">asignar</span>(usuarioId<span class="op">,</span> entidad<span class="op">.</span><span class="at">id</span>)<span class="op">;</span><span class="nota"><b>5</b>Membresía N:M, sin duplicados</span></span><span class="l">  <span class="cf">return</span> <span class="fu">aEntidadPublica</span>(entidad)<span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-base"/></svg>Sin tablas nuevas</span><span class="chip peq"><svg class="ic"><use href="#i-check"/></svg>Idempotente: <span class="cod">ON CONFLICT DO NOTHING</span></span><span class="chip peq"><svg class="ic"><use href="#i-escudo"/></svg>Solo los clientes pueden unirse</span></div>
+  </div>
+</section>
+
+<!-- QR: dibujo y pruebas -->
+<section class="diapo" aria-label="Unirse con QR: el dibujo y las pruebas">
+  <p class="antetitulo">Deep-dive · navaronex</p>
+  <h2 class="titulo">El QR se dibuja en el navegador</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="qr.ts" data-ruta="frontend/src/components/qr.ts" data-que="frontend · trazadoQr()" data-tam="20" data-col="1240" data-notas="2:La librería solo calcula|7:Un cuadrado por módulo|12:Un único path SVG"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">frontend/src/components/<b>qr.ts</b></span><span class="que">frontend · trazadoQr()</span></figcaption><pre style="--tam:20px; --col:1240px"><code><span class="l"><span class="im">export</span> <span class="kw">function</span> <span class="fu">trazadoQr</span>(texto<span class="op">:</span> <span class="dt">string</span>)<span class="op">:</span> { lado<span class="op">:</span> <span class="dt">number</span><span class="op">;</span> d<span class="op">:</span> <span class="dt">string</span> } {</span><span class="l con-nota" style="--ini:378px">  <span class="kw">const</span> qr <span class="op">=</span> <span class="fu">qrcode</span>(<span class="dv">0</span><span class="op">,</span> <span class="st">&#39;M&#39;</span>)<span class="op">;</span><span class="nota"><b>1</b>La librería solo calcula</span></span><span class="l">  qr<span class="op">.</span><span class="fu">addData</span>(texto)<span class="op">;</span></span><span class="l">  qr<span class="op">.</span><span class="fu">make</span>()<span class="op">;</span></span><span class="l">  <span class="kw">const</span> modulos <span class="op">=</span> qr<span class="op">.</span><span class="fu">getModuleCount</span>()<span class="op">;</span></span><span class="l">  <span class="kw">const</span> partes<span class="op">:</span> <span class="dt">string</span>[] <span class="op">=</span> []<span class="op">;</span></span><span class="l con-nota" style="--ini:630px">  <span class="cf">for</span> (<span class="kw">let</span> fila <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> fila <span class="op">&lt;</span> modulos<span class="op">;</span> fila <span class="op">+=</span> <span class="dv">1</span>) {<span class="nota"><b>2</b>Un cuadrado por módulo</span></span><span class="l">    <span class="cf">for</span> (<span class="kw">let</span> columna <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> columna <span class="op">&lt;</span> modulos<span class="op">;</span> columna <span class="op">+=</span> <span class="dv">1</span>) {</span><span class="l">      <span class="cf">if</span> (qr<span class="op">.</span><span class="fu">isDark</span>(fila<span class="op">,</span> columna)) partes<span class="op">.</span><span class="fu">push</span>(<span class="vs">`M</span><span class="sc">${</span>columna <span class="op">+</span> MARGEN<span class="sc">}</span><span class="vs"> </span><span class="sc">${</span>fila <span class="op">+</span> MARGEN<span class="sc">}</span><span class="vs">h1v1h-1z`</span>)<span class="op">;</span></span><span class="l">    }</span><span class="l">  }</span><span class="l con-nota" style="--ini:762px">  <span class="cf">return</span> { lado<span class="op">:</span> modulos <span class="op">+</span> MARGEN <span class="op">*</span> <span class="dv">2</span><span class="op">,</span> d<span class="op">:</span> partes<span class="op">.</span><span class="fu">join</span>(<span class="st">&#39;&#39;</span>) }<span class="op">;</span><span class="nota"><b>3</b>Un único path SVG</span></span><span class="l">}</span></code></pre></figure>
+  <div class="tres-pasos compacta">
+    <div class="cristal"><span class="num">1</span><h3>Unitarios</h3><p>El código siempre sale igual, tiene 8 caracteres Crockford, cambia con el slug y se normaliza bien.</p></div>
+    <div class="cristal"><span class="num">2</span><h3>API</h3><p>Unirse con el código, en minúsculas y sin guion; <span class="cod">404</span> si no existe y <span class="cod">403</span> si está suspendido o lo intenta un gestor.</p></div>
+    <div class="cristal"><span class="num">3</span><h3>E2E</h3><p>Un cliente recién registrado abre el enlace del QR y entra en su centro; un código erróneo muestra el error.</p></div>
+  </div>
+  </div>
+</section>
+
+<!-- Concurrencia: el problema -->
+<section class="diapo" aria-label="Aprobaciones simultáneas: el problema">
+  <p class="antetitulo">Deep-dive · William-glj</p>
+  <h2 class="titulo">Dos gestores aprueban el mismo objeto a la vez</h2>
+  <div class="dos" style="grid-template-columns: 500px 1fr; gap: 56px; margin-top: 10px">
+    <ul class="puntos">
+      <li><span class="icono peq tono-ambar"><svg class="ic"><use href="#i-alerta"/></svg></span><div><h3>El problema</h3><p>Dos reclamaciones del mismo objeto, aprobadas en el mismo instante. Sin protección, se entregaría dos veces.</p></div></li>
+      <li><span class="icono peq tono-marca"><svg class="ic"><use href="#i-candado"/></svg></span><div><h3>La solución</h3><p>Una transacción que bloquea la fila del objeto con <span class="mono">SELECT … FOR UPDATE</span>.</p></div></li>
+      <li><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>El resultado</h3><p>La segunda espera, ve el objeto ya reservado y responde <span class="mono">409</span>.</p></div></li>
+    </ul>
+    <div class="carrera">
+      <div class="carril"><span class="icono tono-marca"><svg class="ic"><use href="#i-usuario"/></svg></span>Gestor A</div>
+      <div class="paso-tx bloqueo"><span class="mono">BEGIN · FOR UPDATE</span>Consigue el bloqueo<small>la fila del objeto es suya</small></div>
+      <div class="paso-tx">Reserva y aprueba<small>hallazgo RESERVADO, su reclamación APROBADA y el resto RECHAZADAS</small></div>
+      <div class="paso-tx"><span class="mono">COMMIT</span>Libera la fila<small>todo se guarda junto</small></div>
+      <span class="resultado bien"><b>200</b>aprobada</span>
+      <div class="carril"><span class="icono tono-rosa"><svg class="ic"><use href="#i-usuario"/></svg></span>Gestor B</div>
+      <div class="paso-tx"><span class="mono">BEGIN · FOR UPDATE</span>Pide la misma fila<small>un instante después</small></div>
+      <div class="espera"><svg class="ic"><use href="#i-reloj"/></svg>Espera: la fila está bloqueada</div>
+      <div class="paso-tx"><span class="mono">ROLLBACK</span>Lee RESERVADO<small>ya no está en custodia</small><span class="resultado mal" style="display: inline-block; margin-top: 10px"><b>409</b>ya asignado</span></div>
+      <span class="eje-tiempo">tiempo</span>
+      <span class="marca-commit" style="left: calc(150px + 16px + (100% - 150px - 64px) * 0.75 + 32px)"><span>COMMIT</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- Concurrencia: transacción y bloqueo -->
+<section class="diapo" aria-label="Aprobaciones simultáneas: transacción y bloqueo">
+  <p class="antetitulo">Deep-dive · William-glj</p>
+  <h2 class="titulo">Transacción y bloqueo de fila</h2>
+  <div class="dos-codigos">
+    <figure class="codigo" data-fuente="transaccion.ts" data-ruta="backend/src/db/pool.ts" data-que="withTransaction()" data-tam="21" data-destacar="6,8,11"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/db/<b>pool.ts</b></span><span class="que">withTransaction()</span></figcaption><pre style="--tam:21px"><code><span class="l"><span class="im">export</span> <span class="kw">async</span> <span class="kw">function</span> <span class="fu">withTransaction</span><span class="op">&lt;</span>T<span class="op">&gt;</span>(</span><span class="l">  fn<span class="op">:</span> (client<span class="op">:</span> PoolClient) <span class="kw">=&gt;</span> <span class="bu">Promise</span><span class="op">&lt;</span>T<span class="op">&gt;,</span></span><span class="l">)<span class="op">:</span> <span class="bu">Promise</span><span class="op">&lt;</span>T<span class="op">&gt;</span> {</span><span class="l">  <span class="kw">const</span> client <span class="op">=</span> <span class="cf">await</span> pool<span class="op">.</span><span class="fu">connect</span>()<span class="op">;</span></span><span class="l">  <span class="cf">try</span> {</span><span class="l d">    <span class="cf">await</span> client<span class="op">.</span><span class="fu">query</span>(<span class="st">&#39;BEGIN&#39;</span>)<span class="op">;</span></span><span class="l">    <span class="kw">const</span> resultado <span class="op">=</span> <span class="cf">await</span> <span class="fu">fn</span>(client)<span class="op">;</span></span><span class="l d">    <span class="cf">await</span> client<span class="op">.</span><span class="fu">query</span>(<span class="st">&#39;COMMIT&#39;</span>)<span class="op">;</span></span><span class="l">    <span class="cf">return</span> resultado<span class="op">;</span></span><span class="l">  } <span class="cf">catch</span> (error) {</span><span class="l d">    <span class="cf">await</span> client<span class="op">.</span><span class="fu">query</span>(<span class="st">&#39;ROLLBACK&#39;</span>)<span class="op">;</span></span><span class="l">    <span class="cf">throw</span> error<span class="op">;</span></span><span class="l">  } <span class="cf">finally</span> {</span><span class="l">    client<span class="op">.</span><span class="fu">release</span>()<span class="op">;</span></span><span class="l">  }</span><span class="l">}</span></code></pre></figure>
+    <div>
+      <figure class="codigo" data-fuente="bloqueo.ts" data-ruta="backend/src/hallazgos/hallazgos.repository.ts" data-que="findByIdForUpdate()" data-tam="21" data-destacar="6"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/hallazgos/<b>hallazgos.repository.ts</b></span><span class="que">findByIdForUpdate()</span></figcaption><pre style="--tam:21px"><code><span class="l"><span class="im">export</span> <span class="kw">async</span> <span class="kw">function</span> <span class="fu">findByIdForUpdate</span>(</span><span class="l">  client<span class="op">:</span> DbClient<span class="op">,</span></span><span class="l">  id<span class="op">:</span> <span class="dt">string</span><span class="op">,</span></span><span class="l">)<span class="op">:</span> <span class="bu">Promise</span><span class="op">&lt;</span>HallazgoEntity <span class="op">|</span> <span class="dt">null</span><span class="op">&gt;</span> {</span><span class="l">  <span class="kw">const</span> { rows } <span class="op">=</span> <span class="cf">await</span> client<span class="op">.</span><span class="fu">query</span><span class="op">&lt;</span>HallazgoEntity<span class="op">&gt;</span>(</span><span class="l d">    <span class="vs">`SELECT </span><span class="sc">${</span>COLUMNAS<span class="sc">}</span><span class="vs"> FROM hallazgos WHERE id = $1 FOR UPDATE`</span><span class="op">,</span></span><span class="l">    [id]<span class="op">,</span></span><span class="l">  )<span class="op">;</span></span><span class="l">  <span class="cf">return</span> rows[<span class="dv">0</span>] <span class="op">??</span> <span class="kw">null</span><span class="op">;</span></span><span class="l">}</span></code></pre></figure>
+      <div class="explica">
+        <div class="cristal"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Todo o nada</h3><p>Si algo falla a mitad, <span class="cod">ROLLBACK</span> deshace todos los cambios de la aprobación.</p></div></div>
+        <div class="cristal"><span class="icono peq tono-marca"><svg class="ic"><use href="#i-candado"/></svg></span><div><h3>FOR UPDATE</h3><p>La fila queda bloqueada hasta el <span class="cod">COMMIT</span>: la otra petición espera en esta consulta.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Concurrencia: aprobar -->
+<section class="diapo" aria-label="Aprobaciones simultáneas: el servicio">
+  <p class="antetitulo">Deep-dive · William-glj</p>
+  <h2 class="titulo">Aprobar, con el objeto bloqueado primero</h2>
+  <figure class="codigo" style="margin-top: 30px" data-fuente="aprobar.ts" data-ruta="backend/src/reclamaciones/reclamaciones.service.ts" data-que="backend · aprobarReclamacion()" data-tam="21" data-col="1280" data-destacar="7" data-notas="1:Todo dentro de la transacción|4:¿Es de su centro?|7:Aquí espera la 2.ª petición|9:Ya reservado: 409|16:Reserva, aprueba y rechaza"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/reclamaciones/<b>reclamaciones.service.ts</b></span><span class="que">backend · aprobarReclamacion()</span></figcaption><pre style="--tam:21px; --col:1280px"><code><span class="l con-nota" style="--ini:572px"><span class="cf">return</span> <span class="fu">withTransaction</span>(<span class="kw">async</span> (client) <span class="kw">=&gt;</span> {<span class="nota"><b>1</b>Todo dentro de la transacción</span></span><span class="l">  <span class="kw">const</span> reclamacionInicial <span class="op">=</span> <span class="cf">await</span> reclamacionesRepo<span class="op">.</span><span class="fu">findById</span>(reclamacionId<span class="op">,</span> client)<span class="op">;</span></span><span class="l">  <span class="co">// … si no existe: 404</span></span><span class="l con-nota" style="--ini:660px">  <span class="fu">verificarTenant</span>(reclamacionInicial<span class="op">,</span> entidadId)<span class="op">;</span><span class="nota"><b>2</b>¿Es de su centro?</span></span><span class="l"> </span><span class="l">  <span class="co">// Bloquear el hallazgo PRIMERO para serializar aprobaciones concurrentes.</span></span><span class="l d con-nota" style="--ini:1265px">  <span class="kw">const</span> hallazgo <span class="op">=</span> <span class="cf">await</span> hallazgosRepo<span class="op">.</span><span class="fu">findByIdForUpdate</span>(client<span class="op">,</span> reclamacionInicial<span class="op">.</span><span class="at">hallazgo_id</span>)<span class="op">;</span><span class="nota"><b>3</b>Aquí espera la 2.ª petición</span></span><span class="l">  <span class="co">// … si no existe: 404</span></span><span class="l con-nota" style="--ini:572px">  <span class="cf">if</span> (hallazgo<span class="op">.</span><span class="at">estado</span> <span class="op">!==</span> <span class="st">&#39;EN_CUSTODIA&#39;</span>) {<span class="nota"><b>4</b>Ya reservado: 409</span></span><span class="l">    <span class="cf">throw</span> <span class="kw">new</span> <span class="fu">ConflictError</span>(<span class="st">&#39;El hallazgo ya fue asignado a otra reclamación&#39;</span>)<span class="op">;</span></span><span class="l">  }</span><span class="l"> </span><span class="l">  <span class="kw">const</span> reclamacion <span class="op">=</span> <span class="cf">await</span> reclamacionesRepo<span class="op">.</span><span class="fu">findByIdForUpdate</span>(client<span class="op">,</span> reclamacionId)<span class="op">;</span></span><span class="l">  <span class="co">// … si ya no está PENDIENTE: 409</span></span><span class="l"> </span><span class="l con-nota" style="--ini:962px">  <span class="cf">await</span> hallazgosRepo<span class="op">.</span><span class="fu">actualizarEstado</span>(hallazgo<span class="op">.</span><span class="at">id</span><span class="op">,</span> <span class="st">&#39;RESERVADO&#39;</span><span class="op">,</span> client)<span class="op">;</span><span class="nota"><b>5</b>Reserva, aprueba y rechaza</span></span><span class="l">  <span class="kw">const</span> aprobada <span class="op">=</span> <span class="cf">await</span> reclamacionesRepo<span class="op">.</span><span class="fu">marcarAprobada</span>(reclamacion<span class="op">.</span><span class="at">id</span><span class="op">,</span> client)<span class="op">;</span></span><span class="l">  <span class="cf">await</span> reclamacionesRepo<span class="op">.</span><span class="fu">rechazarPendientesDeHallazgo</span>(hallazgo<span class="op">.</span><span class="at">id</span><span class="op">,</span> reclamacion<span class="op">.</span><span class="at">id</span><span class="op">,</span> client)<span class="op">;</span></span><span class="l">  <span class="cf">return</span> aprobada<span class="op">;</span></span><span class="l">})<span class="op">;</span></span></code></pre></figure>
+</section>
+
+<!-- Concurrencia: el test -->
+<section class="diapo" aria-label="Aprobaciones simultáneas: la prueba">
+  <p class="antetitulo">Deep-dive · William-glj</p>
+  <h2 class="titulo">Y un test que lo demuestra de verdad</h2>
+  <div class="centro">
+  <figure class="codigo" data-fuente="test-concurrencia.ts" data-ruta="backend/tests/integration/concurrencia-aprobacion.integration.test.ts" data-que="integración" data-tam="21" data-col="900" data-notas="2:Las dos aprobaciones, a la vez|13:Una gana (200) y la otra, 409|17:En la base, una sola aprobación"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/tests/integration/<b>concurrencia-aprobacion.integration.test.ts</b></span><span class="que">integración</span></figcaption><pre style="--tam:21px; --col:900px"><code><span class="l"><span class="co">// Dos aprobaciones simultáneas.</span></span><span class="l con-nota" style="--ini:547px"><span class="kw">const</span> [res1<span class="op">,</span> res2] <span class="op">=</span> <span class="cf">await</span> <span class="bu">Promise</span><span class="op">.</span><span class="fu">all</span>([<span class="nota"><b>1</b>Las dos aprobaciones, a la vez</span></span><span class="l">  <span class="fu">request</span>(app)</span><span class="l">    <span class="op">.</span><span class="fu">post</span>(<span class="vs">`/api/reclamaciones/</span><span class="sc">${</span>r1<span class="op">.</span><span class="at">id</span><span class="sc">}</span><span class="vs">/aprobar`</span>)</span><span class="l">    <span class="op">.</span><span class="fu">set</span>(<span class="st">&#39;Authorization&#39;</span><span class="op">,</span> <span class="vs">`Bearer </span><span class="sc">${</span>tokenGestor<span class="sc">}</span><span class="vs">`</span>)</span><span class="l">    <span class="op">.</span><span class="fu">then</span>((r) <span class="kw">=&gt;</span> r)<span class="op">,</span></span><span class="l">  <span class="fu">request</span>(app)</span><span class="l">    <span class="op">.</span><span class="fu">post</span>(<span class="vs">`/api/reclamaciones/</span><span class="sc">${</span>r2<span class="op">.</span><span class="at">id</span><span class="sc">}</span><span class="vs">/aprobar`</span>)</span><span class="l">    <span class="op">.</span><span class="fu">set</span>(<span class="st">&#39;Authorization&#39;</span><span class="op">,</span> <span class="vs">`Bearer </span><span class="sc">${</span>tokenGestor<span class="sc">}</span><span class="vs">`</span>)</span><span class="l">    <span class="op">.</span><span class="fu">then</span>((r) <span class="kw">=&gt;</span> r)<span class="op">,</span></span><span class="l">])<span class="op">;</span></span><span class="l"> </span><span class="l con-nota" style="--ini:862px"><span class="kw">const</span> estados <span class="op">=</span> [res1<span class="op">.</span><span class="at">status</span><span class="op">,</span> res2<span class="op">.</span><span class="at">status</span>]<span class="op">.</span><span class="fu">sort</span>((a<span class="op">,</span> b) <span class="kw">=&gt;</span> a <span class="op">-</span> b)<span class="op">;</span><span class="nota"><b>2</b>Una gana (200) y la otra, 409</span></span><span class="l"><span class="fu">expect</span>(estados)<span class="op">.</span><span class="fu">toEqual</span>([<span class="dv">200</span><span class="op">,</span> <span class="dv">409</span>])<span class="op">;</span></span><span class="l"> </span><span class="l"><span class="co">// El hallazgo queda RESERVADO (solo una aprobación efectiva).</span></span><span class="l con-nota" style="--ini:849px"><span class="kw">const</span> hallazgoFinal <span class="op">=</span> <span class="cf">await</span> hallazgosRepo<span class="op">.</span><span class="fu">findById</span>(hallazgo<span class="op">.</span><span class="at">id</span>)<span class="op">;</span><span class="nota"><b>3</b>En la base, una sola aprobación</span></span><span class="l"><span class="fu">expect</span>(hallazgoFinal<span class="op">?.</span><span class="at">estado</span>)<span class="op">.</span><span class="fu">toBe</span>(<span class="st">&#39;RESERVADO&#39;</span>)<span class="op">;</span></span></code></pre></figure>
+  <div class="tira"><span class="chip peq"><svg class="ic"><use href="#i-base"/></svg>Contra un PostgreSQL real, sin mocks</span><span class="chip peq"><svg class="ic"><use href="#i-check"/></svg>Además: una APROBADA y la otra RECHAZADA</span><span class="chip peq"><svg class="ic"><use href="#i-rama"/></svg>En CI, en cada push</span></div>
+  </div>
+</section>
+
+<!-- Puntos opcionales -->
+<section class="diapo" data-seccion="Cierre" aria-label="Puntos opcionales">
+  <p class="antetitulo">Puntos opcionales</p>
+  <h2 class="titulo">Inicio de sesión con Google</h2>
+  <div class="opcionales">
+    <div>
+      <div class="cristal estado-op"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>OAuth2 con un proveedor externo</h3><p>Botón «Continuar con Google». La API verifica el ID token con Google antes de abrir la sesión.</p></div></div>
+      <div class="cristal estado-op no"><span class="icono peq tono-gris"><svg class="ic"><use href="#i-x"/></svg></span><div><h3>Servidor OAuth2/OIDC propio</h3><p>No implementado.</p></div></div>
+      <div class="cristal estado-op no"><span class="icono peq tono-gris"><svg class="ic"><use href="#i-x"/></svg></span><div><h3>Funcionalidad con IA</h3><p>No implementada: las coincidencias usan reglas (categoría, zona, fecha y texto).</p></div></div>
+    </div>
+    <figure class="codigo" data-fuente="google.ts" data-ruta="backend/src/auth/googleAuth.service.ts" data-que="backend · Google" data-tam="19" data-destacar="8-11"><figcaption class="cab"><i></i><i></i><i></i><span class="ruta">backend/src/auth/<b>googleAuth.service.ts</b></span><span class="que">backend · Google</span></figcaption><pre style="--tam:19px"><code><span class="l"><span class="kw">const</span> cliente <span class="op">=</span> <span class="kw">new</span> <span class="fu">OAuth2Client</span>()<span class="op">;</span></span><span class="l"> </span><span class="l"><span class="im">export</span> <span class="kw">async</span> <span class="kw">function</span> <span class="fu">verificarGoogleIdToken</span>(</span><span class="l">  idToken<span class="op">:</span> <span class="dt">string</span><span class="op">,</span></span><span class="l">)<span class="op">:</span> <span class="bu">Promise</span><span class="op">&lt;</span>GoogleIdentidad<span class="op">&gt;</span> {</span><span class="l">  <span class="kw">let</span> payload<span class="op">:</span> TokenPayload <span class="op">|</span> <span class="dt">undefined</span><span class="op">;</span></span><span class="l">  <span class="cf">try</span> {</span><span class="l d">    <span class="kw">const</span> ticket <span class="op">=</span> <span class="cf">await</span> cliente<span class="op">.</span><span class="fu">verifyIdToken</span>({</span><span class="l d">      idToken<span class="op">,</span></span><span class="l d">      <span class="op">...</span>(config<span class="op">.</span><span class="at">googleClientId</span> <span class="op">?</span> { audience<span class="op">:</span> config<span class="op">.</span><span class="at">googleClientId</span> } <span class="op">:</span> {})<span class="op">,</span></span><span class="l d">    })<span class="op">;</span></span><span class="l">    payload <span class="op">=</span> ticket<span class="op">.</span><span class="fu">getPayload</span>()<span class="op">;</span></span><span class="l">  } <span class="cf">catch</span> {</span><span class="l">    <span class="cf">throw</span> <span class="kw">new</span> <span class="fu">UnauthorizedError</span>(<span class="st">&#39;Token de Google inválido o expirado&#39;</span>)<span class="op">;</span></span><span class="l">  }</span><span class="l">  <span class="co">// … se exige que el token traiga `sub` y `email`</span></span><span class="l">}</span></code></pre></figure>
+  </div>
+</section>
+
+<!-- Requisitos del enunciado -->
+<section class="diapo" aria-label="Requisitos del enunciado">
+  <p class="antetitulo">Resumen</p>
+  <h2 class="titulo">Todo lo que pedía el enunciado</h2>
+  <div class="requisitos centro">
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Usuarios, roles y permisos</h3><p>Email o Google · tres roles · permisos en el navegador y en la API</p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>SPA en TypeScript nativo</h3><p>Router propio con la History API y componentes sin frameworks</p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Backend y base de datos</h3><p>Node.js, Express 5 y PostgreSQL 16</p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Tests unitarios y E2E</h3><p>188 de backend, 98 de frontend y 29 E2E, en cada push</p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Vibe coding documentado</h3><p><span class="cod">AGENTS.md</span> y <span class="cod">docs/promptsOrden.md</span></p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Desplegado en la nube</h3><p>Vercel, Render (Docker) y Neon</p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Repositorio en GitHub</h3><p>William-glj/CDOP, con integración continua</p></div></div>
+    <div class="cristal req"><span class="icono peq tono-verde"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>README con sus 4 apartados</h3><p>Descripción, instalación local, URLs de producción y vibe coding</p></div></div>
+  </div>
+</section>
+
+<!-- 12. Cierre -->
+<section class="diapo" aria-label="Gracias">
+  <div class="cierre">
+    <div>
+      <p class="antetitulo">Conserjería Digital</p>
+      <h2 style="margin-top: 26px">Gracias.</h2>
+      <p class="pregunta">¿Preguntas?</p>
+      <div class="equipo"><span class="chip">navaronex</span><span class="chip">William-glj</span></div>
+    </div>
+    <div class="cristal tarjeta-qr">
+      <div class="qr"><img src="img/qr-app.svg" alt="Código QR de cdop.vercel.app"></div>
+      <h3>Pruébalo</h3>
+      <p class="url">cdop.vercel.app</p>
+      <p class="cuenta">Cuenta de prueba: <b>cliente@demo.com</b><br>Contraseña: <b>Password123!</b></p>
+    </div>
+  </div>
+</section>
+
+
+</div>
+
+<div id="progreso"></div>
+<div class="ayuda" id="ayuda">← → para moverte · número + Intro para saltar · F pantalla completa</div>
+
+<script>
+(function () {
+  const diapos = Array.from(document.querySelectorAll('.diapo'));
+  const escenario = document.getElementById('escenario');
+  const progreso = document.getElementById('progreso');
+  const ayuda = document.getElementById('ayuda');
+  const total = diapos.length;
+  let actual = 0;
+  let cifras = '';
+  let temporizador = 0;
+
+  // Pie con la marca, la parte de la exposición y el número (salvo portada y cierre).
+  let seccion = '';
+  diapos.forEach((diapo, i) => {
+    if (diapo.dataset.seccion) seccion = diapo.dataset.seccion;
+    if (i === 0 || i === total - 1) return;
+    const pie = document.createElement('div');
+    pie.className = 'pie';
+    const izquierda = document.createElement('span');
+    izquierda.className = 'marca-mini';
+    izquierda.innerHTML = '<span class="logo"><svg class="ic"><use href="#i-etiqueta"/></svg></span>Conserjería Digital';
+    if (seccion && !diapo.classList.contains('capitulo')) {
+      const parte = document.createElement('span');
+      parte.className = 'seccion-pie';
+      parte.textContent = seccion;
+      izquierda.appendChild(parte);
+    }
+    const numero = document.createElement('span');
+    numero.className = 'numero';
+    numero.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    pie.append(izquierda, numero);
+    diapo.appendChild(pie);
+  });
+
+  // Enlaces del índice: apuntan a la diapositiva de cada parte.
+  const destinoDe = (enlace) => diapos.indexOf(document.getElementById(enlace.dataset.salto));
+  document.querySelectorAll('[data-salto]').forEach((enlace) => {
+    const n = destinoDe(enlace) + 1;
+    enlace.setAttribute('href', '#' + n);
+    const marca = enlace.querySelector('.diap');
+    if (marca) marca.textContent = 'diap. ' + n;
+  });
+
+  function escalar() {
+    const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    escenario.style.transform = 'translate(-50%, -50%) scale(' + escala + ')';
+  }
+
+  function ir(n) {
+    actual = Math.max(0, Math.min(total - 1, n));
+    diapos.forEach((diapo, i) => {
+      diapo.classList.toggle('activa', i === actual);
+      diapo.classList.toggle('pasada', i < actual);
+      diapo.setAttribute('aria-hidden', i === actual ? 'false' : 'true');
+    });
+    progreso.style.width = ((actual + 1) / total) * 100 + '%';
+    history.replaceState(null, '', '#' + (actual + 1));
+  }
+
+  function ocultarAyuda() { ayuda.classList.add('oculta'); }
+  setTimeout(ocultarAyuda, 4000);
+
+  window.addEventListener('keydown', (e) => {
+    ocultarAyuda();
+    if (/^[0-9]$/.test(e.key)) {
+      cifras += e.key;
+      clearTimeout(temporizador);
+      temporizador = setTimeout(() => { cifras = ''; }, 1500);
+      return;
+    }
+    if (e.key === 'Enter' && cifras) { e.preventDefault(); ir(parseInt(cifras, 10) - 1); cifras = ''; return; }
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); ir(actual + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); ir(actual - 1); }
+    else if (e.key === 'Home') ir(0);
+    else if (e.key === 'End') ir(total - 1);
+    else if (e.key === 'f' || e.key === 'F') {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+    }
+  });
+  window.addEventListener('click', (e) => {
+    ocultarAyuda();
+    const salto = e.target instanceof Element ? e.target.closest('[data-salto]') : null;
+    if (salto) { e.preventDefault(); ir(destinoDe(salto)); return; }
+    ir(e.clientX < window.innerWidth * 0.25 ? actual - 1 : actual + 1);
+  });
+  window.addEventListener('resize', escalar);
+  window.addEventListener('hashchange', () => ir((parseInt(location.hash.slice(1), 10) || 1) - 1));
+
+  escalar();
+  ir((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

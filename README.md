@@ -219,6 +219,9 @@ Resumen de los archivos modificados y de los cambios generados:
 - `database/` — migraciones SQL (`migrations/`) y seeds (`seeds/demo.sql`).
 - `e2e/` — tests end-to-end con Playwright.
 - `docs/` — documentación técnica y trazabilidad de prompts.
+- `presentacion/` — material de la exposición: `index.html` es una página-resumen del proyecto y
+  `diapositivas/index.html` son las diapositivas (se abren en el navegador, sin conexión:
+  ← → para avanzar, número + Intro para saltar, F para pantalla completa).
 
 ## Cuentas de demo (contraseña `Password123!`)
 - Superadmin: `superadmin@demo.com`
