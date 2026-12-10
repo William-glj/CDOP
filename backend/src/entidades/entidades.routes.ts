@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   actualizarEntidadSchema,
   crearEntidadSchema,
+  unirseSchema,
 } from '../dto/entidad.dto.js';
 import { autenticar, requireRole, requireTenantAccess } from '../auth/auth.middleware.js';
 import { param } from '../http/request.js';
@@ -18,6 +19,18 @@ entidadesRouter.use(autenticar);
 entidadesRouter.get('/activas', requireRole('CLIENTE'), async (req, res) => {
   const entidades = await entidadesService.listarActivas(req.auth!.usuarioId);
   res.json(entidades);
+});
+
+// El cliente se une a un centro con su código de invitación (o el QR del cartel).
+entidadesRouter.post('/unirse', requireRole('CLIENTE'), async (req, res) => {
+  const { codigo } = unirseSchema.parse(req.body);
+  const entidad = await entidadesService.unirsePorCodigo(req.auth!.usuarioId, codigo);
+  res.json(entidad);
+});
+
+// Código de invitación de la entidad del gestor (para el cartel con QR).
+entidadesRouter.get('/mi/invitacion', requireRole('GESTOR'), async (req, res) => {
+  res.json(await entidadesService.invitacionDeEntidad(req.auth!.entidadId!));
 });
 
 // Entidad propia del gestor.
@@ -50,6 +63,10 @@ entidadesRouter.patch('/:id', requireRole('SUPERADMIN', 'GESTOR'), requireTenant
   const input = actualizarEntidadSchema.parse(req.body);
   const entidad = await entidadesService.actualizarEntidad(param(req, 'id'), input, auth);
   res.json(entidad);
+});
+
+entidadesRouter.get('/:id/invitacion', requireRole('SUPERADMIN'), async (req, res) => {
+  res.json(await entidadesService.invitacionDeEntidad(param(req, 'id')));
 });
 
 entidadesRouter.post('/:id/suspender', requireRole('SUPERADMIN'), async (req, res) => {

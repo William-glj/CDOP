@@ -9,12 +9,16 @@ function leerEntero(nombre: string, porDefecto: number): number {
   return Number.isFinite(parseado) ? parseado : porDefecto;
 }
 
+const jwtSecret = process.env.JWT_SECRET ?? 'cambiar-este-secreto';
+
 export const config = {
   port: leerEntero('PORT', 4000),
   databaseUrl:
     process.env.DATABASE_URL ??
     'postgres://postgres:postgres@localhost:5432/conserjeria',
-  jwtSecret: process.env.JWT_SECRET ?? 'cambiar-este-secreto',
+  jwtSecret,
+  /** Secreto para derivar los códigos de invitación (por defecto, el del JWT). */
+  invitacionSecret: process.env.INVITACION_SECRET ?? jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
   /**

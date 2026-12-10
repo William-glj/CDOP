@@ -6,17 +6,25 @@ import type {
   CrearEntidadDTO,
   EntidadAdminDTO,
   EntidadPublicoDTO,
+  InvitacionDTO,
 } from '../dto/entidad.dto.js';
 import { aUsuarioPublico } from '../dto/usuario.dto.js';
 import type { UsuarioPublicoDTO } from '../dto/usuario.dto.js';
 import * as usuariosRepo from '../auth/usuarios.repository.js';
 import {
   ConflictError,
+  ENTIDAD_SUSPENDIDA,
   ForbiddenError,
   NotFoundError,
 } from '../http/errores.js';
 import type { Rol, UsuarioEntity } from '../types/entities.js';
 import * as entidadesRepo from './entidades.repository.js';
+import {
+  codigoInvitacion,
+  esCodigoValido,
+  formatearCodigo,
+  normalizarCodigo,
+} from './invitacion.js';
 import * as membresiasRepo from './membresias.repository.js';
 
 /** SUPERADMIN: listado completo de entidades. */
@@ -31,6 +39,37 @@ export async function listarTodas(): Promise<EntidadAdminDTO[]> {
 export async function listarActivas(usuarioId: string): Promise<EntidadPublicoDTO[]> {
   const entidades = await membresiasRepo.listarEntidadesDeUsuario(usuarioId);
   return entidades.filter((entidad) => entidad.activa).map(aEntidadPublica);
+}
+
+/**
+ * CLIENTE: se une a una entidad escribiendo (o escaneando) su código de
+ * invitación. Es idempotente: si ya era miembro, simplemente la devuelve.
+ */
+export async function unirsePorCodigo(
+  usuarioId: string,
+  texto: string,
+): Promise<EntidadPublicoDTO> {
+  const codigo = normalizarCodigo(texto);
+  const noExiste = new NotFoundError('No hay ningún centro con ese código. Revisa que esté bien escrito.');
+  if (!esCodigoValido(codigo)) throw noExiste;
+
+  const entidad = (await entidadesRepo.listar()).find((e) => codigoInvitacion(e) === codigo);
+  if (!entidad) throw noExiste;
+  if (!entidad.activa) {
+    throw new ForbiddenError('Este centro está suspendido temporalmente', ENTIDAD_SUSPENDIDA);
+  }
+
+  await membresiasRepo.asignar(usuarioId, entidad.id);
+  return aEntidadPublica(entidad);
+}
+
+/** GESTOR / SUPERADMIN: código de invitación de una entidad para compartirlo. */
+export async function invitacionDeEntidad(entidadId: string): Promise<InvitacionDTO> {
+  const entidad = await entidadesRepo.findById(entidadId);
+  if (!entidad) {
+    throw new NotFoundError('Entidad no encontrada');
+  }
+  return { codigo: formatearCodigo(codigoInvitacion(entidad)) };
 }
 
 /** La entidad propia de un GESTOR. */

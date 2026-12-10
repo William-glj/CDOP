@@ -1,6 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 
+/** Código que recibe el frontend cuando la entidad está suspendida. */
+export const ENTIDAD_SUSPENDIDA = 'ENTIDAD_SUSPENDIDA';
+
 /** Error con código de estado HTTP asociado. */
 export class HttpError extends Error {
   readonly status: number;

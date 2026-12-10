@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { entidadActiva, estadoAcceso } from '../entidades/membresias.repository.js';
 import {
   BadRequestError,
+  ENTIDAD_SUSPENDIDA,
   ForbiddenError,
   UnauthorizedError,
 } from '../http/errores.js';
@@ -30,9 +31,6 @@ declare global {
 
 /** Formato de un UUID (cualquier versión). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Código que recibe el frontend cuando la entidad está suspendida. */
-export const ENTIDAD_SUSPENDIDA = 'ENTIDAD_SUSPENDIDA';
 
 /** Verifica el token JWT de la cabecera `Authorization: Bearer <token>`. */
 export function autenticar(req: Request, _res: Response, next: NextFunction): void {
