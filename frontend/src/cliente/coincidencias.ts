@@ -41,17 +41,17 @@ export function nivelAfinidad(puntuacion: number): { texto: string; porcentaje: 
 
 function barraAfinidad(puntuacion: number): HTMLElement {
   const { texto, porcentaje } = nivelAfinidad(puntuacion);
-  const color = puntuacion >= 7 ? 'bg-marca-600' : puntuacion >= 4 ? 'bg-amber-500' : 'bg-slate-400';
+  const color = puntuacion >= 7 ? 'bg-linear-to-r from-marca-500 to-[#b46cff]' : puntuacion >= 4 ? 'bg-linear-to-r from-[#ffb86b] to-[#ff7eb3]' : 'bg-slate-300';
   const barra = h('div', { class: `h-full rounded-full ${color} transition-[width] duration-700` });
   barra.style.width = `${porcentaje}%`;
   return h(
     'div',
-    { class: 'mt-4 rounded-md bg-marca-50 px-4 py-3', 'data-testid': 'afinidad' },
+    { class: 'mt-4 rounded-2xl bg-white/70 px-4 py-3 ring-1 ring-inset ring-white', 'data-testid': 'afinidad' },
     h(
       'div',
       { class: 'flex items-center justify-between text-xs' },
-      h('span', { class: 'inline-flex items-center gap-1.5 font-bold text-marca-900' }, icono('chispa', 'h-3.5 w-3.5 text-amber-500'), texto),
-      h('span', { class: 'font-medium text-slate-600' }, pluralizar(puntuacion, 'punto', 'puntos')),
+      h('span', { class: 'inline-flex items-center gap-1.5 font-bold text-marca-900' }, icono('chispa', 'h-3.5 w-3.5 text-marca-500'), texto),
+      h('span', { class: 'font-medium text-suave' }, pluralizar(puntuacion, 'punto', 'puntos')),
     ),
     h('div', { class: 'mt-2 h-2 w-full overflow-hidden rounded-full bg-white' }, barra),
   );
@@ -84,7 +84,7 @@ function tarjetaHallazgo(opciones: {
       );
     } else if (opciones.perdidasAbiertas.length === 0) {
       zonaAccion.replaceChildren(
-        h('p', { class: 'text-sm text-slate-600' }, '¿Es tuyo? Primero ', enlace('reporta tu pérdida', '/perdidas'), '.'),
+        h('p', { class: 'text-sm text-suave' }, '¿Es tuyo? Primero ', enlace('reporta tu pérdida', '/perdidas'), '.'),
       );
     } else {
       zonaAccion.replaceChildren(
@@ -155,12 +155,12 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
           h(
             'div',
             { class: 'flex flex-wrap items-start gap-4' },
-            fotoObjeto(perdida.imagen, perdida.descripcion, 'h-28 w-36 shrink-0 rounded-md border border-linea') ?? iconoCategoria(perdida.categoria, true),
+            fotoObjeto(perdida.imagen, perdida.descripcion, 'h-28 w-36 shrink-0 rounded-2xl shadow-cristal') ?? iconoCategoria(perdida.categoria, true),
             h(
               'div',
               { class: 'min-w-0 flex-1' },
-              h('p', { class: 'text-xs font-bold uppercase tracking-wider text-marca-500' }, `${perdida.categoria} · lo que buscas`),
-              h('h2', { class: 'mt-1 text-2xl font-semibold text-tinta' }, perdida.descripcion),
+              h('p', { class: 'text-xs font-bold text-marca-500' }, `${perdida.categoria} · lo que buscas`),
+              h('h2', { class: 'mt-1 text-2xl font-extrabold tracking-tight text-tinta' }, perdida.descripcion),
             ),
             h(
               'div',
@@ -188,7 +188,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
     zonaResumen.replaceChildren(
       tarjeta(
         [
-          h('h2', { class: 'mb-6 text-2xl font-semibold text-tinta' }, 'Editar pérdida'),
+          h('h2', { class: 'mb-6 text-2xl font-extrabold tracking-tight text-tinta' }, 'Editar pérdida'),
           formularioPerdida({
             zonas,
             inicial: perdida,
@@ -249,7 +249,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
       'div',
       { class: 'space-y-4' },
       abierta
-        ? seccion('Posibles coincidencias', h('span', { class: 'rounded-sm bg-white px-2.5 py-0.5 text-sm font-semibold text-marca-700 ring-1 ring-linea' }, pluralizar(coincidencias.length, 'resultado', 'resultados')))
+        ? seccion('Posibles coincidencias', h('span', { class: 'rounded-full bg-white/80 px-3 py-0.5 text-sm font-bold text-marca-700 ring-1 ring-white' }, pluralizar(coincidencias.length, 'resultado', 'resultados')))
         : null,
       listado,
     ),
@@ -290,8 +290,8 @@ export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLEle
     placeholder: 'Buscar: "mochila", "biblioteca"…',
     'aria-label': 'Buscar objetos',
     class:
-      'block min-h-12 w-full rounded-md border-0 bg-white py-3 pl-12 pr-5 text-sm text-tinta ring-1 ring-inset ring-linea ' +
-      'placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-marca-500',
+      'cristal block min-h-12 w-full rounded-2xl py-3 pl-12 pr-5 text-sm font-medium text-tinta ' +
+      'placeholder:text-suave focus:outline-none focus:ring-2 focus:ring-marca-500',
   });
 
   const pintar = (): void => {

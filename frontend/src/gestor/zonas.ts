@@ -30,9 +30,9 @@ function tarjetaZona(zona: Zona, alToggle: () => Promise<void>): HTMLElement {
           'div',
           {},
           h('h2', { class: 'font-semibold text-slate-900' }, zona.nombre),
-          h('p', { class: 'mt-1 text-sm text-slate-500' }, zona.descripcion ?? 'Sin descripción'),
+          h('p', { class: 'mt-1 text-sm text-suave' }, zona.descripcion ?? 'Sin descripción'),
         ),
-        zona.activa ? chip('Activa') : h('span', { class: 'inline-flex rounded-md bg-slate-200 px-2 py-0.5 text-xs text-slate-600' }, 'Inactiva'),
+        zona.activa ? chip('Activa') : h('span', { class: 'inline-flex rounded-full bg-slate-200/70 px-2.5 py-1 text-xs font-bold text-suave' }, 'Inactiva'),
       ),
       h(
         'div',
@@ -90,7 +90,7 @@ export async function vistaZonasGestor(_ctx: ContextoRuta): Promise<HTMLElement>
       campo({ etiqueta: 'Nombre', nombre: 'nombre', placeholder: 'Ej.: Biblioteca' }),
       campo({ etiqueta: 'Descripción (opcional)', nombre: 'descripcion', placeholder: 'Ej.: Planta baja, ala este' }),
       zonaError,
-      h('div', { class: 'flex justify-end gap-2 border-t border-linea pt-5' }, boton('Cancelar', { variante: 'fantasma', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
+      h('div', { class: 'flex justify-end gap-2 border-t border-tinta/10 pt-5' }, boton('Cancelar', { variante: 'fantasma', alPulsar: () => zonaFormulario.replaceChildren() }), enviar),
     );
 
     form.addEventListener('submit', (evento) => {
@@ -118,7 +118,7 @@ export async function vistaZonasGestor(_ctx: ContextoRuta): Promise<HTMLElement>
     });
 
     zonaFormulario.replaceChildren(
-      tarjeta([h('h2', { class: 'mb-4 text-2xl font-semibold text-tinta' }, 'Nueva zona'), form], 'animate-entrar p-6 sm:p-8'),
+      tarjeta([h('h2', { class: 'mb-4 text-2xl font-extrabold tracking-tight text-tinta' }, 'Nueva zona'), form], 'animate-entrar p-6 sm:p-8'),
     );
   };
 

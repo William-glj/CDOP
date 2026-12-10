@@ -58,6 +58,6 @@ export async function vistaEntidadGestor(ctx: ContextoRuta): Promise<HTMLElement
 
   return pagina(
     { antetitulo: 'Gestor', titulo: 'Mi entidad', subtitulo: 'Configura los datos de tu entidad.' },
-    tarjeta([h('h2', { class: 'mb-4 text-2xl font-semibold text-tinta' }, 'Datos de la entidad'), form]),
+    tarjeta([h('h2', { class: 'mb-4 text-2xl font-extrabold tracking-tight text-tinta' }, 'Datos de la entidad'), form]),
   );
 }

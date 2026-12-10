@@ -72,12 +72,12 @@ const CATEGORIAS: Record<string, EstiloCategoria> = {
   'Electrónica': { icono: 'portatil', clase: 'bg-sky-100 text-sky-700' },
   Accesorios: { icono: 'reloj_mano', clase: 'bg-violet-100 text-violet-700' },
   Ropa: { icono: 'camiseta', clase: 'bg-rose-100 text-rose-700' },
-  'Papelería': { icono: 'lapiz', clase: 'bg-amber-100 text-amber-700' },
+  'Papelería': { icono: 'lapiz', clase: 'bg-orange-100 text-orange-700' },
   Llaves: { icono: 'llave', clase: 'bg-yellow-100 text-yellow-700' },
-  'Documentación': { icono: 'documento', clase: 'bg-amber-100 text-amber-700' },
+  'Documentación': { icono: 'documento', clase: 'bg-orange-100 text-orange-700' },
   Deporte: { icono: 'balon', clase: 'bg-lime-100 text-lime-700' },
 };
 
 export function estiloCategoria(categoria: string): EstiloCategoria {
-  return CATEGORIAS[categoria] ?? { icono: 'paquete', clase: 'bg-slate-100 text-slate-600' };
+  return CATEGORIAS[categoria] ?? { icono: 'paquete', clase: 'bg-marca-50 text-marca-600' };
 }

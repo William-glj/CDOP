@@ -54,7 +54,7 @@ export function montarBotonGoogle(contenedor: HTMLElement, alRecibirToken: (idTo
     })
     .catch(() => {
       contenedor.replaceChildren(
-        h('p', { class: 'text-center text-xs text-slate-500' }, 'El acceso con Google no está disponible ahora mismo.'),
+        h('p', { class: 'text-center text-xs text-suave' }, 'El acceso con Google no está disponible ahora mismo.'),
       );
     });
 }

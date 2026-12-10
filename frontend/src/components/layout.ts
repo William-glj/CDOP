@@ -1,6 +1,7 @@
-// Estructura de la aplicación:
-//  - Con sesión: franja azul marino (servicio y usuario) y cabecera blanca con el
-//    sello del centro y la navegación en pestañas subrayadas. Pie con aviso de privacidad.
+// Estructura de la aplicación (estilo Aurora):
+//  - Con sesión: cabecera flotante de cristal con el logo, la navegación en
+//    píldoras y el usuario con su avatar. En móvil la navegación pasa a una fila
+//    propia bajo el logo.
 //  - Invitado: misma cabecera con Entrar / Crear cuenta.
 //  - Login y registro: pantalla completa.
 import { obtenerEntidadActiva, obtenerSesion } from '../core/state';
@@ -25,30 +26,24 @@ function textoRol(rol: Rol): string {
   return 'Cliente';
 }
 
-/** Sello del centro + nombre en serif. `claro` lo adapta a fondos azul marino. */
+/** Iniciales para el avatar: «Alumno Demo» → «AD». */
+export function iniciales(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/).filter(Boolean);
+  const letras = partes.length > 1 ? partes[0][0] + partes[partes.length - 1][0] : (partes[0] ?? '?').slice(0, 2);
+  return letras.toUpperCase();
+}
+
+/** Logo: cuadrado con degradado rosa→violeta y el nombre. `claro` lo adapta a fondos oscuros. */
 export function logo(claro = false): HTMLAnchorElement {
   return h(
     'a',
-    { href: '/', class: 'group flex shrink-0 items-center gap-3', 'aria-label': 'Conserjería Digital, inicio' },
+    { href: '/', class: 'group flex shrink-0 items-center gap-2.5 rounded-xl', 'aria-label': 'Conserjería Digital, inicio' },
     h(
       'span',
-      {
-        class:
-          'grid h-10 w-10 place-items-center rounded-md ring-1 ring-offset-2 ' +
-          (claro ? 'bg-white text-marca-700 ring-amber-400 ring-offset-marca-800' : 'bg-marca-600 text-white ring-amber-500/70 ring-offset-white'),
-      },
-      icono('etiqueta', 'h-5 w-5'),
+      { class: 'grid h-9 w-9 place-items-center rounded-[11px] bg-linear-135 from-[#ff7eb3] to-marca-500 text-white shadow-[0_6px_16px_-6px_rgb(122_108_255/0.8)] transition group-hover:scale-105' },
+      icono('etiqueta', 'h-[18px] w-[18px]'),
     ),
-    h(
-      'span',
-      { class: 'leading-none' },
-      h('span', { class: `block font-display text-xl font-semibold tracking-tight ${claro ? 'text-white' : 'text-marca-800'}` }, 'Conserjería Digital'),
-      h(
-        'span',
-        { class: `mt-1 hidden text-[10px] font-bold uppercase tracking-[0.18em] min-[380px]:block ${claro ? 'text-amber-300' : 'text-amber-800'}` },
-        'Objetos perdidos y encontrados',
-      ),
-    ),
+    h('span', { class: `text-[17px] font-extrabold tracking-tight ${claro ? 'text-white' : 'text-tinta'}` }, 'Conserjería'),
   );
 }
 
@@ -79,40 +74,31 @@ export function crearLayout(opciones: { alCerrarSesion: () => void }): {
   const pie = h('footer');
   const elemento = h('div', { class: 'flex min-h-screen flex-col' }, saltar, h('div', { id: 'barra-carga', 'aria-hidden': 'true' }), cabecera, contenido, pie);
 
-  /** Franja superior azul marino: identifica el servicio y la sesión. */
-  function franja(derecha: Node | null): HTMLElement {
-    return h(
-      'div',
-      { class: 'bg-marca-800 text-marca-100' },
-      h(
-        'div',
-        { class: 'mx-auto flex min-h-10 max-w-6xl items-center justify-between gap-4 px-4 text-xs sm:px-6' },
-        h('p', { class: 'truncate font-semibold tracking-wide' }, 'Conserjería Digital · Servicio de objetos perdidos'),
-        derecha,
-      ),
-    );
-  }
-
-  /** Un único <nav>: pestañas subrayadas bajo la cabecera (en móvil ocupan todo el ancho). */
+  /** Navegación en píldoras: la activa es blanca y elevada, como una pestaña de iOS. */
   function navegacion(sesion: Sesion, pathname: string): HTMLElement {
-    const enlaces = enlacesPara(sesion.usuario.rol).map(({ texto, corto, href, icono: nombreIcono }) => {
-      const activo = esActivo(href, pathname);
+    const menu = enlacesPara(sesion.usuario.rol);
+    // Solo se marca el enlace más específico ("/admin/supervision" y no también "/admin").
+    const actual = menu
+      .filter(({ href }) => esActivo(href, pathname))
+      .reduce<string | null>((mejor, { href }) => (mejor && mejor.length >= href.length ? mejor : href), null);
+    const enlaces = menu.map(({ texto, corto, href, icono: nombreIcono }) => {
+      const activo = href === actual;
       return h(
         'a',
         {
           href,
           'aria-current': activo ? 'page' : null,
           class:
-            '-mb-px flex min-h-12 flex-1 items-center justify-center gap-2 border-b-[3px] px-2 text-sm font-semibold transition-colors sm:flex-none sm:px-1 ' +
-            (activo ? 'border-amber-600 text-marca-800' : 'border-transparent text-slate-600 hover:border-marca-200 hover:text-marca-800'),
+            'flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition sm:flex-none sm:px-4 ' +
+            (activo ? 'bg-white text-tinta shadow-[0_2px_10px_-2px_rgb(60_40_120/0.25)]' : 'text-suave hover:bg-white/60 hover:text-tinta'),
         },
-        icono(nombreIcono, `hidden h-4 w-4 sm:block ${activo ? 'text-amber-700' : 'text-marca-400'}`),
+        icono(nombreIcono, `hidden h-4 w-4 sm:block ${activo ? 'text-marca-500' : ''}`),
         // Solo una de las dos etiquetas es visible (y por tanto forma el nombre accesible).
         h('span', { class: 'sm:hidden' }, corto),
         h('span', { class: 'hidden sm:inline' }, texto),
       );
     });
-    return h('nav', { 'aria-label': 'Principal', class: 'flex gap-2 sm:gap-8' }, enlaces);
+    return h('nav', { 'aria-label': 'Principal', class: 'flex gap-1' }, enlaces);
   }
 
   function usuario(sesion: Sesion): HTMLElement {
@@ -121,23 +107,37 @@ export function crearLayout(opciones: { alCerrarSesion: () => void }): {
     const detalle = rol === 'CLIENTE' && entidad ? `Cliente · ${entidad.nombre}` : textoRol(rol);
     return h(
       'div',
-      { class: 'flex shrink-0 items-center gap-3' },
+      { class: 'flex shrink-0 items-center gap-2' },
       h(
-        'p',
-        { class: 'hidden items-center gap-2 sm:flex' },
-        h('span', { class: 'max-w-48 truncate font-semibold text-white', 'data-testid': 'usuario-nombre', title: nombre }, nombre),
-        h('span', { class: 'rounded-sm bg-white/10 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-amber-300' }, detalle),
+        'div',
+        { class: 'flex items-center gap-2.5' },
+        h(
+          'p',
+          { class: 'hidden text-right leading-tight lg:block' },
+          h('span', { class: 'block max-w-40 truncate text-sm font-bold text-tinta', 'data-testid': 'usuario-nombre', title: nombre }, nombre),
+          h('span', { class: 'block text-[11px] font-semibold text-suave' }, detalle),
+        ),
+        h(
+          'span',
+          {
+            class: 'grid h-9 w-9 place-items-center rounded-full bg-linear-135 from-[#ffb86b] to-[#ff7eb3] text-xs font-extrabold text-white',
+            title: nombre,
+            'aria-hidden': 'true',
+          },
+          iniciales(nombre),
+        ),
       ),
       h(
         'button',
         {
           type: 'button',
-          class: 'inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 font-semibold text-white underline-offset-4 transition hover:underline',
+          class: 'grid h-10 w-10 place-items-center rounded-xl text-suave transition hover:bg-white/70 hover:text-tinta',
           'data-testid': 'cerrar-sesion',
+          'aria-label': 'Cerrar sesión',
+          title: 'Cerrar sesión',
           onclick: opciones.alCerrarSesion,
         },
-        icono('salir', 'h-4 w-4'),
-        'Cerrar sesión',
+        icono('salir', 'h-[18px] w-[18px]'),
       ),
     );
   }
@@ -145,7 +145,7 @@ export function crearLayout(opciones: { alCerrarSesion: () => void }): {
   function piePagina(): HTMLElement {
     return h(
       'div',
-      { class: 'mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:px-6' },
+      { class: 'mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-xs font-medium text-suave sm:px-6' },
       h('p', {}, 'Conserjería Digital · Plataforma multi-entidad de objetos perdidos'),
       h('p', { class: 'inline-flex items-center gap-1.5' }, icono('candado', 'h-3.5 w-3.5'), 'Las notas de verificación nunca se muestran a los clientes'),
     );
@@ -168,27 +168,28 @@ export function crearLayout(opciones: { alCerrarSesion: () => void }): {
       return;
     }
 
-    cabecera.className = 'border-b border-linea bg-white';
-    pie.className = 'mt-auto border-t border-linea';
+    // Cabecera flotante y pegajosa: el cristal deja ver el fondo al hacer scroll.
+    cabecera.className = 'sticky top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4';
+    pie.className = 'mt-auto';
     pie.replaceChildren(piePagina());
-    contenido.className = 'mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 outline-none sm:px-6 sm:pt-10';
+    contenido.className = 'mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 outline-none sm:px-6 sm:pt-12';
 
     if (modo === 'app' && sesion) {
       cabecera.replaceChildren(
-        franja(usuario(sesion)),
         h(
           'div',
-          { class: 'mx-auto flex max-w-6xl flex-col px-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6' },
-          h('div', { class: 'py-4' }, logo()),
-          navegacion(sesion, pathname),
+          { class: 'cristal mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-[18px] p-2 pl-4 md:grid-cols-[1fr_auto_1fr]' },
+          logo(),
+          // En móvil la navegación ocupa su propia fila, debajo.
+          h('div', { class: 'order-last col-span-2 md:order-none md:col-span-1' }, navegacion(sesion, pathname)),
+          h('div', { class: 'justify-self-end' }, usuario(sesion)),
         ),
       );
     } else {
       cabecera.replaceChildren(
-        franja(null),
         h(
           'div',
-          { class: 'mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6' },
+          { class: 'cristal mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-[18px] p-2 pl-4' },
           logo(),
           h(
             'nav',

@@ -39,19 +39,19 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 export type Variante = 'primario' | 'secundario' | 'peligro' | 'exito' | 'fantasma' | 'acento' | 'claro';
 
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-marca-600 text-white hover:bg-marca-700 active:bg-marca-800',
-  secundario: 'bg-white text-marca-700 ring-1 ring-inset ring-marca-300 hover:bg-marca-50 hover:ring-marca-400',
-  peligro: 'bg-white text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 data-[confirmando=true]:bg-rose-600 data-[confirmando=true]:text-white data-[confirmando=true]:ring-rose-600',
-  exito: 'bg-emerald-700 text-white hover:bg-emerald-800 data-[confirmando=true]:bg-emerald-800',
-  fantasma: 'text-slate-600 hover:bg-marca-50 hover:text-marca-800 data-[confirmando=true]:bg-rose-50 data-[confirmando=true]:text-rose-700',
-  // Acción principal de cada página: azul marino con un filete ocre inferior.
-  acento: 'bg-marca-600 text-white shadow-[inset_0_-3px_0_var(--color-amber-500)] hover:bg-marca-700',
-  // Acción secundaria de cabecera (p. ej. "Volver"): enlace sobrio sobre el papel.
-  claro: 'bg-transparent text-marca-700 ring-1 ring-inset ring-linea hover:bg-white hover:ring-marca-300',
+  // Acción principal: degradado violeta con sombra de color.
+  primario: 'degradado text-white shadow-boton hover:-translate-y-px active:translate-y-0',
+  acento: 'degradado text-white shadow-boton hover:-translate-y-px active:translate-y-0',
+  // Secundaria: cristal blanco con filete fino.
+  secundario: 'bg-white/75 text-tinta ring-1 ring-inset ring-tinta/10 hover:bg-white hover:ring-marca-300',
+  claro: 'bg-white/60 text-tinta ring-1 ring-inset ring-tinta/10 hover:bg-white',
+  peligro: 'bg-white/75 text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 data-[confirmando=true]:bg-rose-600 data-[confirmando=true]:text-white data-[confirmando=true]:ring-rose-600',
+  exito: 'bg-linear-135 from-emerald-500 to-teal-600 text-white shadow-[0_10px_22px_-10px_rgb(16_185_129/0.8)] hover:from-emerald-600 hover:to-teal-700 data-[confirmando=true]:from-emerald-700 data-[confirmando=true]:to-teal-800',
+  fantasma: 'text-suave hover:bg-white/70 hover:text-tinta data-[confirmando=true]:bg-rose-50 data-[confirmando=true]:text-rose-700',
 };
 
 const BASE_BOTON =
-  'inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors duration-200 ' +
+  'inline-flex items-center justify-center gap-2 rounded-[14px] font-bold transition duration-200 ' +
   'disabled:pointer-events-none disabled:opacity-60';
 
 export function claseBoton(variante: Variante = 'primario', pequeno = false): string {
@@ -89,7 +89,7 @@ export function boton(
 export function enlace(
   texto: string,
   href: string,
-  clase = 'font-semibold text-marca-700 underline-offset-4 hover:text-marca-800 hover:underline',
+  clase = 'font-bold text-marca-600 underline-offset-4 hover:text-marca-700 hover:underline',
 ): HTMLAnchorElement {
   return h('a', { href, class: clase }, texto);
 }
@@ -171,8 +171,8 @@ export interface OpcionesCampo {
 }
 
 export const CLASE_CONTROL =
-  'mt-1.5 block w-full rounded-md border-0 bg-white px-3.5 py-2.5 text-tinta ' +
-  'ring-1 ring-inset ring-linea transition placeholder:text-slate-500 ' +
+  'mt-1.5 block w-full rounded-xl border-0 bg-white/80 px-3.5 py-2.5 text-tinta ' +
+  'ring-1 ring-inset ring-tinta/10 transition placeholder:text-suave ' +
   'hover:ring-marca-300 focus:bg-white focus:outline-none focus:ring-2 focus:ring-marca-500 ' +
   'aria-[invalid=true]:bg-rose-50/60 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-rose-400 sm:text-sm';
 
@@ -211,7 +211,7 @@ export function campo(o: OpcionesCampo): HTMLDivElement {
     {},
     h('label', { for: id, class: 'block text-sm font-semibold text-tinta' }, o.etiqueta),
     control,
-    o.ayuda ? h('p', { id: `ayuda-${o.nombre}`, class: 'mt-1.5 text-xs text-slate-500' }, o.ayuda) : null,
+    o.ayuda ? h('p', { id: `ayuda-${o.nombre}`, class: 'mt-1.5 text-xs font-medium text-suave' }, o.ayuda) : null,
     h('p', { id: `error-${o.nombre}`, class: 'mt-1.5 hidden text-sm font-medium text-rose-600', 'data-error-de': o.nombre }),
   );
 }
@@ -276,17 +276,17 @@ export function mensajeDeError(error: unknown): string {
 export type TipoAviso = 'error' | 'exito' | 'info' | 'aviso';
 
 const AVISOS: Record<TipoAviso, { clase: string; icono: NombreIcono }> = {
-  error: { clase: 'border-rose-600 bg-rose-50 text-rose-800 ring-rose-200', icono: 'alerta' },
-  exito: { clase: 'border-emerald-600 bg-emerald-50 text-emerald-800 ring-emerald-200', icono: 'checkCirculo' },
-  info: { clase: 'border-marca-500 bg-marca-50 text-marca-800 ring-marca-200', icono: 'info' },
-  aviso: { clase: 'border-amber-600 bg-amber-50 text-amber-900 ring-amber-200', icono: 'alerta' },
+  error: { clase: 'bg-rose-50/90 text-rose-800 ring-rose-200', icono: 'alerta' },
+  exito: { clase: 'bg-emerald-50/90 text-emerald-800 ring-emerald-200', icono: 'checkCirculo' },
+  info: { clase: 'bg-marca-50/90 text-marca-800 ring-marca-200', icono: 'info' },
+  aviso: { clase: 'bg-orange-50/90 text-orange-900 ring-orange-200', icono: 'alerta' },
 };
 
 export function alerta(tipo: TipoAviso, mensaje: string): HTMLDivElement {
   const { clase, icono: nombreIcono } = AVISOS[tipo];
   return h(
     'div',
-    { role: tipo === 'error' ? 'alert' : 'status', class: `flex items-start gap-2.5 rounded-md border-l-4 px-4 py-3 text-sm font-medium ring-1 ${clase}` },
+    { role: tipo === 'error' ? 'alert' : 'status', class: `flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold ring-1 ${clase}` },
     icono(nombreIcono, 'mt-px h-4 w-4'),
     h('span', {}, mensaje),
   );
@@ -305,11 +305,11 @@ export function toast(mensaje: string, tipo: TipoAviso = 'exito'): void {
   const aviso = h(
     'div',
     {
-      class: 'pointer-events-auto flex animate-entrar items-start gap-3 rounded-md border-l-4 border-amber-500 bg-marca-900 px-4 py-3.5 text-sm font-medium text-white shadow-elevada',
+      class: 'pointer-events-auto flex animate-entrar items-start gap-3 rounded-2xl bg-tinta/95 px-4 py-3.5 text-sm font-semibold text-white shadow-elevada backdrop-blur',
       'data-testid': 'toast',
       role: 'status',
     },
-    icono(tipo === 'error' ? 'alerta' : tipo === 'exito' ? 'checkCirculo' : 'info', `mt-px h-4 w-4 ${tipo === 'error' ? 'text-rose-300' : tipo === 'aviso' ? 'text-amber-300' : 'text-emerald-300'}`),
+    icono(tipo === 'error' ? 'alerta' : tipo === 'exito' ? 'checkCirculo' : 'info', `mt-px h-4 w-4 ${tipo === 'error' ? 'text-rose-300' : tipo === 'aviso' ? 'text-orange-300' : 'text-emerald-300'}`),
     h('span', {}, mensaje),
   );
   zona.append(aviso);
@@ -319,11 +319,7 @@ export function toast(mensaje: string, tipo: TipoAviso = 'exito'): void {
 // --- Bloques visuales ---
 
 export function tarjeta(hijos: Hijo[], extra = '', atributos: Record<string, ValorAtributo> = {}): HTMLElement {
-  return h(
-    'article',
-    { ...atributos, class: `relative rounded-lg border border-linea bg-white p-5 sm:p-6 ${extra}`.trim() },
-    hijos,
-  );
+  return h('article', { ...atributos, class: `cristal relative rounded-[22px] p-5 ${extra}`.trim() }, hijos);
 }
 
 export function insigniaEstado(estado: Estado): HTMLSpanElement {
@@ -331,20 +327,20 @@ export function insigniaEstado(estado: Estado): HTMLSpanElement {
   return h(
     'span',
     {
-      class: `inline-flex shrink-0 items-center rounded-sm px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ring-1 ring-inset ${clase}`,
+      class: `inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-bold ${clase}`,
       'data-estado': estado,
     },
     texto,
   );
 }
 
-/** Icono de la categoría del objeto, en un sello sobrio del color del centro. */
+/** Icono de la categoría: baldosa blanca elevada con el icono en violeta. */
 export function iconoCategoria(categoria: string, grande = false): HTMLSpanElement {
   const estilo = estiloCategoria(categoria);
   return h(
     'span',
     {
-      class: `grid shrink-0 place-items-center rounded-md bg-marca-50 text-marca-600 ring-1 ring-inset ring-marca-100 ${grande ? 'h-12 w-12' : 'h-10 w-10'}`,
+      class: `grid shrink-0 place-items-center rounded-[14px] bg-white text-marca-500 shadow-[0_4px_10px_-4px_rgb(60_40_120/0.25)] ${grande ? 'h-14 w-14' : 'h-11 w-11'}`,
       title: categoria,
     },
     icono(estilo.icono, grande ? 'h-6 w-6' : 'h-5 w-5'),
@@ -352,20 +348,20 @@ export function iconoCategoria(categoria: string, grande = false): HTMLSpanEleme
 }
 
 export function chip(texto: string): HTMLSpanElement {
-  return h('span', { class: 'inline-flex rounded-sm bg-marca-50 px-2 py-0.5 text-xs font-semibold text-marca-700 ring-1 ring-inset ring-marca-100' }, texto);
+  return h('span', { class: 'inline-flex rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-bold text-marca-700 ring-1 ring-inset ring-marca-100' }, texto);
 }
 
 /** Línea de metadato con icono: "📍 Biblioteca". */
 export function metadato(nombreIcono: NombreIcono, ...contenido: Hijo[]): HTMLSpanElement {
-  return h('span', { class: 'inline-flex items-center gap-1.5 text-sm text-slate-600' }, icono(nombreIcono, 'h-4 w-4 text-marca-400'), ...contenido);
+  return h('span', { class: 'inline-flex items-center gap-1.5 text-[13px] font-semibold text-suave' }, icono(nombreIcono, 'h-4 w-4 text-marca-400'), ...contenido);
 }
 
 export function vacio(mensaje: string, accion?: Node, nombreIcono: NombreIcono = 'caja'): HTMLDivElement {
   return h(
     'div',
-    { class: 'flex flex-col items-center rounded-lg border border-dashed border-marca-300 bg-white/70 px-6 py-12 text-center', 'data-testid': 'vacio' },
-    h('span', { class: 'grid h-12 w-12 place-items-center rounded-full bg-marca-50 text-marca-500 ring-1 ring-marca-100' }, icono(nombreIcono, 'h-6 w-6')),
-    h('p', { class: 'mt-4 max-w-sm font-display text-lg leading-snug text-tinta' }, mensaje),
+    { class: 'cristal flex flex-col items-center rounded-[22px] px-6 py-12 text-center', 'data-testid': 'vacio' },
+    h('span', { class: 'grid h-14 w-14 place-items-center rounded-2xl bg-linear-135 from-[#6cc6ff] to-marca-500 text-white shadow-boton' }, icono(nombreIcono, 'h-6 w-6')),
+    h('p', { class: 'mt-4 max-w-sm text-lg font-bold leading-snug text-tinta' }, mensaje),
     accion ? h('div', { class: 'mt-5' }, accion) : null,
   );
 }
@@ -373,41 +369,41 @@ export function vacio(mensaje: string, accion?: Node, nombreIcono: NombreIcono =
 export function dato(etiqueta: string, valor: Hijo | Hijo[]): HTMLDivElement {
   return h(
     'div',
-    { class: 'border-l-2 border-marca-200 pl-3' },
-    h('dt', { class: 'text-[11px] font-bold uppercase tracking-wider text-slate-500' }, etiqueta),
-    h('dd', { class: 'mt-1 text-sm font-semibold text-tinta' }, valor),
+    { class: 'rounded-2xl bg-white/60 px-3.5 py-2.5 ring-1 ring-inset ring-white' },
+    h('dt', { class: 'text-xs font-semibold text-suave' }, etiqueta),
+    h('dd', { class: 'mt-0.5 text-sm font-bold text-tinta' }, valor),
   );
 }
 
 export type Tono = 'marca' | 'ambar' | 'cielo' | 'rosa' | 'piedra';
 
-// Solo el icono lleva color: las cifras se leen en tinta sobre el papel.
+// Cada cifra lleva una "bola" con su degradado, como en la maqueta Aurora.
 const TONOS: Record<Tono, string> = {
-  marca: 'text-marca-500',
-  ambar: 'text-amber-700',
-  cielo: 'text-sky-700',
-  rosa: 'text-rose-700',
-  piedra: 'text-slate-500',
+  ambar: 'from-[#ffb86b] to-[#ff7eb3]',
+  cielo: 'from-[#6cc6ff] to-[#7a6cff]',
+  marca: 'from-[#5ee0a0] to-[#2bb5a6]',
+  rosa: 'from-[#ff8a9a] to-[#e0569b]',
+  piedra: 'from-slate-400 to-slate-500',
 };
 
-/** Cifra destacada: número en serif grande con su etiqueta, como en una memoria del centro. */
+/** Cifra destacada en una tarjeta de cristal con icono en degradado. */
 export function estadistica(nombreIcono: NombreIcono, valor: number, etiqueta: string, tono: Tono = 'marca'): HTMLElement {
   return h(
     'div',
-    { class: 'px-3 py-4 first:pl-0 sm:px-6', 'data-testid': 'estadistica' },
-    h('p', { class: 'font-display text-4xl font-semibold leading-none text-marca-700 sm:text-5xl' }, String(valor)),
+    { class: 'cristal flex items-center gap-3.5 rounded-[20px] px-4 py-4 sm:px-5', 'data-testid': 'estadistica' },
+    h('span', { class: `grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-linear-135 text-white sm:h-12 sm:w-12 ${TONOS[tono]}`, 'aria-hidden': 'true' }, icono(nombreIcono, 'h-5 w-5')),
     h(
-      'p',
-      { class: 'mt-2 flex items-start gap-1.5 text-xs font-semibold leading-snug text-slate-600 sm:text-sm' },
-      icono(nombreIcono, `mt-px hidden h-4 w-4 sm:block ${TONOS[tono]}`),
-      etiqueta,
+      'div',
+      { class: 'min-w-0' },
+      h('p', { class: 'text-[28px] font-extrabold leading-none tracking-tight text-tinta' }, String(valor)),
+      h('p', { class: 'mt-1 text-[13px] font-semibold leading-snug text-suave' }, etiqueta),
     ),
   );
 }
 
-/** Franja de cifras separadas por filetes verticales. */
+/** Fila de cifras: tres tarjetas en escritorio, una debajo de otra en móvil. */
 export function rejillaEstadisticas(...tarjetas: HTMLElement[]): HTMLDivElement {
-  return h('div', { class: 'grid grid-cols-3 divide-x divide-linea border-b border-linea' }, tarjetas);
+  return h('div', { class: 'mt-7 grid gap-3 sm:grid-cols-3 sm:gap-3.5' }, tarjetas);
 }
 
 export interface CabeceraPagina {
@@ -420,21 +416,21 @@ export interface CabeceraPagina {
 }
 
 /**
- * Página con cabecera editorial: antetítulo en versalitas, título en serif,
- * entradilla y acciones a la derecha, separados del contenido por un filete.
+ * Página con saludo en violeta, título grande en negrita, entradilla y
+ * acciones a la derecha.
  */
 export function pagina(cabecera: CabeceraPagina, ...contenido: Hijo[]): HTMLElement {
   const principal = h(
     'header',
-    { class: 'flex flex-col gap-5 border-b-2 border-marca-700 pb-6 md:flex-row md:items-end md:justify-between' },
+    { class: 'flex flex-col gap-5 md:flex-row md:items-end md:justify-between' },
     h(
       'div',
       { class: 'max-w-2xl' },
       cabecera.antetitulo
-        ? h('p', { class: 'mb-2 text-xs font-bold uppercase tracking-[0.16em] text-amber-800' }, cabecera.antetitulo)
+        ? h('p', { class: 'mb-1 inline-flex items-center gap-1.5 font-semibold text-marca-500' }, cabecera.antetitulo, h('span', { 'aria-hidden': 'true' }, '✦'))
         : null,
-      h('h1', { class: 'text-4xl font-semibold leading-[1.05] text-marca-800 sm:text-5xl' }, cabecera.titulo),
-      cabecera.subtitulo ? h('p', { class: 'mt-3 text-base leading-relaxed text-slate-600' }, cabecera.subtitulo) : null,
+      h('h1', { class: 'text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[42px]' }, cabecera.titulo),
+      cabecera.subtitulo ? h('p', { class: 'mt-3 text-base font-medium leading-relaxed text-suave' }, cabecera.subtitulo) : null,
     ),
     cabecera.acciones ? h('div', { class: 'flex shrink-0 flex-wrap items-center gap-2' }, cabecera.acciones) : null,
   );
@@ -450,8 +446,8 @@ export function pagina(cabecera: CabeceraPagina, ...contenido: Hijo[]): HTMLElem
 export function seccion(titulo: string, extra?: Hijo): HTMLElement {
   return h(
     'div',
-    { class: 'flex items-end justify-between gap-3 border-b border-linea pb-2' },
-    h('h2', { class: 'text-2xl font-semibold text-marca-800' }, titulo),
+    { class: 'flex items-end justify-between gap-3' },
+    h('h2', { class: 'text-xl font-extrabold tracking-tight' }, titulo),
     extra ?? null,
   );
 }
@@ -463,7 +459,7 @@ export function pestanas<T extends string>(
   alCambiar: (valor: T) => void,
 ): HTMLDivElement {
   const contenedor = h('div', {
-    class: 'flex max-w-full gap-1 overflow-x-auto border-b border-linea sm:gap-4',
+    class: 'cristal flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl p-1',
     role: 'tablist',
   });
   const pintar = (actual: T): void => {
@@ -477,8 +473,8 @@ export function pestanas<T extends string>(
             role: 'tab',
             'aria-selected': String(seleccionada),
             class:
-              '-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-2 py-2 text-sm font-semibold transition-colors ' +
-              (seleccionada ? 'border-marca-700 text-marca-800' : 'border-transparent text-slate-600 hover:border-marca-300 hover:text-marca-800'),
+              'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ' +
+              (seleccionada ? 'bg-white text-tinta shadow-[0_2px_10px_-2px_rgb(60_40_120/0.25)]' : 'text-suave hover:bg-white/60 hover:text-tinta'),
             onclick: () => {
               pintar(valor);
               alCambiar(valor);
@@ -490,8 +486,8 @@ export function pestanas<T extends string>(
                 'span',
                 {
                   class:
-                    'rounded-sm px-1.5 py-px text-xs font-semibold ' +
-                    (seleccionada ? 'bg-marca-700 text-white' : 'bg-marca-50 text-marca-700'),
+                    'rounded-full px-2 py-px text-xs font-bold ' +
+                    (seleccionada ? 'bg-marca-600 text-white' : 'bg-marca-100/80 text-marca-700'),
                   'aria-label': `${cuenta} elementos`,
                 },
                 String(cuenta),
