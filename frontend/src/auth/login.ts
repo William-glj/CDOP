@@ -78,7 +78,7 @@ function panelMarca(): HTMLElement {
 }
 
 /** Pantalla común a login y registro: presentación a la izquierda y formulario de cristal a la derecha. */
-export function marcoAuth(titulo: string, subtitulo: string, ...contenido: Node[]): HTMLElement {
+export function marcoAuth(titulo: string, subtitulo: string, ...contenido: Array<Node | null>): HTMLElement {
   return h(
     'section',
     { class: 'mx-auto grid min-h-screen max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center' },
@@ -99,6 +99,23 @@ export function marcoAuth(titulo: string, subtitulo: string, ...contenido: Node[
         ),
       ),
     ),
+  );
+}
+
+/** Mantiene el destino pendiente (?next=) al pasar de login a registro y viceversa. */
+export function conDestino(ruta: string, ctx: ContextoRuta): string {
+  const destino = destinoSeguro(ctx.query.get('next'));
+  return destino ? `${ruta}?next=${encodeURIComponent(destino)}` : ruta;
+}
+
+/** Aviso cuando se llega desde el QR de un cartel sin haber iniciado sesión. */
+export function avisoInvitacion(ctx: ContextoRuta): HTMLElement | null {
+  const destino = destinoSeguro(ctx.query.get('next'));
+  if (!destino?.startsWith('/unirse/')) return null;
+  return h(
+    'div',
+    { class: 'mb-5', 'data-testid': 'aviso-invitacion' },
+    alerta('info', 'Inicia sesión o crea tu cuenta y te uniremos al centro automáticamente.'),
   );
 }
 
@@ -195,6 +212,7 @@ export function vistaLogin(ctx: ContextoRuta): HTMLElement {
   return marcoAuth(
     'Inicia sesión',
     'Accede para reportar pérdidas o gestionar los objetos encontrados.',
+    avisoInvitacion(ctx),
     form,
     ...(googleDisponible()
       ? [
@@ -208,7 +226,7 @@ export function vistaLogin(ctx: ContextoRuta): HTMLElement {
           google,
         ]
       : []),
-    h('p', { class: 'mt-6 text-center text-sm font-medium text-suave' }, '¿No tienes cuenta? ', enlace('Regístrate', '/registro')),
+    h('p', { class: 'mt-6 text-center text-sm font-medium text-suave' }, '¿No tienes cuenta? ', enlace('Regístrate', conDestino('/registro', ctx))),
     cuentasDemo(form),
   );
 }

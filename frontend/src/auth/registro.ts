@@ -14,7 +14,7 @@ import {
 import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
 import { hayErrores, PASSWORD_MINIMA, validarRegistro } from '../utils/validacion';
-import { entrar, marcoAuth } from './login';
+import { avisoInvitacion, conDestino, entrar, marcoAuth } from './login';
 
 export function vistaRegistro(ctx: ContextoRuta): HTMLElement {
   const zonaError = h('div', { 'data-testid': 'error-registro' });
@@ -69,7 +69,8 @@ export function vistaRegistro(ctx: ContextoRuta): HTMLElement {
   return marcoAuth(
     'Crea tu cuenta',
     'Las cuentas nuevas son de cliente. Las de gestor y superadmin las da de alta la plataforma.',
+    avisoInvitacion(ctx),
     form,
-    h('p', { class: 'mt-6 text-center text-sm text-suave' }, '¿Ya tienes cuenta? ', enlace('Inicia sesión', '/login')),
+    h('p', { class: 'mt-6 text-center text-sm text-suave' }, '¿Ya tienes cuenta? ', enlace('Inicia sesión', conDestino('/login', ctx))),
   );
 }

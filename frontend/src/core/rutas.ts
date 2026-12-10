@@ -3,9 +3,11 @@ import { vistaSelectorEntidad } from '../cliente/entidades';
 import { vistaCatalogoHallazgos, vistaDetallePerdida } from '../cliente/coincidencias';
 import { vistaMisPerdidas } from '../cliente/perdidas';
 import { vistaMisReclamaciones } from '../cliente/reclamaciones';
+import { vistaUnirse } from '../cliente/unirse';
 import { vistaLogin } from '../auth/login';
 import { vistaRegistro } from '../auth/registro';
 import { vista403 } from '../components/paginas';
+import { vistaCartel } from '../gestor/cartel';
 import { vistaDetalleReclamacion, vistaReclamacionesGestor } from '../gestor/devoluciones';
 import { vistaEntidadGestor } from '../gestor/entidad';
 import { vistaHallazgosGestor } from '../gestor/hallazgos';
@@ -26,6 +28,7 @@ export const rutas: Ruta[] = [
   { ruta: '/perdidas/:id', vista: vistaDetallePerdida, titulo: 'Detalle de pérdida', roles: ['CLIENTE'] },
   { ruta: '/hallazgos', vista: vistaCatalogoHallazgos, titulo: 'Objetos encontrados', roles: ['CLIENTE'] },
   { ruta: '/reclamaciones', vista: vistaMisReclamaciones, titulo: 'Mis reclamaciones', roles: ['CLIENTE'] },
+  { ruta: '/unirse/:codigo', vista: vistaUnirse, titulo: 'Unirse a un centro', roles: ['CLIENTE'] },
 
   // GESTOR
   { ruta: '/gestor/reclamaciones', vista: vistaReclamacionesGestor, titulo: 'Reclamaciones', roles: ['GESTOR'] },
@@ -33,6 +36,7 @@ export const rutas: Ruta[] = [
   { ruta: '/gestor/hallazgos', vista: vistaHallazgosGestor, titulo: 'Hallazgos', roles: ['GESTOR'] },
   { ruta: '/gestor/zonas', vista: vistaZonasGestor, titulo: 'Zonas', roles: ['GESTOR'] },
   { ruta: '/gestor/entidad', vista: vistaEntidadGestor, titulo: 'Mi entidad', roles: ['GESTOR'] },
+  { ruta: '/gestor/cartel', vista: vistaCartel, titulo: 'Cartel con QR', roles: ['GESTOR'] },
 
   // SUPERADMIN
   { ruta: '/admin', vista: vistaSuperAdminPanel, titulo: 'Administración', roles: ['SUPERADMIN'] },

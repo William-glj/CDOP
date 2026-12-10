@@ -105,6 +105,23 @@
     @apply outline-2 outline-offset-2 outline-marca-500;
   }
 
+  /* Impresión (cartel con QR): papel blanco, sin aurora ni avisos flotantes. */
+  @media print {
+    @page {
+      size: A4;
+      margin: 10mm;
+    }
+    html,
+    body {
+      background: #fff !important;
+    }
+    body::before,
+    #toasts,
+    #barra-carga {
+      display: none !important;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

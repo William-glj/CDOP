@@ -29,6 +29,11 @@ export interface EntidadPublica {
   slug: string;
 }
 
+/** Código de invitación de una entidad (`XXXX-XXXX`). */
+export interface Invitacion {
+  codigo: string;
+}
+
 export interface Entidad extends EntidadPublica {
   activa: boolean;
   creado_en: string;

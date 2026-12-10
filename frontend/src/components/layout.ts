@@ -169,10 +169,10 @@ export function crearLayout(opciones: { alCerrarSesion: () => void }): {
     }
 
     // Cabecera flotante y pegajosa: el cristal deja ver el fondo al hacer scroll.
-    cabecera.className = 'sticky top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4';
-    pie.className = 'mt-auto';
+    cabecera.className = 'sticky top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4 print:hidden';
+    pie.className = 'mt-auto print:hidden';
     pie.replaceChildren(piePagina());
-    contenido.className = 'mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 outline-none sm:px-6 sm:pt-12';
+    contenido.className = 'mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-8 outline-none sm:px-6 sm:pt-12 print:max-w-none print:p-0';
 
     if (modo === 'app' && sesion) {
       cabecera.replaceChildren(
