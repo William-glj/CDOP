@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { barraSegmentada, barrasRanking, columnasAgrupadas, listaMedidores, marcasEje } from '../src/components/graficos';
+import { barraSegmentada, barrasRanking, columnasAgrupadas, listaMedidores, marcasEje, tablaDatos } from '../src/components/graficos';
 import {
   actividadSemanal,
   diasAtras,
@@ -152,5 +152,13 @@ describe('gráficos', () => {
     const medidor = lista.querySelector('[role="meter"]');
     expect(medidor?.getAttribute('aria-valuenow')).toBe('31');
     expect(lista.textContent).toContain('31 %');
+  });
+
+  it('la tabla de datos se puede desplazar con el teclado cuando no cabe', () => {
+    const tabla = tablaDatos('Comparativa por entidad', ['Entidad', 'Objetos'], [['Instituto Demo', 16]]);
+    const region = tabla.querySelector<HTMLElement>('[role="region"]');
+    expect(region?.getAttribute('aria-label')).toBe('Comparativa por entidad');
+    expect(region?.tabIndex).toBe(0);
+    expect(region?.querySelector('table caption')?.textContent).toBe('Comparativa por entidad');
   });
 });

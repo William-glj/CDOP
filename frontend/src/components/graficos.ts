@@ -122,9 +122,12 @@ export function tablaDatos(titulo: string, cabeceras: string[], filas: Array<Arr
     'details',
     { class: 'mt-4 text-sm', 'data-testid': 'tabla-datos' },
     h('summary', { class: 'w-fit cursor-pointer rounded-lg text-sm font-semibold text-marca-600 hover:text-marca-700' }, 'Ver los datos en tabla'),
+    // Si la tabla no cabe, este contenedor se desplaza en horizontal: con tabindex
+    // también se puede desplazar con el teclado (WCAG 2.1.1) y, como región con
+    // nombre, el lector de pantalla anuncia qué contiene.
     h(
       'div',
-      { class: 'mt-3 overflow-x-auto' },
+      { class: 'mt-3 overflow-x-auto rounded-lg', tabindex: '0', role: 'region', 'aria-label': titulo },
       h(
         'table',
         { class: 'w-full min-w-max text-left text-sm' },
