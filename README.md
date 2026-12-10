@@ -1,5 +1,7 @@
 # Objetos Perdidos · Plataforma Multi-Entidad (SaaS)
 
+[![CI](https://github.com/William-glj/CDOP/actions/workflows/ci.yml/badge.svg)](https://github.com/William-glj/CDOP/actions/workflows/ci.yml)
+
 Plataforma **multi-tenant** para gestionar objetos perdidos y hallazgos de múltiples organizaciones
 (institutos, gimnasios, empresas, eventos) de forma **totalmente aislada** entre sí.
 
@@ -32,13 +34,38 @@ reportar una pérdida → encontrar coincidencias → reclamar un objeto → ver
   reclamaciones pendientes del mismo objeto.
 - **Autenticación**: JWT (stateless) + Google OAuth2, contraseñas con `bcrypt`.
 - **Membresía N:M**: un cliente puede pertenecer a varias entidades (`usuarios_entidades`).
+- **Alta por código o QR**: cada centro tiene un código de invitación (`XXXX-XXXX`, derivado con HMAC
+  del id y el slug, sin tablas nuevas) y un **cartel A4 imprimible con QR**. Al escanearlo, el cliente
+  se une al centro; si no había iniciado sesión, pasa por el login y vuelve solo.
+- **Panel de estadísticas** (gestor y superadmin): tasa de devolución, tiempo medio hasta la entrega,
+  objetos con más de 30 días en custodia, actividad de las últimas 8 semanas, reparto por categoría,
+  zona y estado, y comparativa entre entidades. Gráficos nativos (sin librerías) con tooltip por ratón
+  y teclado y vista en tabla.
+- **Entidad suspendida de verdad**: su gestor y sus clientes no pueden operar (`403` con
+  `codigo: ENTIDAD_SUSPENDIDA`) y la interfaz muestra un aviso claro.
+- **Seguridad HTTP**: cabeceras con `helmet`, límite de 10 intentos fallidos de login cada 15 minutos
+  (por IP y email), validación del UUID de `X-Entidad-Id` y errores de PostgreSQL traducidos a `400`/`409`.
+- **Accesible (WCAG 2.2 AA)**: contraste AA, navegación completa por teclado, encabezados ordenados y
+  nombres accesibles, verificados con axe-core en cada pantalla mediante un test E2E.
+- **Integración continua**: GitHub Actions comprueba tipos, ejecuta los tests de backend, frontend y
+  E2E y compila el frontend en cada push y pull request.
+
+### Capturas
+
+| Cliente: objetos encontrados | Gestor: revisar una reclamación |
+|---|---|
+| ![Catálogo de objetos encontrados](docs/capturas/cliente-hallazgos.jpg) | ![Revisión de una reclamación con la nota privada](docs/capturas/gestor-revision.jpg) |
+| **Gestor: estadísticas** | **Superadmin: comparativa entre entidades** |
+| ![Panel de estadísticas del gestor](docs/capturas/gestor-estadisticas.jpg) | ![Panel de estadísticas del superadmin](docs/capturas/admin-estadisticas.jpg) |
+| **Cartel con QR para unirse** | **Móvil** |
+| ![Cartel imprimible con el código QR del centro](docs/capturas/cartel-qr.jpg) | ![Vista móvil del cliente y del gestor](docs/capturas/movil.jpg) |
 
 ---
 
 ## 2. Configuración y despliegue en entorno local
 
 ### Requisitos
-- **Node.js** ≥ 20
+- **Node.js** ≥ 22.12 (la suite del backend usa Vitest 5)
 - **PostgreSQL** 16 (vía Docker o instalación local en `localhost:5432`)
 - (Opcional) **Docker** para levantar la base de datos con `docker compose`
 
@@ -58,6 +85,9 @@ cd CDOP
 PORT=4000
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/conserjeria
 JWT_SECRET=cambiar-este-secreto
+# Opcionales
+# INVITACION_SECRET=otro-secreto          # firma los códigos de invitación (por defecto, JWT_SECRET)
+# CORS_ORIGINS=https://cdop.vercel.app    # orígenes permitidos, separados por comas (por defecto, todos)
 ```
 
 `frontend/.env`:
@@ -162,6 +192,9 @@ Resumen de los archivos modificados y de los cambios generados:
    migración de tests E2E y validación completa (backend 126 + frontend 65 + E2E 23 tests).
 5. **Membresía N:M**: tabla `usuarios_entidades` para restringir el acceso del cliente solo a sus
    entidades vinculadas (con `403` cross-entidad).
+6. **Mejoras para la presentación**: bloqueo real de entidades suspendidas, cabeceras de seguridad y
+   límite de intentos de login, alta por código/QR con cartel imprimible, panel de estadísticas, datos
+   de demo con fotos, accesibilidad WCAG 2.2 AA verificada con axe e integración continua.
 
 ---
 
@@ -180,6 +213,9 @@ Resumen de los archivos modificados y de los cambios generados:
 - Cliente: `cliente@demo.com`
 
 ## Tests
-- Backend: `cd backend && npm test` (unit + API + integración, requiere PostgreSQL).
-- Frontend: `cd frontend && npm test`.
-- E2E: `cd e2e && npm install && npx playwright install && npm test` (requiere stack en marcha).
+- Backend: `cd backend && npm test` — 188 tests (unit + API + integración; requiere PostgreSQL).
+- Frontend: `cd frontend && npm test` — 98 tests (Vitest + jsdom).
+- E2E: `cd e2e && npm install && npx playwright install && npm test` — 29 tests de flujos completos y
+  de accesibilidad (axe-core, WCAG 2.2 AA). Requiere PostgreSQL; Playwright arranca el backend y el
+  frontend si no están ya en marcha.
+- CI: `.github/workflows/ci.yml` ejecuta las tres suites en cada push y pull request.
