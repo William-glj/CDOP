@@ -230,8 +230,16 @@ Resumen de los archivos modificados y de los cambios generados:
 
 ## Tests
 - Backend: `cd backend && npm test` — 188 tests (unit + API + integración; requiere PostgreSQL).
-- Frontend: `cd frontend && npm test` — 98 tests (Vitest + jsdom).
+- Frontend: `cd frontend && npm test` — 99 tests (Vitest + jsdom).
 - E2E: `cd e2e && npm install && npx playwright install && npm test` — 29 tests de flujos completos y
   de accesibilidad (axe-core, WCAG 2.2 AA). Requiere PostgreSQL; Playwright arranca el backend y el
   frontend si no están ya en marcha.
+  - Si la app ya está en marcha, los E2E reutilizan ese backend y escriben en su base de datos (crean
+    centros, objetos y reclamaciones de prueba). Para no tocar los datos de la demo, para el backend
+    y lánzalos contra una base aparte:
+
+    ```bash
+    docker compose exec db createdb -U postgres conserjeria_e2e   # solo la primera vez
+    cd e2e && DATABASE_URL=postgres://postgres:postgres@localhost:5432/conserjeria_e2e npm test
+    ```
 - CI: `.github/workflows/ci.yml` ejecuta las tres suites en cada push y pull request.
