@@ -9,23 +9,27 @@ vi.mock('../../src/db/pool.js', () => ({
 vi.mock('../../src/reclamaciones/reclamaciones.repository.js');
 vi.mock('../../src/perdidas/perdidas.repository.js');
 vi.mock('../../src/hallazgos/hallazgos.repository.js');
+vi.mock('../../src/auth/usuarios.repository.js');
 
 import {
   aprobarReclamacion,
   confirmarEntrega,
   crearReclamacion,
+  eliminarReclamacion,
+  obtenerDetalle,
   rechazarReclamacion,
 } from '../../src/reclamaciones/reclamaciones.service.js';
 import * as reclamacionesRepo from '../../src/reclamaciones/reclamaciones.repository.js';
 import * as perdidasRepo from '../../src/perdidas/perdidas.repository.js';
 import * as hallazgosRepo from '../../src/hallazgos/hallazgos.repository.js';
+import * as usuariosRepo from '../../src/auth/usuarios.repository.js';
 import {
   BadRequestError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
 } from '../../src/http/errores.js';
-import { ENTIDAD, hallazgo, perdida, reclamacion } from './fixtures.js';
+import { ENTIDAD, USUARIO, hallazgo, perdida, reclamacion, usuario } from './fixtures.js';
 
 const CLIENTE = '00000000-0000-0000-0000-000000000001';
 const OTRO = '00000000-0000-0000-0000-000000000999';
@@ -230,6 +234,54 @@ describe('reclamaciones.service', () => {
     it('rechaza confirmar entrega de reclamación inexistente (NotFoundError)', async () => {
       vi.mocked(reclamacionesRepo.findById).mockResolvedValue(null);
       await expect(confirmarEntrega('r1', ENTIDAD)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('obtenerDetalle', () => {
+    it('incluye el reclamante y la puntuación de compatibilidad', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(reclamacion());
+      vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
+      vi.mocked(perdidasRepo.findById).mockResolvedValue(perdida());
+      vi.mocked(usuariosRepo.findById).mockResolvedValue(usuario({ nombre: 'Cliente Test' }));
+
+      const res = await obtenerDetalle('r1', ENTIDAD);
+
+      expect(res.reclamante).toEqual({ id: USUARIO, nombre: 'Cliente Test' });
+      expect(res.puntuacionCompatibilidad).toBeGreaterThan(0);
+    });
+
+    it('devuelve reclamante null y 0 puntos cuando no hay pérdida asociada', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(
+        reclamacion({ perdida_id: null }),
+      );
+      vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
+      vi.mocked(usuariosRepo.findById).mockResolvedValue(null);
+
+      const res = await obtenerDetalle('r1', ENTIDAD);
+
+      expect(res.reclamante).toBeNull();
+      expect(res.puntuacionCompatibilidad).toBe(0);
+    });
+
+    it('rechaza una reclamación de otra entidad (ForbiddenError)', async () => {
+      vi.mocked(reclamacionesRepo.findById).mockResolvedValue(
+        reclamacion({ entidad_id: 'otra-entidad' }),
+      );
+      await expect(obtenerDetalle('r1', ENTIDAD)).rejects.toThrow(ForbiddenError);
+    });
+  });
+
+  describe('eliminarReclamacion', () => {
+    it('elimina una reclamación existente', async () => {
+      vi.mocked(reclamacionesRepo.eliminar).mockResolvedValue(true);
+
+      await expect(eliminarReclamacion('r1')).resolves.toBeUndefined();
+      expect(reclamacionesRepo.eliminar).toHaveBeenCalledWith('r1');
+    });
+
+    it('rechaza una reclamación inexistente (NotFoundError)', async () => {
+      vi.mocked(reclamacionesRepo.eliminar).mockResolvedValue(false);
+      await expect(eliminarReclamacion('r1')).rejects.toThrow(NotFoundError);
     });
   });
 });

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/perdidas/perdidas.repository.js');
 vi.mock('../../src/hallazgos/hallazgos.repository.js');
+vi.mock('../../src/auth/usuarios.repository.js');
 
 import {
   calcularPuntuacion,
@@ -11,8 +12,9 @@ import {
 } from '../../src/coincidencias/coincidencias.service.js';
 import * as perdidasRepo from '../../src/perdidas/perdidas.repository.js';
 import * as hallazgosRepo from '../../src/hallazgos/hallazgos.repository.js';
+import * as usuariosRepo from '../../src/auth/usuarios.repository.js';
 import { ForbiddenError, NotFoundError } from '../../src/http/errores.js';
-import { ENTIDAD, ZONA, hallazgo, perdida } from './fixtures.js';
+import { ENTIDAD, USUARIO, ZONA, hallazgo, perdida } from './fixtures.js';
 
 const CLIENTE = '00000000-0000-0000-0000-000000000001';
 const OTRA_ZONA = 'b0000000-0000-0000-0000-000000000002';
@@ -226,6 +228,7 @@ describe('coincidenciasParaPerdida', () => {
 describe('coincidenciasParaHallazgo', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(usuariosRepo.listarNombres).mockResolvedValue([]);
   });
 
   it('devuelve pérdidas abiertas que coinciden', async () => {
@@ -238,6 +241,17 @@ describe('coincidenciasParaHallazgo', () => {
     const res = await coincidenciasParaHallazgo('h1', ENTIDAD);
     expect(res.length).toBeGreaterThan(0);
     expect(res[0].perdida.estado).toBe('ABIERTA');
+  });
+
+  it('incluye el nombre del cliente que reportó cada pérdida', async () => {
+    vi.mocked(hallazgosRepo.findById).mockResolvedValue(hallazgo());
+    vi.mocked(perdidasRepo.listarPorEntidad).mockResolvedValue([perdida()]);
+    vi.mocked(usuariosRepo.listarNombres).mockResolvedValue([
+      { id: USUARIO, nombre: 'Cliente Test' },
+    ]);
+
+    const res = await coincidenciasParaHallazgo('h1', ENTIDAD);
+    expect(res[0].usuarioNombre).toBe('Cliente Test');
   });
 
   it('rechaza hallazgo inexistente (NotFoundError)', async () => {

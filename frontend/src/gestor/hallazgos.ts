@@ -154,7 +154,7 @@ async function cargarPosiblesDuenos(
       : h(
           'ul',
           { class: 'space-y-2', 'data-testid': 'posibles-duenos' },
-          coincidencias.map(({ perdida, puntuacion }) =>
+          coincidencias.map(({ perdida, puntuacion, usuarioNombre }) =>
             h(
               'li',
               { class: 'rounded-2xl bg-white/70 px-4 py-3 ring-1 ring-inset ring-white' },
@@ -167,6 +167,12 @@ async function cargarPosiblesDuenos(
                   { class: 'shrink-0 rounded-full bg-linear-135 from-marca-500 to-[#b46cff] px-2.5 py-0.5 text-xs font-bold text-white' },
                   pluralizar(puntuacion, 'punto', 'puntos'),
                 ),
+              ),
+              h(
+                'p',
+                { class: 'mt-1 flex items-center gap-1.5 text-xs font-semibold text-marca-700', 'data-testid': 'nombre-dueno' },
+                icono('usuario', 'h-3.5 w-3.5 text-marca-500'),
+                usuarioNombre,
               ),
               h(
                 'div',

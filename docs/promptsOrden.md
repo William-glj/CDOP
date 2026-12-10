@@ -306,3 +306,50 @@ Prompt: Dices que op-multi usuario esta al día en todo no? con la nueva version
 Resumen de los archivos modificados y de los cambios generados:
 - `master` (rama): merge de `op-multiusuario` que porta el estilo visual Aurora al frontend (24 archivos: `index.html`, `styles.css`, `auth/*`, `cliente/*`, `gestor/*`, `superadmin/*`, `components/*` y `utils/*`).
 - `docs/deep-dive-aprobacion-concurrente.md`: eliminado (confirmado por el desarrollador).
+
+## Desarrollador: William-glj - 2026-12-10 16:41 - Backend + Frontend + Database + E2E
+
+---
+
+Prompt: Es muy importante que los test se respeten, la estructura y objetos establecidos anteriormente también como dicta @AGENTS.md. Aplica estos cambios con la mayor delicadeza sin romper funcionalidades ya existentes, mejor añadir nuevas. Tres mejoras en Superadmin y Gestor:
+1) Eliminación de registros para Superadmin (vista "Supervisión"): botón/icono de Eliminar con modal de confirmación en las pestañas Pérdidas, Hallazgos y Reclamaciones, gestionando en cascada sus reclamaciones/vínculos para no dejar registros huérfanos.
+2) Mostrar el nombre del usuario en "Posibles dueños" (vista Hallazgos del Gestor): añadir el nombre completo del cliente que reportó cada pérdida coincidente.
+3) Identificación del reclamante y cálculo combinado de coincidencia (vista "Revisar reclamación" del Gestor): mostrar el nombre del usuario reclamante y combinar en la barra dos factores (coincidencia de palabras nota privada↔respuesta + puntos de compatibilidad objeto↔pérdida) con desglose visual.
+
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `backend/src/{perdidas,hallazgos,reclamaciones}/*.repository.ts`: nuevo método `eliminar(id)` (DELETE parametrizado; el borrado en cascada lo resuelve la BD con ON DELETE CASCADE/SET NULL).
+- `backend/src/{perdidas,hallazgos,reclamaciones}/*.service.ts`: nuevos `eliminarPerdida`, `eliminarHallazgo`, `eliminarReclamacion` (404 si no existe).
+- `backend/src/{perdidas,hallazgos,reclamaciones}/*.routes.ts`: nuevo `DELETE /:id` restringido a `SUPERADMIN`.
+- `backend/src/auth/usuarios.repository.ts`: nuevo `listarNombres(ids)` para enriquecer listados sin N+1.
+- `backend/src/coincidencias/coincidencias.service.ts`: `CoincidenciaPerdidaDTO` añade `usuarioNombre`; `coincidenciasParaHallazgo` enriquece con el nombre del cliente.
+- `backend/src/dto/reclamacion.dto.ts`: `ReclamacionDetalleDTO` añade `reclamante` y `puntuacionCompatibilidad` (nuevo `ReclamanteDTO`).
+- `backend/src/reclamaciones/reclamaciones.service.ts`: `obtenerDetalle` devuelve el nombre del reclamante y los puntos de compatibilidad (reutiliza `calcularPuntuacion`).
+- `frontend/src/types/entities.ts`: nuevas interfaces `Reclamante`, y campos en `ReclamacionDetalle` y `CoincidenciaPerdida`.
+- `frontend/src/core/apiClient.ts`: nuevos métodos `eliminar` para pérdidas, hallazgos y reclamaciones.
+- `frontend/src/components/iconos.ts`: nuevo icono `papelera`.
+- `frontend/src/superadmin/supervision.ts`: botón "Eliminar" por fila con modal nativo de confirmación y recarga tras borrar.
+- `frontend/src/gestor/hallazgos.ts`: muestra el nombre del cliente en cada "posible dueño".
+- `frontend/src/gestor/devoluciones.ts`: muestra el nombre del reclamante y la barra combinada (nota privada + compatibilidad) con desglose.
+- `frontend/src/utils/texto.ts`: nuevo `calcularCoincidenciaCombinada` + `PUNTUACION_COMPATIBILIDAD_REFERENCIA`.
+- Tests: `backend/tests/api/eliminacion.api.test.ts` (nuevo, 5 casos: borrado, cascada, 404, 403); tests unitarios actualizados (coincidencias, reclamaciones, pérdidas, hallazgos); `frontend/tests/{utils,vistas}.test.ts`; `e2e/specs/devolucion.spec.ts`.
+
+Validación final: backend 161 tests ✓ (85 unit + 64 api + 12 integration), frontend 79 tests ✓, `npm run build` (backend y frontend) ✓.
+
+## Desarrollador: William-glj - 2026-12-10 16:41 - Frontend
+
+---
+
+Prompt: Donde veas más conveniente, dentro del frontend o en otra una aparte que puedes bautizar con la carpeta /presentación haz una página html siguiendo la misma estetica del proyecto para explicar todo  el proyecto de forma más visual y un tanto resumida como si fueras un profesor: importante en esa presentación -> Explicar backend ->Fronten -> DB ->Test y E2E. También añadir unos ligeros esquemas o flujos de funcionamiento de los tres flujos de usuario como superadmin, gestor y cliente. Aviso, hay otro agente escribiendo ahora mismo puedes leer los archivos presentes pero solo centrate en crear la presentacion index.html y nada más.
+
+- **Modelo del agente:** deepseek/deepseek-v4-pro (DeepSeek V4 Pro)
+
+---
+
+Resumen de los archivos modificados y de los cambios generados:
+- `presentacion/index.html`: página de presentación HTML autocontenida con la estética "Aurora" del proyecto (fondo con degradados suaves, tarjetas de cristal esmerilado, violeta de marca y tipografía Manrope). Explica de forma visual y resumida: idea general, arquitectura de 3 capas (Frontend → Backend → PostgreSQL), backend (capas routes→service→repository, JWT/RBAC, motor de coincidencias, privacidad de nota_privada), frontend (SPA vanilla TS + Vite + Tailwind, router por roles), base de datos (tablas y relaciones), testing (unit/API/integración/E2E) y los tres flujos de usuario (SUPERADMIN, GESTOR, CLIENTE) con esquemas paso a paso.
+
+

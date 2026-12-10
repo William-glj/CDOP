@@ -88,6 +88,14 @@ export async function editarPerdida(
   return actualizada;
 }
 
+/** SUPERADMIN: elimina definitivamente una pérdida (con sus vinculaciones). */
+export async function eliminarPerdida(perdidaId: string): Promise<void> {
+  const eliminada = await perdidasRepo.eliminar(perdidaId);
+  if (!eliminada) {
+    throw new NotFoundError('Pérdida no encontrada');
+  }
+}
+
 export async function cerrarPerdida(
   usuarioId: string,
   perdidaId: string,

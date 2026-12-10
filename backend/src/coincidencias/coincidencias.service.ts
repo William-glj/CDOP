@@ -1,5 +1,6 @@
 import { aHallazgoPublico } from '../dto/hallazgo.dto.js';
 import type { HallazgoPublicoDTO } from '../dto/hallazgo.dto.js';
+import { listarNombres } from '../auth/usuarios.repository.js';
 import { ForbiddenError, NotFoundError } from '../http/errores.js';
 import * as hallazgosRepo from '../hallazgos/hallazgos.repository.js';
 import * as perdidasRepo from '../perdidas/perdidas.repository.js';
@@ -13,6 +14,8 @@ export interface CoincidenciaDTO {
 export interface CoincidenciaPerdidaDTO {
   perdida: PerdidaEntity;
   puntuacion: number;
+  /** Nombre del cliente que reportó la pérdida (para el gestor). */
+  usuarioNombre: string;
 }
 
 function normalizar(texto: string): string {
@@ -114,10 +117,14 @@ export async function coincidenciasParaHallazgo(
   const perdidas = await perdidasRepo.listarPorEntidad(hallazgo.entidad_id);
   const abiertas = perdidas.filter((perdida) => perdida.estado === 'ABIERTA');
 
+  const ids = [...new Set(abiertas.map((perdida) => perdida.usuario_id))];
+  const nombres = new Map((await listarNombres(ids)).map((u) => [u.id, u.nombre]));
+
   return abiertas
     .map((perdida) => ({
       perdida,
       puntuacion: calcularPuntuacion(perdida, hallazgo),
+      usuarioNombre: nombres.get(perdida.usuario_id) ?? 'Cliente',
     }))
     .filter((coincidencia) => coincidencia.puntuacion > 0)
     .sort((a, b) => b.puntuacion - a.puntuacion);

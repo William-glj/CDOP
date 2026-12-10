@@ -77,7 +77,10 @@ test('devolución completa de un objeto perdido', async ({ browser }) => {
 
     await expect(gestor.getByTestId('nota-privada')).toHaveText(notaPrivada);
     await expect(gestor.getByTestId('respuesta-cliente')).toContainText(id);
-    await expect(gestor.getByTestId('similitud')).toContainText('100%');
+    // La barra combina la nota privada (100% cubierta) con los puntos de compatibilidad del objeto.
+    await expect(gestor.getByTestId('similitud')).toContainText('Coincidencia por nota privada: 100%');
+    await expect(gestor.getByTestId('similitud')).toContainText('Puntos de compatibilidad del objeto');
+    await expect(gestor.getByTestId('nombre-reclamante')).toContainText('Cliente Demo');
 
     await gestor.getByTestId('aprobar').click();
     await gestor.getByTestId('aprobar').click(); // segundo clic = confirmar

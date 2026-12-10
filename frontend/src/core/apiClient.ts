@@ -148,6 +148,7 @@ export const api = {
     cerrar: (perdidaId: string) => peticion<Perdida>(`/api/perdidas/${id(perdidaId)}/cerrar`, 'POST'),
     corregirEstado: (perdidaId: string, estado: EstadoPerdida) =>
       peticion<Perdida>(`/api/perdidas/${id(perdidaId)}/estado`, 'PATCH', { estado }),
+    eliminar: (perdidaId: string) => peticion<void>(`/api/perdidas/${id(perdidaId)}`, 'DELETE'),
   },
   hallazgos: {
     listarPublicos: () => peticion<HallazgoPublico[]>('/api/hallazgos'),
@@ -157,6 +158,7 @@ export const api = {
     crear: (datos: HallazgoInput) => peticion<HallazgoAdmin>('/api/hallazgos', 'POST', datos),
     corregirEstado: (hallazgoId: string, estado: EstadoHallazgo) =>
       peticion<HallazgoAdmin>(`/api/hallazgos/${id(hallazgoId)}/estado`, 'PATCH', { estado }),
+    eliminar: (hallazgoId: string) => peticion<void>(`/api/hallazgos/${id(hallazgoId)}`, 'DELETE'),
   },
   coincidencias: {
     paraPerdida: (perdidaId: string) =>
@@ -177,5 +179,6 @@ export const api = {
       peticion<Reclamacion>(`/api/reclamaciones/${id(reclamacionId)}/entregar`, 'POST'),
     corregirEstado: (reclamacionId: string, estado: EstadoReclamacion) =>
       peticion<Reclamacion>(`/api/reclamaciones/${id(reclamacionId)}/estado`, 'PATCH', { estado }),
+    eliminar: (reclamacionId: string) => peticion<void>(`/api/reclamaciones/${id(reclamacionId)}`, 'DELETE'),
   },
 };

@@ -38,6 +38,11 @@ perdidasRouter.patch('/:id/estado', requireRole('SUPERADMIN'), async (req, res) 
   res.json(perdida);
 });
 
+perdidasRouter.delete('/:id', requireRole('SUPERADMIN'), async (req, res) => {
+  await perdidasService.eliminarPerdida(param(req, 'id'));
+  res.status(204).end();
+});
+
 perdidasRouter.get('/:id', requireRole('CLIENTE'), async (req, res) => {
   const auth = req.auth!;
   const perdida = await perdidasService.obtenerPerdida(auth.usuarioId, param(req, 'id'));

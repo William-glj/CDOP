@@ -6,6 +6,7 @@ import {
   cerrarPerdida,
   crearPerdida,
   editarPerdida,
+  eliminarPerdida,
   listarMisPerdidas,
   obtenerPerdida,
 } from '../../src/perdidas/perdidas.service.js';
@@ -136,6 +137,20 @@ describe('perdidas.service', () => {
         perdida({ usuario_id: CLIENTE, estado: 'RESUELTA' }),
       );
       await expect(cerrarPerdida(CLIENTE, 'p1')).rejects.toThrow(BadRequestError);
+    });
+  });
+
+  describe('eliminarPerdida', () => {
+    it('elimina una pérdida existente', async () => {
+      vi.mocked(perdidasRepo.eliminar).mockResolvedValue(true);
+
+      await expect(eliminarPerdida('p1')).resolves.toBeUndefined();
+      expect(perdidasRepo.eliminar).toHaveBeenCalledWith('p1');
+    });
+
+    it('rechaza una pérdida inexistente (NotFoundError)', async () => {
+      vi.mocked(perdidasRepo.eliminar).mockResolvedValue(false);
+      await expect(eliminarPerdida('p1')).rejects.toThrow(NotFoundError);
     });
   });
 });

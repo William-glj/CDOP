@@ -4,6 +4,7 @@ vi.mock('../../src/hallazgos/hallazgos.repository.js');
 
 import { aHallazgoPublico } from '../../src/dto/hallazgo.dto.js';
 import {
+  eliminarHallazgo,
   listarHallazgosAdmin,
   listarHallazgosPublicos,
   obtenerHallazgoAdmin,
@@ -108,6 +109,20 @@ describe('hallazgos.service', () => {
     it('rechaza un hallazgo inexistente (NotFoundError)', async () => {
       vi.mocked(hallazgosRepo.findById).mockResolvedValue(null);
       await expect(obtenerHallazgoAdmin('h1', ENTIDAD)).rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('eliminarHallazgo', () => {
+    it('elimina un hallazgo existente', async () => {
+      vi.mocked(hallazgosRepo.eliminar).mockResolvedValue(true);
+
+      await expect(eliminarHallazgo('h1')).resolves.toBeUndefined();
+      expect(hallazgosRepo.eliminar).toHaveBeenCalledWith('h1');
+    });
+
+    it('rechaza un hallazgo inexistente (NotFoundError)', async () => {
+      vi.mocked(hallazgosRepo.eliminar).mockResolvedValue(false);
+      await expect(eliminarHallazgo('h1')).rejects.toThrow(NotFoundError);
     });
   });
 });

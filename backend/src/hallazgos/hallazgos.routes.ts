@@ -19,6 +19,11 @@ hallazgosRouter.patch('/:id/estado', requireRole('SUPERADMIN'), async (req, res)
   res.json(hallazgo);
 });
 
+hallazgosRouter.delete('/:id', requireRole('SUPERADMIN'), async (req, res) => {
+  await hallazgosService.eliminarHallazgo(param(req, 'id'));
+  res.status(204).end();
+});
+
 hallazgosRouter.post('/', requireRole('GESTOR'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const input = crearHallazgoSchema.parse(req.body);

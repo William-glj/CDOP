@@ -102,3 +102,13 @@ export async function actualizarEstado(
   );
   return rows[0] ?? null;
 }
+
+/**
+ * Elimina una pérdida. La base de datos se encarga de las vinculaciones:
+ * las reclamaciones que la referencian quedan con `perdida_id = NULL`
+ * (ON DELETE SET NULL), sin dejar registros huérfanos.
+ */
+export async function eliminar(id: string, db: DbClient = pool): Promise<boolean> {
+  const { rowCount } = await db.query('DELETE FROM perdidas WHERE id = $1', [id]);
+  return (rowCount ?? 0) > 0;
+}

@@ -85,3 +85,12 @@ export async function actualizarEstado(
   );
   return rows[0] ?? null;
 }
+
+/**
+ * Elimina un hallazgo. Sus reclamaciones asociadas se eliminan en cascada
+ * (ON DELETE CASCADE), evitando registros huérfanos.
+ */
+export async function eliminar(id: string, db: DbClient = pool): Promise<boolean> {
+  const { rowCount } = await db.query('DELETE FROM hallazgos WHERE id = $1', [id]);
+  return (rowCount ?? 0) > 0;
+}

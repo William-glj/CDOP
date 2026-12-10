@@ -174,6 +174,8 @@ describe('gestor', () => {
     reclamacion: { ...reclamacion, ...cambios },
     perdida,
     hallazgo: { ...hallazgoAdmin, estado: estadoHallazgo },
+    reclamante: { id: 'u1', nombre: 'Ana' },
+    puntuacionCompatibilidad: 9,
   });
 
   it('agrupa las reclamaciones por filtro', () => {
@@ -191,7 +193,11 @@ describe('gestor', () => {
 
     const vista = await vistaDetalleReclamacion(ctx);
     expect(vista.querySelector('[data-testid="nota-privada"]')?.textContent).toBe('Pegatina roja en la tapa');
-    expect(vista.querySelector('[data-testid="similitud"]')?.textContent).toContain('100%');
+    // Con la nota privada 100% cubierta y 9 puntos de compatibilidad (90%), el total es 95%.
+    expect(vista.querySelector('[data-testid="porcentaje-total"]')?.textContent).toBe('95%');
+    expect(vista.querySelector('[data-testid="similitud"]')?.textContent).toContain('Coincidencia por nota privada');
+    expect(vista.querySelector('[data-testid="similitud"]')?.textContent).toContain('Puntos de compatibilidad del objeto');
+    expect(vista.querySelector('[data-testid="nombre-reclamante"]')?.textContent).toContain('Ana');
 
     const boton = vista.querySelector<HTMLButtonElement>('[data-testid="aprobar"]');
     boton?.click();

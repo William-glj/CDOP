@@ -90,10 +90,18 @@ export interface Reclamacion {
   creado_en: string;
 }
 
+/** Identificación mínima del usuario reclamante. */
+export interface Reclamante {
+  id: string;
+  nombre: string;
+}
+
 export interface ReclamacionDetalle {
   reclamacion: Reclamacion;
   perdida: Perdida | null;
   hallazgo: HallazgoAdmin;
+  reclamante: Reclamante | null;
+  puntuacionCompatibilidad: number;
 }
 
 export interface Coincidencia {
@@ -104,6 +112,8 @@ export interface Coincidencia {
 export interface CoincidenciaPerdida {
   perdida: Perdida;
   puntuacion: number;
+  /** Nombre del cliente que reportó la pérdida. */
+  usuarioNombre: string;
 }
 
 // --- Payloads de entrada ---

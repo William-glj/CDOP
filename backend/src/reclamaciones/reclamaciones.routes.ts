@@ -19,6 +19,11 @@ reclamacionesRouter.patch('/:id/estado', requireRole('SUPERADMIN'), async (req, 
   res.json(reclamacion);
 });
 
+reclamacionesRouter.delete('/:id', requireRole('SUPERADMIN'), async (req, res) => {
+  await reclamacionesService.eliminarReclamacion(param(req, 'id'));
+  res.status(204).end();
+});
+
 reclamacionesRouter.post('/', requireRole('CLIENTE'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const input = crearReclamacionSchema.parse(req.body);

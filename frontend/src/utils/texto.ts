@@ -34,3 +34,44 @@ export function similitudPalabras(respuesta: string, notaPrivada: string): numbe
   }
   return comunes / referencia.size;
 }
+
+/**
+ * Puntuación de referencia del motor de coincidencias (la misma que usa la
+ * vista del cliente para mapear puntos a porcentaje).
+ */
+export const PUNTUACION_COMPATIBILIDAD_REFERENCIA = 10;
+
+/** Desglose del indicador de coincidencia combinado (nota privada + objeto). */
+export interface DesgloseCoincidencia {
+  /** Porcentaje (0-100) de palabras de la nota privada presentes en la respuesta. */
+  notaPrivada: number;
+  /** Puntos de compatibilidad entre la pérdida y el hallazgo (categoría, zona, fecha, palabras). */
+  puntosCompatibilidad: number;
+  /** Puntos de compatibilidad normalizados a porcentaje (0-100). */
+  compatibilidad: number;
+  /** Total combinado (0-100): media de los dos factores. */
+  total: number;
+}
+
+/**
+ * Combina dos señales en un único porcentaje:
+ * 1) la coincidencia de palabras entre la nota privada y la respuesta del cliente, y
+ * 2) los puntos de compatibilidad entre la pérdida reportada y el objeto encontrado.
+ */
+export function calcularCoincidenciaCombinada(
+  respuesta: string,
+  notaPrivada: string,
+  puntosCompatibilidad: number,
+): DesgloseCoincidencia {
+  const notaPrivadaPct = Math.round(similitudPalabras(respuesta, notaPrivada) * 100);
+  const compatibilidadPct = Math.min(
+    100,
+    Math.round((puntosCompatibilidad / PUNTUACION_COMPATIBILIDAD_REFERENCIA) * 100),
+  );
+  return {
+    notaPrivada: notaPrivadaPct,
+    puntosCompatibilidad,
+    compatibilidad: compatibilidadPct,
+    total: Math.round((notaPrivadaPct + compatibilidadPct) / 2),
+  };
+}

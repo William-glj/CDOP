@@ -159,3 +159,9 @@ export async function confirmarEntrega(
   );
   return rows[0] ?? null;
 }
+
+/** Elimina una reclamación (registro hoja, sin dependientes). */
+export async function eliminar(id: string, db: DbClient = pool): Promise<boolean> {
+  const { rowCount } = await db.query('DELETE FROM reclamaciones WHERE id = $1', [id]);
+  return (rowCount ?? 0) > 0;
+}

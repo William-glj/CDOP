@@ -84,6 +84,21 @@ export async function listarPorEntidad(entidadId: string): Promise<UsuarioEntity
   return rows;
 }
 
+/**
+ * Devuelve (id, nombre) de un conjunto de usuarios. Se usa para enriquecer
+ * listados con el nombre del cliente sin hacer una consulta por fila.
+ */
+export async function listarNombres(
+  ids: string[],
+): Promise<Array<{ id: string; nombre: string }>> {
+  if (ids.length === 0) return [];
+  const { rows } = await pool.query<{ id: string; nombre: string }>(
+    'SELECT id, nombre FROM usuarios WHERE id = ANY($1::uuid[])',
+    [ids],
+  );
+  return rows;
+}
+
 /** Asigna (o reasigna) la entidad de un usuario, p. ej. al nombrar un GESTOR. */
 export async function asignarEntidad(
   id: string,

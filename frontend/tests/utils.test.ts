@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { aFechaInput, formatearFecha, infoEstado, pluralizar, resumir } from '../src/utils/formato';
-import { normalizarTexto, similitudPalabras } from '../src/utils/texto';
+import { calcularCoincidenciaCombinada, normalizarTexto, similitudPalabras } from '../src/utils/texto';
 import {
   esEmail,
   esFechaValida,
@@ -101,5 +101,26 @@ describe('texto', () => {
     expect(similitudPalabras('Es negro', 'Pegatina roja en la tapa')).toBe(0);
     expect(similitudPalabras('pegatina azul', 'Pegatina roja')).toBe(0.5);
     expect(similitudPalabras('lo que sea', '')).toBe(0);
+  });
+
+  it('combina la nota privada y los puntos de compatibilidad en un único porcentaje', () => {
+    // Nota 100% + 9 puntos (90%) → media de 95%.
+    expect(calcularCoincidenciaCombinada('Tiene una pegatina roja', 'Pegatina roja', 9)).toEqual({
+      notaPrivada: 100,
+      puntosCompatibilidad: 9,
+      compatibilidad: 90,
+      total: 95,
+    });
+
+    // Sin coincidencia de nota y sin puntos → total 0.
+    expect(calcularCoincidenciaCombinada('nada', 'Pegatina roja', 0)).toEqual({
+      notaPrivada: 0,
+      puntosCompatibilidad: 0,
+      compatibilidad: 0,
+      total: 0,
+    });
+
+    // Los puntos de compatibilidad se topan en el 100%.
+    expect(calcularCoincidenciaCombinada('lo que sea', '', 25).compatibilidad).toBe(100);
   });
 });

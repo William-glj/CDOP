@@ -81,3 +81,11 @@ export async function actualizarEstadoAdmin(
   }
   return actualizado;
 }
+
+/** SUPERADMIN: elimina definitivamente un hallazgo (y sus reclamaciones en cascada). */
+export async function eliminarHallazgo(id: string): Promise<void> {
+  const eliminado = await hallazgosRepo.eliminar(id);
+  if (!eliminado) {
+    throw new NotFoundError('Hallazgo no encontrado');
+  }
+}

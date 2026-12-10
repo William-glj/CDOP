@@ -24,7 +24,7 @@ import { zonasService } from '../services/zonas.service';
 import type { HallazgoAdmin, Reclamacion, ReclamacionDetalle } from '../types/entities';
 import { formatearFecha, resumir } from '../utils/formato';
 import { esImagenSegura } from '../utils/imagen';
-import { similitudPalabras } from '../utils/texto';
+import { calcularCoincidenciaCombinada } from '../utils/texto';
 
 export type FiltroReclamacion = 'PENDIENTE' | 'POR_ENTREGAR' | 'ENTREGADA' | 'RECHAZADA' | 'TODAS';
 
@@ -141,16 +141,16 @@ export async function vistaReclamacionesGestor(ctx: ContextoRuta): Promise<HTMLE
   );
 }
 
-function indicadorSimilitud(respuesta: string, nota: string): HTMLElement {
-  const porcentaje = Math.round(similitudPalabras(respuesta, nota) * 100);
+function indicadorSimilitud(respuesta: string, nota: string, puntosCompatibilidad: number): HTMLElement {
+  const desglose = calcularCoincidenciaCombinada(respuesta, nota, puntosCompatibilidad);
   const [color, texto] =
-    porcentaje >= 60
+    desglose.total >= 60
       ? ['bg-emerald-500', 'Coincidencia alta']
-      : porcentaje >= 30
+      : desglose.total >= 30
         ? ['bg-linear-to-r from-[#ffb86b] to-[#ff7eb3]', 'Coincidencia parcial']
         : ['bg-rose-400', 'Coincidencia baja'];
   const barra = h('div', { class: `h-full rounded-full ${color}` });
-  barra.style.width = `${Math.max(porcentaje, 3)}%`;
+  barra.style.width = `${Math.max(desglose.total, 3)}%`;
   return h(
     'div',
     { class: 'cristal rounded-[22px] p-5 sm:p-6', 'data-testid': 'similitud' },
@@ -158,10 +158,16 @@ function indicadorSimilitud(respuesta: string, nota: string): HTMLElement {
       'div',
       { class: 'flex items-center justify-between gap-3 text-sm' },
       h('span', { class: 'inline-flex items-center gap-1.5 font-bold text-tinta' }, icono('chispa', 'h-4 w-4 text-marca-500'), texto),
-      h('span', { class: 'text-3xl font-extrabold tracking-tight text-tinta' }, `${porcentaje}%`),
+      h('span', { class: 'text-3xl font-extrabold tracking-tight text-tinta', 'data-testid': 'porcentaje-total' }, `${desglose.total}%`),
     ),
     h('div', { class: 'mt-3 h-2.5 w-full overflow-hidden rounded-full bg-marca-50' }, barra),
-    h('p', { class: 'mt-3 text-xs text-suave' }, 'Palabras de la nota privada que aparecen en la respuesta. Es solo una pista: decide tú.'),
+    h(
+      'div',
+      { class: 'mt-3 space-y-1 text-xs text-suave' },
+      h('p', {}, 'Coincidencia por nota privada: ', h('strong', { class: 'font-bold text-tinta' }, `${desglose.notaPrivada}%`)),
+      h('p', {}, 'Puntos de compatibilidad del objeto: ', h('strong', { class: 'font-bold text-tinta' }, `${desglose.puntosCompatibilidad} puntos (${desglose.compatibilidad}%)`)),
+      h('p', {}, 'Es solo una pista: decide tú.'),
+    ),
   );
 }
 
@@ -247,7 +253,7 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
   const detalle = await api.reclamaciones.detalle(ctx.params.id);
   const [zonas] = await Promise.all([zonasService.listar()]);
   const nombreZona = new Map(zonas.map((z) => [z.id, z.nombre]));
-  const { reclamacion, perdida, hallazgo } = detalle;
+  const { reclamacion, perdida, hallazgo, reclamante, puntuacionCompatibilidad } = detalle;
   const recargar = (): void => ctx.navegar(`/gestor/reclamaciones/${reclamacion.id}`, { reemplazar: true });
 
   const comparacion = h(
@@ -256,9 +262,12 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
     tarjeta([
       h(
         'p',
-        { class: 'inline-flex items-center gap-1.5 text-xs font-bold text-marca-600' },
+        { class: 'inline-flex flex-wrap items-center gap-1.5 text-xs font-bold text-marca-600' },
         icono('usuario', 'h-3.5 w-3.5'),
         'Respuesta del cliente',
+        reclamante
+          ? h('span', { class: 'font-semibold text-tinta', 'data-testid': 'nombre-reclamante' }, `· ${reclamante.nombre}`)
+          : null,
       ),
       h('p', { class: 'mt-3 text-lg font-bold leading-snug text-tinta', 'data-testid': 'respuesta-cliente' }, reclamacion.respuesta_verificacion),
     ]),
@@ -318,7 +327,7 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
         'div',
         { class: 'aparecer space-y-3' },
         comparacion,
-        indicadorSimilitud(reclamacion.respuesta_verificacion, hallazgo.nota_privada),
+        indicadorSimilitud(reclamacion.respuesta_verificacion, hallazgo.nota_privada, puntuacionCompatibilidad),
         h('div', { class: 'grid gap-3 md:grid-cols-2' }, fichaObjeto, fichaPerdida),
       ),
       accionesReclamacion(detalle, recargar),

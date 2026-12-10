@@ -1,4 +1,6 @@
 import { withTransaction } from '../db/pool.js';
+import * as usuariosRepo from '../auth/usuarios.repository.js';
+import { calcularPuntuacion } from '../coincidencias/coincidencias.service.js';
 import type {
   CrearReclamacionDTO,
   ReclamacionDTO,
@@ -90,6 +92,14 @@ export async function actualizarEstadoAdmin(
   return actualizada;
 }
 
+/** SUPERADMIN: elimina definitivamente una reclamación. */
+export async function eliminarReclamacion(reclamacionId: string): Promise<void> {
+  const eliminada = await reclamacionesRepo.eliminar(reclamacionId);
+  if (!eliminada) {
+    throw new NotFoundError('Reclamación no encontrada');
+  }
+}
+
 export async function obtenerDetalle(
   reclamacionId: string,
   entidadId: string | null,
@@ -109,7 +119,18 @@ export async function obtenerDetalle(
     ? await perdidasRepo.findById(reclamacion.perdida_id)
     : null;
 
-  return { reclamacion, perdida, hallazgo };
+  const reclamante = await usuariosRepo.findById(reclamacion.usuario_id);
+  const puntuacionCompatibilidad = perdida
+    ? calcularPuntuacion(perdida, hallazgo)
+    : 0;
+
+  return {
+    reclamacion,
+    perdida,
+    hallazgo,
+    reclamante: reclamante ? { id: reclamante.id, nombre: reclamante.nombre } : null,
+    puntuacionCompatibilidad,
+  };
 }
 
 export async function aprobarReclamacion(
