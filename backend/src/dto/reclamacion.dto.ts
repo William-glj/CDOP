@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { PerdidaEntity, ReclamacionEntity } from '../types/entities.js';
-import type { HallazgoAdminDTO } from './hallazgo.dto.js';
+import type { HallazgoAdminDTO, HallazgoPublicoDTO } from './hallazgo.dto.js';
 
 export const crearReclamacionSchema = z.object({
   hallazgo_id: z.string().uuid(),
@@ -12,6 +12,16 @@ export type CrearReclamacionDTO = z.infer<typeof crearReclamacionSchema>;
 
 /** La reclamación no contiene `nota_privada`: se expone sin sanitizar. */
 export type ReclamacionDTO = ReclamacionEntity;
+
+/**
+ * Reclamación del propio cliente con lo necesario para pintarla: la vista
+ * pública del objeto (nunca la nota privada) y el nombre de su entidad, aunque
+ * no sea la entidad activa del cliente.
+ */
+export interface MiReclamacionDTO extends ReclamacionDTO {
+  hallazgo: HallazgoPublicoDTO | null;
+  entidad_nombre: string;
+}
 
 /** Identificación mínima del usuario reclamante. */
 export interface ReclamanteDTO {

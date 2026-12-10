@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, configurarApi, peticion } from '../src/core/apiClient';
-import { guardarEntidadActiva, guardarSesion } from '../src/core/state';
+import { vistaError } from '../src/components/paginas';
+import { guardarEntidadActiva, guardarSesion, obtenerEntidadActiva } from '../src/core/state';
 import { respuestaAuth, respuestaJson } from './helpers';
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -95,5 +96,34 @@ describe('peticion', () => {
     fetchMock.mockResolvedValue(respuestaJson({ error: 'Token inválido o expirado' }, 401));
     await expect(api.perdidas.listar()).rejects.toMatchObject({ status: 401 });
     expect(alNoAutorizado).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el centro activo del cliente está suspendido, lo olvida y expone el código', async () => {
+    guardarSesion(respuestaAuth('CLIENTE'));
+    guardarEntidadActiva({ id: 'e1', nombre: 'Gimnasio' });
+    fetchMock.mockResolvedValue(
+      respuestaJson({ error: 'Este centro está suspendido temporalmente.', codigo: 'ENTIDAD_SUSPENDIDA' }, 403),
+    );
+
+    await expect(api.hallazgos.listarPublicos()).rejects.toMatchObject({ status: 403, codigo: 'ENTIDAD_SUSPENDIDA' });
+    expect(obtenerEntidadActiva()).toBeNull();
+  });
+
+  it('un 403 normal no borra la entidad activa', async () => {
+    guardarSesion(respuestaAuth('CLIENTE'));
+    guardarEntidadActiva({ id: 'e1', nombre: 'Gimnasio' });
+    fetchMock.mockResolvedValue(respuestaJson({ error: 'No tienes acceso a esta entidad' }, 403));
+
+    await expect(api.hallazgos.listarPublicos()).rejects.toMatchObject({ status: 403, codigo: null });
+    expect(obtenerEntidadActiva()).not.toBeNull();
+  });
+});
+
+describe('vistaError', () => {
+  it('muestra una página propia cuando la entidad está suspendida', () => {
+    const vista = vistaError(new ApiError(403, 'Tu entidad está suspendida', [], 'ENTIDAD_SUSPENDIDA'));
+    expect(vista.getAttribute('data-testid')).toBe('pagina-suspendida');
+    expect(vista.textContent).toContain('Tu entidad está suspendida');
+    expect(vistaError(new ApiError(403, 'No')).getAttribute('data-testid')).toBe('pagina-403');
   });
 });

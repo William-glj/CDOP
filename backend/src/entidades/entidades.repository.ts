@@ -81,3 +81,13 @@ export async function actualizarActiva(
   );
   return rows[0] ?? null;
 }
+
+/** Nombres de varias entidades (id → nombre) en una sola consulta. */
+export async function nombresPorIds(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await pool.query<{ id: string; nombre: string }>(
+    'SELECT id, nombre FROM entidades WHERE id = ANY($1::uuid[])',
+    [ids],
+  );
+  return new Map(rows.map((fila) => [fila.id, fila.nombre]));
+}

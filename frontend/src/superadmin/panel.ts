@@ -93,7 +93,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           } });
 
           zona.replaceChildren(
-            h('p', { class: 'text-xs font-bold text-marca-500' }, 'Gestores actuales'),
+            h('p', { class: 'text-xs font-bold text-marca-600' }, 'Gestores actuales'),
             gestores.length === 0
               ? h('p', { class: 'text-sm text-suave' }, 'Ningún gestor asignado.')
               : h(
@@ -164,7 +164,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           } });
 
           zona.replaceChildren(
-            h('p', { class: 'text-xs font-bold text-marca-500' }, 'Clientes con acceso'),
+            h('p', { class: 'text-xs font-bold text-marca-600' }, 'Clientes con acceso'),
             clientes.length === 0
               ? h('p', { class: 'text-sm text-suave' }, 'Ningún cliente asignado.')
               : h(
@@ -204,7 +204,7 @@ export async function vistaSuperAdminPanel(_ctx: ContextoRuta): Promise<HTMLElem
           h(
             'div',
             {},
-            h('p', { class: 'text-xs font-bold text-marca-500' }, entidad.tipo),
+            h('p', { class: 'text-xs font-bold text-marca-600' }, entidad.tipo),
             h('h2', { class: 'mt-0.5 text-lg font-extrabold tracking-tight' }, entidad.nombre),
             h('p', { class: 'mt-1 text-sm text-suave' }, entidad.slug),
           ),

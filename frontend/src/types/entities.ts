@@ -95,6 +95,12 @@ export interface Reclamacion {
   creado_en: string;
 }
 
+/** Reclamación propia con la vista pública del objeto y el nombre de su entidad. */
+export interface MiReclamacion extends Reclamacion {
+  hallazgo: HallazgoPublico | null;
+  entidad_nombre: string;
+}
+
 /** Identificación mínima del usuario reclamante. */
 export interface Reclamante {
   id: string;

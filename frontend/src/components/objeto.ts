@@ -37,7 +37,7 @@ export function tarjetaObjeto(o: {
       // mantiene la rejilla alineada.
       'imagen' in o ? (fotoObjeto(o.imagen, o.titulo, CLASE_FOTO) ?? sinFoto(o.categoria)) : null,
       h('div', { class: 'flex items-center justify-between gap-2' }, iconoCategoria(o.categoria), insigniaEstado(o.estado)),
-      h('p', { class: 'mt-3 text-xs font-bold text-marca-500' }, o.categoria),
+      h('p', { class: 'mt-3 text-xs font-bold text-marca-600' }, o.categoria),
       h('h3', { class: 'mt-0.5 text-[17px] font-extrabold leading-snug tracking-tight' }, o.titulo),
       o.metadatos?.length ? h('div', { class: 'mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1.5' }, o.metadatos) : null,
       ...(o.cuerpo ?? []),

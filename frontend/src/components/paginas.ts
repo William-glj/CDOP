@@ -1,5 +1,5 @@
 // Páginas del sistema: 403, 404 y error de carga.
-import { ApiError } from '../core/apiClient';
+import { ApiError, ENTIDAD_SUSPENDIDA } from '../core/apiClient';
 import { rutaInicio } from '../core/router';
 import { rolActual } from '../core/state';
 import { icono } from './iconos';
@@ -13,7 +13,7 @@ function paginaSistema(codigo: string, titulo: string, mensaje: string, testid: 
     h('p', { class: 'bg-linear-135 from-[#ff7eb3] to-marca-500 bg-clip-text text-7xl font-extrabold leading-none tracking-tight text-transparent' }, codigo),
     h(
       'p',
-      { class: 'mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-500' },
+      { class: 'mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-600' },
       icono(nombreIcono, 'h-4 w-4'),
       'Conserjería Digital',
     ),
@@ -32,6 +32,9 @@ export function vista404(): HTMLElement {
 }
 
 export function vistaError(error: unknown): HTMLElement {
+  if (error instanceof ApiError && error.codigo === ENTIDAD_SUSPENDIDA) {
+    return paginaSistema('En pausa', 'Entidad suspendida', mensajeDeError(error), 'pagina-suspendida', 'candado');
+  }
   if (error instanceof ApiError && error.status === 403) return vista403();
   if (error instanceof ApiError && error.status === 404) {
     return paginaSistema('404', 'No encontrado', mensajeDeError(error), 'pagina-404', 'buscar');

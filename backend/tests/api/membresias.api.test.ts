@@ -152,3 +152,45 @@ describe('Membresía de cliente (N:M)', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('Mis reclamaciones en varias entidades', () => {
+  it('devuelve cada reclamación con su objeto (sin nota privada) y el nombre de la entidad', async () => {
+    await membresiasRepo.asignar(clienteId, entidadB.entidadId);
+    const gestorA = await crearUsuario('GESTOR', entidadA.entidadId);
+    const gestorB = await crearUsuario('GESTOR', entidadB.entidadId);
+
+    const reclamar = async (entidad: EntidadFixture, gestorId: string, descripcion: string): Promise<void> => {
+      const hallazgo = await request(app)
+        .post('/api/hallazgos')
+        .set('Authorization', `Bearer ${tokenPara(gestorId, 'GESTOR', entidad.entidadId)}`)
+        .send({
+          categoria: 'Accesorios',
+          descripcion_publica: descripcion,
+          nota_privada: 'Detalle secreto',
+          zona_id: entidad.zonaId,
+          fecha_encuentro: '2026-12-01',
+        });
+      expect(hallazgo.status).toBe(201);
+      const reclamacion = await request(app)
+        .post('/api/reclamaciones')
+        .set('Authorization', `Bearer ${tokenCliente}`)
+        .set('X-Entidad-Id', entidad.entidadId)
+        .send({ hallazgo_id: hallazgo.body.id, respuesta_verificacion: 'Lo reconozco por la funda' });
+      expect(reclamacion.status).toBe(201);
+    };
+    await reclamar(entidadA, gestorA.id, 'Paraguas en la entrada');
+    await reclamar(entidadB, gestorB.id, 'Gafas en recepción');
+
+    const res = await request(app).get('/api/reclamaciones/mis').set('Authorization', `Bearer ${tokenCliente}`);
+    expect(res.status).toBe(200);
+    const lista = res.body as Array<{ entidad_id: string; entidad_nombre: string; hallazgo: Record<string, unknown> | null }>;
+    expect(lista).toHaveLength(2);
+    for (const item of lista) {
+      expect(item.hallazgo).not.toBeNull();
+      expect(item.hallazgo).not.toHaveProperty('nota_privada');
+      expect(item.entidad_nombre).toMatch(/^Instituto Test/);
+    }
+    expect(new Set(lista.map((item) => item.entidad_id))).toEqual(new Set([entidadA.entidadId, entidadB.entidadId]));
+    expect(JSON.stringify(res.body)).not.toContain('Detalle secreto');
+  });
+});

@@ -231,7 +231,7 @@ function accionesReclamacion(detalle: ReclamacionDetalle, recargar: () => void):
   return h(
     'article',
     { class: 'cristal rounded-[22px] p-6 lg:sticky lg:top-28', 'data-testid': 'acciones-reclamacion' },
-    h('p', { class: 'mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-500' }, icono('check', 'h-3.5 w-3.5'), 'Resolución'),
+    h('p', { class: 'mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-marca-600' }, icono('check', 'h-3.5 w-3.5'), 'Resolución'),
     h('h2', { class: 'mb-4 text-2xl font-extrabold tracking-tight' }, 'Decisión'),
     h('div', { class: 'space-y-4' }, contenido),
     h('div', { class: 'mt-3 empty:hidden' }, zonaError),
@@ -244,7 +244,7 @@ function cabeceraFicha(categoria: string, etiqueta: string, titulo: string, insi
     {},
     fotoObjeto(imagen, titulo, '-mx-2 -mt-2 mb-4 aspect-[4/3] w-[calc(100%+1rem)] rounded-2xl'),
     h('div', { class: 'flex items-center justify-between gap-3' }, iconoCategoria(categoria), insignia),
-    h('p', { class: 'mt-3 text-xs font-bold text-marca-500' }, etiqueta),
+    h('p', { class: 'mt-3 text-xs font-bold text-marca-600' }, etiqueta),
     h('h2', { class: 'mt-1 text-lg font-bold leading-snug text-tinta' }, titulo),
   );
 }
@@ -305,7 +305,7 @@ export async function vistaDetalleReclamacion(ctx: ContextoRuta): Promise<HTMLEl
         ),
       ])
     : tarjeta([
-        h('p', { class: 'text-xs font-bold text-marca-500' }, 'Pérdida'),
+        h('p', { class: 'text-xs font-bold text-marca-600' }, 'Pérdida'),
         h('p', { class: 'mt-2 text-sm text-suave' }, 'Sin pérdida asociada.'),
       ]);
 

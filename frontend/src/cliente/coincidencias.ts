@@ -18,6 +18,7 @@ import {
   rejillaEstadisticas,
   seccion,
   tarjeta,
+  tituloOculto,
   toast,
   vacio,
 } from '../components/ui';
@@ -159,7 +160,7 @@ export async function vistaDetallePerdida(ctx: ContextoRuta): Promise<HTMLElemen
             h(
               'div',
               { class: 'min-w-0 flex-1' },
-              h('p', { class: 'text-xs font-bold text-marca-500' }, `${perdida.categoria} · lo que buscas`),
+              h('p', { class: 'text-xs font-bold text-marca-600' }, `${perdida.categoria} · lo que buscas`),
               h('h2', { class: 'mt-1 text-2xl font-extrabold tracking-tight text-tinta' }, perdida.descripcion),
             ),
             h(
@@ -360,6 +361,6 @@ export async function vistaCatalogoHallazgos(ctx: ContextoRuta): Promise<HTMLEle
       ),
       filtros,
     ),
-    lista,
+    h('section', {}, tituloOculto('Objetos en custodia'), lista),
   );
 }

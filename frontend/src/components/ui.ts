@@ -427,7 +427,7 @@ export function pagina(cabecera: CabeceraPagina, ...contenido: Hijo[]): HTMLElem
       'div',
       { class: 'max-w-2xl' },
       cabecera.antetitulo
-        ? h('p', { class: 'mb-1 inline-flex items-center gap-1.5 font-semibold text-marca-500' }, cabecera.antetitulo, h('span', { 'aria-hidden': 'true' }, '✦'))
+        ? h('p', { class: 'mb-1 inline-flex items-center gap-1.5 font-semibold text-marca-600' }, cabecera.antetitulo, h('span', { 'aria-hidden': 'true' }, '✦'))
         : null,
       h('h1', { class: 'text-[34px] font-extrabold leading-[1.05] tracking-[-0.035em] sm:text-[42px]' }, cabecera.titulo),
       cabecera.subtitulo ? h('p', { class: 'mt-3 text-base font-medium leading-relaxed text-suave' }, cabecera.subtitulo) : null,
@@ -440,6 +440,14 @@ export function pagina(cabecera: CabeceraPagina, ...contenido: Hijo[]): HTMLElem
     h('div', {}, principal, cabecera.lateral ?? null),
     ...contenido,
   );
+}
+
+/**
+ * Encabezado solo para lectores de pantalla: da estructura (h1 → h2 → h3) a los
+ * listados de tarjetas que no tienen un título visible encima.
+ */
+export function tituloOculto(texto: string): HTMLHeadingElement {
+  return h('h2', { class: 'sr-only' }, texto);
 }
 
 /** Título de sección dentro de una página. */

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { filtrarHallazgos, nivelAfinidad, vistaCatalogoHallazgos, vistaDetallePerdida } from '../src/cliente/coincidencias';
-import { mensajeEstadoReclamacion } from '../src/cliente/reclamaciones';
+import { mensajeEstadoReclamacion, vistaMisReclamaciones } from '../src/cliente/reclamaciones';
 import { vistaLogin } from '../src/auth/login';
 import { cumpleFiltro, vistaDetalleReclamacion } from '../src/gestor/devoluciones';
 import { api, ApiError } from '../src/core/apiClient';
@@ -153,13 +153,31 @@ describe('cliente', () => {
     guardarEntidadActiva({ id: 'e1', nombre: 'Instituto' });
     vi.spyOn(zonasService, 'listar').mockResolvedValue(zonas);
     vi.spyOn(api.perdidas, 'obtener').mockResolvedValue(perdida);
-    vi.spyOn(api.reclamaciones, 'mias').mockResolvedValue([reclamacion]);
+    vi.spyOn(api.reclamaciones, 'mias').mockResolvedValue([{ ...reclamacion, hallazgo, entidad_nombre: 'Instituto' }]);
     vi.spyOn(api.coincidencias, 'paraPerdida').mockResolvedValue([{ hallazgo, puntuacion: 9 }]);
 
     const vista = await vistaDetallePerdida(contexto({ id: 'p1' }));
     expect(vista.querySelector('[data-testid="reclamar"]')).toBeNull();
     expect(vista.textContent).toContain('Ya has enviado una reclamación');
     expect(vista.textContent).toContain('Muy probable');
+  });
+
+  it('mis reclamaciones muestran el objeto y marcan las de otros centros sin pedir nada más', async () => {
+    guardarEntidadActiva({ id: 'e1', nombre: 'Instituto' });
+    vi.spyOn(api.perdidas, 'listar').mockResolvedValue([perdida]);
+    const obtenerPublico = vi.spyOn(api.hallazgos, 'obtenerPublico');
+    vi.spyOn(api.reclamaciones, 'mias').mockResolvedValue([
+      { ...reclamacion, id: 'r1', entidad_id: 'e1', hallazgo, entidad_nombre: 'Instituto' },
+      { ...reclamacion, id: 'r2', entidad_id: 'e2', hallazgo: { ...hallazgo, id: 'h2', descripcion_publica: 'Gafas de sol en recepción' }, entidad_nombre: 'Gimnasio Demo' },
+    ]);
+
+    const vista = await vistaMisReclamaciones(contexto());
+    expect(vista.querySelectorAll('[data-testid="tarjeta-reclamacion"]')).toHaveLength(2);
+    expect(vista.textContent).toContain('Gafas de sol en recepción');
+    const chips = vista.querySelectorAll('[data-testid="entidad-reclamacion"]');
+    expect(chips).toHaveLength(1);
+    expect(chips[0].textContent).toBe('Gimnasio Demo');
+    expect(obtenerPublico).not.toHaveBeenCalled();
   });
 
   it('explica cada estado de la reclamación', () => {

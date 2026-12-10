@@ -66,6 +66,16 @@ export async function listar(): Promise<HallazgoEntity[]> {
   return rows;
 }
 
+/** Varios hallazgos por id en una sola consulta (los que no existan se omiten). */
+export async function listarPorIds(ids: string[]): Promise<HallazgoEntity[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await pool.query<HallazgoEntity>(
+    `SELECT ${COLUMNAS} FROM hallazgos WHERE id = ANY($1::uuid[])`,
+    [ids],
+  );
+  return rows;
+}
+
 export async function listarPorEntidad(entidadId: string): Promise<HallazgoEntity[]> {
   const { rows } = await pool.query<HallazgoEntity>(
     `SELECT ${COLUMNAS} FROM hallazgos WHERE entidad_id = $1 ORDER BY creado_en DESC`,

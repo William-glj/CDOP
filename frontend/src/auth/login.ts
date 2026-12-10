@@ -39,7 +39,7 @@ function panelMarca(): HTMLElement {
     h(
       'div',
       {},
-      h('p', { class: 'inline-flex items-center gap-1.5 font-semibold text-marca-500' }, 'Servicio de objetos perdidos ', h('span', { 'aria-hidden': 'true' }, '✦')),
+      h('p', { class: 'inline-flex items-center gap-1.5 font-semibold text-marca-600' }, 'Servicio de objetos perdidos ', h('span', { 'aria-hidden': 'true' }, '✦')),
       h(
         'h2',
         { class: 'mt-3 max-w-lg text-4xl font-extrabold leading-[1.08] tracking-[-0.035em] xl:text-5xl' },
@@ -61,7 +61,7 @@ function panelMarca(): HTMLElement {
             h(
               'div',
               {},
-              h('p', { class: 'font-bold' }, h('span', { class: 'text-marca-500' }, `${i + 1}. `), paso.titulo),
+              h('p', { class: 'font-bold' }, h('span', { class: 'text-marca-600' }, `${i + 1}. `), paso.titulo),
               h('p', { class: 'mt-0.5 text-sm font-medium text-suave' }, paso.texto),
             ),
           ),

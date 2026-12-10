@@ -2,11 +2,11 @@
 import { icono } from '../components/iconos';
 import type { NombreIcono } from '../components/iconos';
 import { tarjetaObjeto } from '../components/objeto';
-import { enlace, enlaceBoton, estadistica, h, metadato, pagina, rejillaEstadisticas, vacio } from '../components/ui';
+import { chip, enlace, enlaceBoton, estadistica, h, metadato, pagina, rejillaEstadisticas, tituloOculto, vacio } from '../components/ui';
 import { api } from '../core/apiClient';
 import type { ContextoRuta } from '../core/router';
 import { obtenerEntidadActiva } from '../core/state';
-import type { HallazgoPublico, Perdida, Reclamacion } from '../types/entities';
+import type { MiReclamacion, Perdida, Reclamacion } from '../types/entities';
 import { formatearFecha, resumir } from '../utils/formato';
 
 export function mensajeEstadoReclamacion(reclamacion: Reclamacion): string {
@@ -68,16 +68,8 @@ function lineaProgreso(reclamacion: Reclamacion): HTMLElement {
   );
 }
 
-async function hallazgosPorId(ids: string[]): Promise<Map<string, HallazgoPublico>> {
-  const resultados = await Promise.allSettled(ids.map((id) => api.hallazgos.obtenerPublico(id)));
-  const mapa = new Map<string, HallazgoPublico>();
-  for (const resultado of resultados) {
-    if (resultado.status === 'fulfilled') mapa.set(resultado.value.id, resultado.value);
-  }
-  return mapa;
-}
-
-function tarjetaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoPublico, perdida?: Perdida): HTMLElement {
+function tarjetaReclamacion(reclamacion: MiReclamacion, perdida?: Perdida, otraEntidad = false): HTMLElement {
+  const hallazgo = reclamacion.hallazgo;
   const colorMensaje =
     reclamacion.estado === 'RECHAZADA'
       ? 'bg-rose-50 text-rose-800'
@@ -93,6 +85,8 @@ function tarjetaReclamacion(reclamacion: Reclamacion, hallazgo?: HallazgoPublico
     estado: reclamacion.estado,
     imagen: hallazgo?.imagen,
     metadatos: [
+      // Las reclamaciones de otros centros se marcan con el nombre de su entidad.
+      otraEntidad ? h('span', { 'data-testid': 'entidad-reclamacion' }, chip(reclamacion.entidad_nombre)) : null,
       metadato('calendario', `Enviada el ${formatearFecha(reclamacion.creado_en)}`),
       perdida ? metadato('etiqueta', enlace(resumir(perdida.descripcion, 40), `/perdidas/${perdida.id}`)) : null,
     ],
@@ -118,8 +112,8 @@ export async function vistaMisReclamaciones(ctx: ContextoRuta): Promise<HTMLElem
     return h('div');
   }
 
+  const activa = obtenerEntidadActiva();
   const [reclamaciones, perdidas] = await Promise.all([api.reclamaciones.mias(), api.perdidas.listar()]);
-  const hallazgos = await hallazgosPorId([...new Set(reclamaciones.map((r) => r.hallazgo_id))]);
   const perdidasPorId = new Map(perdidas.map((p) => [p.id, p]));
 
   return pagina(
@@ -136,9 +130,16 @@ export async function vistaMisReclamaciones(ctx: ContextoRuta): Promise<HTMLElem
     reclamaciones.length === 0
       ? vacio('Aún no has reclamado ningún objeto.', enlaceBoton('Ver objetos encontrados', '/hallazgos', { iconoFinal: 'flecha' }), 'portapapeles')
       : h(
-          'div',
-          { class: 'aparecer grid gap-3 md:grid-cols-2 xl:grid-cols-3', 'data-testid': 'lista-reclamaciones' },
-          reclamaciones.map((r) => tarjetaReclamacion(r, hallazgos.get(r.hallazgo_id), perdidasPorId.get(r.perdida_id ?? ''))),
+          'section',
+          {},
+          tituloOculto('Tus reclamaciones'),
+          h(
+            'div',
+            { class: 'aparecer grid gap-3 md:grid-cols-2 xl:grid-cols-3', 'data-testid': 'lista-reclamaciones' },
+            reclamaciones.map((r) =>
+              tarjetaReclamacion(r, perdidasPorId.get(r.perdida_id ?? ''), r.entidad_id !== activa?.id),
+            ),
+          ),
         ),
   );
 }

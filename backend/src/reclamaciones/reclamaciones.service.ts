@@ -3,6 +3,7 @@ import * as usuariosRepo from '../auth/usuarios.repository.js';
 import { calcularPuntuacion } from '../coincidencias/coincidencias.service.js';
 import type {
   CrearReclamacionDTO,
+  MiReclamacionDTO,
   ReclamacionDTO,
   ReclamacionDetalleDTO,
 } from '../dto/reclamacion.dto.js';
@@ -12,6 +13,8 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../http/errores.js';
+import { aHallazgoPublico } from '../dto/hallazgo.dto.js';
+import * as entidadesRepo from '../entidades/entidades.repository.js';
 import * as hallazgosRepo from '../hallazgos/hallazgos.repository.js';
 import * as perdidasRepo from '../perdidas/perdidas.repository.js';
 import type { EstadoReclamacion, ReclamacionEntity } from '../types/entities.js';
@@ -66,10 +69,25 @@ export async function crearReclamacion(
   });
 }
 
+/**
+ * CLIENTE: sus reclamaciones de todas sus entidades, cada una con la vista
+ * pública del objeto y el nombre de la entidad (dos consultas en total, en vez
+ * de una petición por objeto desde el navegador).
+ */
 export async function listarMisReclamaciones(
   usuarioId: string,
-): Promise<ReclamacionDTO[]> {
-  return reclamacionesRepo.listarPorUsuario(usuarioId);
+): Promise<MiReclamacionDTO[]> {
+  const reclamaciones = await reclamacionesRepo.listarPorUsuario(usuarioId);
+  const [hallazgos, entidades] = await Promise.all([
+    hallazgosRepo.listarPorIds([...new Set(reclamaciones.map((r) => r.hallazgo_id))]),
+    entidadesRepo.nombresPorIds([...new Set(reclamaciones.map((r) => r.entidad_id))]),
+  ]);
+  const hallazgoPorId = new Map(hallazgos.map((hallazgo) => [hallazgo.id, aHallazgoPublico(hallazgo)]));
+  return reclamaciones.map((reclamacion) => ({
+    ...reclamacion,
+    hallazgo: hallazgoPorId.get(reclamacion.hallazgo_id) ?? null,
+    entidad_nombre: entidades.get(reclamacion.entidad_id) ?? '',
+  }));
 }
 
 export async function listarPorEntidad(entidadId: string): Promise<ReclamacionDTO[]> {

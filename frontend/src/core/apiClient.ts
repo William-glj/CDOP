@@ -11,6 +11,7 @@ import type {
   HallazgoInput,
   HallazgoPublico,
   LoginInput,
+  MiReclamacion,
   Perdida,
   PerdidaInput,
   Reclamacion,
@@ -18,22 +19,28 @@ import type {
   ReclamacionInput,
   RegistroInput,
 } from '../types/entities';
-import { obtenerEntidadActiva, obtenerSesion } from './state';
+import { limpiarEntidadActiva, obtenerEntidadActiva, obtenerSesion } from './state';
 
 export interface DetalleError {
   campo: string;
   mensaje: string;
 }
 
+/** Código que envía el backend cuando la entidad está suspendida. */
+export const ENTIDAD_SUSPENDIDA = 'ENTIDAD_SUSPENDIDA';
+
 export class ApiError extends Error {
   readonly status: number;
   readonly detalle: DetalleError[];
+  /** Código estable del backend para casos concretos (p. ej. `ENTIDAD_SUSPENDIDA`). */
+  readonly codigo: string | null;
 
-  constructor(status: number, mensaje: string, detalle: DetalleError[] = []) {
+  constructor(status: number, mensaje: string, detalle: DetalleError[] = [], codigo: string | null = null) {
     super(mensaje);
     this.name = 'ApiError';
     this.status = status;
     this.detalle = detalle;
+    this.codigo = codigo;
   }
 }
 
@@ -74,15 +81,17 @@ async function leerJson(respuesta: Response): Promise<unknown> {
   }
 }
 
-function extraerError(datos: unknown, status: number): { mensaje: string; detalle: DetalleError[] } {
+function extraerError(datos: unknown, status: number): { mensaje: string; detalle: DetalleError[]; codigo: string | null } {
   let mensaje = MENSAJES_POR_ESTADO[status] ?? 'Error inesperado del servidor';
   const detalle: DetalleError[] = [];
+  let codigo: string | null = null;
 
   if (typeof datos === 'object' && datos !== null) {
     const cuerpo = datos as Record<string, unknown>;
     if (typeof cuerpo.error === 'string' && cuerpo.error.length > 0) {
       mensaje = cuerpo.error;
     }
+    if (typeof cuerpo.codigo === 'string') codigo = cuerpo.codigo;
     if (Array.isArray(cuerpo.detalle)) {
       for (const item of cuerpo.detalle) {
         if (typeof item === 'object' && item !== null) {
@@ -94,7 +103,7 @@ function extraerError(datos: unknown, status: number): { mensaje: string; detall
       }
     }
   }
-  return { mensaje, detalle };
+  return { mensaje, detalle, codigo };
 }
 
 export async function peticion<T>(ruta: string, metodo: Metodo = 'GET', cuerpo?: unknown): Promise<T> {
@@ -122,9 +131,11 @@ export async function peticion<T>(ruta: string, metodo: Metodo = 'GET', cuerpo?:
   const datos = await leerJson(respuesta);
 
   if (!respuesta.ok) {
-    const { mensaje, detalle } = extraerError(datos, respuesta.status);
+    const { mensaje, detalle, codigo } = extraerError(datos, respuesta.status);
     if (respuesta.status === 401 && sesion) configuracion.alNoAutorizado?.();
-    throw new ApiError(respuesta.status, mensaje, detalle);
+    // Si suspenden el centro activo del cliente, se olvida para que vuelva a elegir.
+    if (codigo === ENTIDAD_SUSPENDIDA && sesion?.usuario.rol === 'CLIENTE') limpiarEntidadActiva();
+    throw new ApiError(respuesta.status, mensaje, detalle, codigo);
   }
 
   return datos as T;
@@ -168,7 +179,7 @@ export const api = {
   },
   reclamaciones: {
     crear: (datos: ReclamacionInput) => peticion<Reclamacion>('/api/reclamaciones', 'POST', datos),
-    mias: () => peticion<Reclamacion[]>('/api/reclamaciones/mis'),
+    mias: () => peticion<MiReclamacion[]>('/api/reclamaciones/mis'),
     todas: () => peticion<Reclamacion[]>('/api/reclamaciones'),
     detalle: (reclamacionId: string) => peticion<ReclamacionDetalle>(`/api/reclamaciones/${id(reclamacionId)}`),
     aprobar: (reclamacionId: string) =>

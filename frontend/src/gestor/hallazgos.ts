@@ -19,6 +19,7 @@ import {
   pestanas,
   rejillaEstadisticas,
   tarjeta,
+  tituloOculto,
   toast,
   vacio,
   valorCampo,
@@ -315,6 +316,6 @@ export async function vistaHallazgosGestor(_ctx: ContextoRuta): Promise<HTMLElem
       lateral: zonaResumen,
     },
     zonaFormulario,
-    h('div', { class: 'space-y-4' }, zonaPestanas, lista),
+    h('section', { class: 'space-y-4' }, tituloOculto('Objetos registrados'), zonaPestanas, lista),
   );
 }
