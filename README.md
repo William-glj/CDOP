@@ -65,27 +65,53 @@ reportar una pérdida → encontrar coincidencias → reclamar un objeto → ver
 ## 2. Configuración y despliegue en entorno local
 
 ### Requisitos
-- **Node.js** ≥ 22.12 (la suite del backend usa Vitest 5)
-- **PostgreSQL** 16 (vía Docker o instalación local en `localhost:5432`)
-- (Opcional) **Docker** para levantar la base de datos con `docker compose`
+- **Node.js** ≥ 22.12 (compruébalo con `node -v`). La suite del backend usa Vitest 5, y Vite 7 no arranca con Node 18 ni con un Node 20 antiguo.
+- **Docker Desktop**, para la base de datos. También vale **PostgreSQL** 16 instalado en `localhost:5432` (opción B, abajo).
 
 ### Pasos
+
+Los comandos son los mismos en macOS, Linux y Windows (PowerShell o cmd).
 
 ```bash
 # 1) Clonar el repositorio
 git clone https://github.com/William-glj/CDOP.git
 cd CDOP
 
-# 2) Variables de entorno (copia de ejemplo)
-#    Crea backend/.env  y  frontend/.env  a partir de .env.example
+# 2) Base de datos. La primera vez, Docker crea las tablas con las migraciones.
+docker compose up -d db
+
+# 3) Backend: dependencias y migraciones pendientes
+cd backend
+npm install
+npm run migrate
+
+# 4) Datos de demo: centros, cuentas y objetos con fotos. Sin ellos no hay con qué entrar.
+docker compose cp ../database/seeds/demo.sql db:/tmp/demo.sql
+docker compose exec db psql -U postgres -d conserjeria -f /tmp/demo.sql
+
+# 5) Arrancar el backend (http://localhost:4000)
+npm run dev
+
+# 6) En otra terminal, desde la carpeta CDOP: arrancar el frontend (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
 ```
+
+Abre http://localhost:5173 y entra con `gestor@instituto.demo`, `cliente@demo.com` o `superadmin@demo.com`. La contraseña de todas es `Password123!`.
+
+**Opción B, con PostgreSQL instalado en local:**
+1. Crea la base `conserjeria`, con usuario y contraseña `postgres`.
+2. Sáltate el paso 2.
+3. En el paso 4, carga los datos con `psql -h localhost -U postgres -d conserjeria -f ../database/seeds/demo.sql`.
+
+**Variables de entorno (opcionales):** sin ningún `.env`, el backend y el frontend ya usan los valores locales de arriba. Créalos solo si necesitas cambiar algo.
 
 `backend/.env`:
 ```env
 PORT=4000
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/conserjeria
 JWT_SECRET=cambiar-este-secreto
-# Opcionales
 # INVITACION_SECRET=otro-secreto          # firma los códigos de invitación (por defecto, JWT_SECRET)
 # CORS_ORIGINS=https://cdop.vercel.app    # orígenes permitidos, separados por comas (por defecto, todos)
 ```
@@ -95,29 +121,16 @@ JWT_SECRET=cambiar-este-secreto
 VITE_API_URL=http://localhost:4000
 ```
 
-```bash
-# 3) Base de datos (opción A: Docker)
-docker compose up -d db
+### Si algo no funciona
 
-#    Base de datos (opción B: PostgreSQL local)
-#    Crear la base 'conserjeria' con usuario postgres/postgres
-
-# 4) Instalar dependencias y aplicar migraciones
-cd backend
-npm install
-npm run migrate
-
-# 5) Seed de demostración (opcional, solo desarrollo)
-psql -d conserjeria -f ../database/seeds/demo.sql
-
-# 6) Arrancar backend (http://localhost:4000)
-npm run dev
-
-# 7) Arrancar frontend (http://localhost:5173) en otra terminal
-cd ../frontend
-npm install
-npm run dev
-```
+| Síntoma | Solución |
+|---|---|
+| `Cannot find package 'helmet'` o `Failed to resolve import "qrcode-generator"` después de un `git pull` | Hay dependencias nuevas: ejecuta `npm install` en `backend` y en `frontend`. |
+| No se puede entrar con las cuentas de demo | Faltan los datos de demo: repite el paso 4. |
+| `relation … does not exist` o `column … does not exist` | La base de Docker se creó con un esquema anterior. Ejecuta `docker compose down -v`, que borra solo los datos locales, y vuelve a empezar desde el paso 2. |
+| `port is already allocated` o `Ports are not available` al levantar la base, o `password authentication failed` | Hay otro PostgreSQL ocupando el puerto 5432. Páralo o usa la opción B. |
+| Vite no arranca, o aparecen avisos `EBADENGINE` en `npm install` | La versión de Node es demasiado antigua: instala Node 22 LTS. |
+| La web carga pero no muestra datos | Comprueba que el backend está arrancado. Si existe `frontend/.env`, debe apuntar a `http://localhost:4000` y no a producción. |
 
 > Nota: `npm run migrate` es idempotente (tabla `schema_migrations`) y detecta si la base ya fue
 > inicializada por `docker-entrypoint-initdb.d` para no duplicar las migraciones.
