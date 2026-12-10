@@ -5,6 +5,7 @@ import {
   registroSchema,
 } from '../dto/usuario.dto.js';
 import * as authService from './auth.service.js';
+import { limiteLogin } from './limiteLogin.js';
 
 export const authRouter = Router();
 
@@ -14,7 +15,7 @@ authRouter.post('/registro', async (req, res) => {
   res.status(201).json(resultado);
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', limiteLogin, async (req, res) => {
   const input = loginSchema.parse(req.body);
   const resultado = await authService.login(input);
   res.json(resultado);

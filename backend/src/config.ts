@@ -17,4 +17,13 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET ?? 'cambiar-este-secreto',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
+  /**
+   * Orígenes permitidos por CORS, separados por comas (p. ej. la URL de Vercel).
+   * Si se deja vacío se acepta cualquiera: la API se autentica con tokens Bearer
+   * y no con cookies, así que no hay riesgo de CSRF.
+   */
+  corsOrigins: (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origen) => origen.trim())
+    .filter((origen) => origen.length > 0),
 };

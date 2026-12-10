@@ -37,6 +37,7 @@ zonasRouter.get(
 zonasRouter.post(
   '/',
   requireRole('SUPERADMIN', 'GESTOR'),
+  requireTenantAccess(),
   async (req, res) => {
     const auth = req.auth!;
     const input = crearZonaSchema.parse(req.body);
@@ -45,20 +46,20 @@ zonasRouter.post(
   },
 );
 
-zonasRouter.patch('/:id', requireRole('SUPERADMIN', 'GESTOR'), async (req, res) => {
+zonasRouter.patch('/:id', requireRole('SUPERADMIN', 'GESTOR'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const input = actualizarZonaSchema.parse(req.body);
   const zona = await zonasService.actualizarZona(param(req, 'id'), input, auth);
   res.json(zona);
 });
 
-zonasRouter.post('/:id/desactivar', requireRole('SUPERADMIN', 'GESTOR'), async (req, res) => {
+zonasRouter.post('/:id/desactivar', requireRole('SUPERADMIN', 'GESTOR'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const zona = await zonasService.desactivarZona(param(req, 'id'), auth);
   res.json(zona);
 });
 
-zonasRouter.post('/:id/activar', requireRole('SUPERADMIN', 'GESTOR'), async (req, res) => {
+zonasRouter.post('/:id/activar', requireRole('SUPERADMIN', 'GESTOR'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const zona = await zonasService.activarZona(param(req, 'id'), auth);
   res.json(zona);

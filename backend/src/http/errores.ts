@@ -4,11 +4,17 @@ import { ZodError } from 'zod';
 /** Error con código de estado HTTP asociado. */
 export class HttpError extends Error {
   readonly status: number;
+  /**
+   * Código estable y opcional para que el frontend distinga casos concretos
+   * sin depender del texto del mensaje (p. ej. `ENTIDAD_SUSPENDIDA`).
+   */
+  readonly codigo: string | undefined;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, codigo?: string) {
     super(message);
     this.name = 'HttpError';
     this.status = status;
+    this.codigo = codigo;
   }
 }
 
@@ -25,8 +31,8 @@ export class UnauthorizedError extends HttpError {
 }
 
 export class ForbiddenError extends HttpError {
-  constructor(message = 'No autorizado') {
-    super(403, message);
+  constructor(message = 'No autorizado', codigo?: string) {
+    super(403, message, codigo);
   }
 }
 
@@ -40,6 +46,26 @@ export class ConflictError extends HttpError {
   constructor(message = 'Conflicto') {
     super(409, message);
   }
+}
+
+/**
+ * Errores de PostgreSQL provocados por los datos de la petición (no por un fallo
+ * del servidor) y cómo se traducen a HTTP. Sin esto, un identificador mal
+ * formado en la URL (`/api/hallazgos/admin/hola`) acababa en un 500.
+ */
+const ERRORES_POSTGRES: Record<string, { status: number; mensaje: string }> = {
+  '22P02': { status: 400, mensaje: 'Algún identificador o valor no tiene un formato válido' },
+  '23514': { status: 400, mensaje: 'Los datos no cumplen las reglas de validación' },
+  '23503': { status: 409, mensaje: 'La operación afecta a datos relacionados que no lo permiten' },
+  '23505': { status: 409, mensaje: 'Ya existe un registro con esos datos' },
+};
+
+function errorDePostgres(error: unknown): { status: number; mensaje: string } | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const { code, severity } = error as { code?: unknown; severity?: unknown };
+  // `severity` solo existe en los errores que devuelve el servidor PostgreSQL.
+  if (typeof code !== 'string' || typeof severity !== 'string') return null;
+  return ERRORES_POSTGRES[code] ?? null;
 }
 
 function esErrorDeCuerpo(error: unknown): error is { status: 400 | 413; type: string } {
@@ -56,7 +82,9 @@ export function manejadorErrores(
   _next: NextFunction,
 ): void {
   if (error instanceof HttpError) {
-    res.status(error.status).json({ error: error.message });
+    res
+      .status(error.status)
+      .json(error.codigo ? { error: error.message, codigo: error.codigo } : { error: error.message });
     return;
   }
 
@@ -76,6 +104,12 @@ export function manejadorErrores(
     res.status(error.status).json({
       error: error.status === 413 ? 'La petición es demasiado grande (¿imagen de más de 1 MB?)' : 'El cuerpo de la petición no es JSON válido',
     });
+    return;
+  }
+
+  const dePostgres = errorDePostgres(error);
+  if (dePostgres) {
+    res.status(dePostgres.status).json({ error: dePostgres.mensaje });
     return;
   }
 

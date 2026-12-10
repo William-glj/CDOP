@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { pertenece } from '../entidades/membresias.repository.js';
+import { entidadActiva, estadoAcceso } from '../entidades/membresias.repository.js';
 import {
   BadRequestError,
   ForbiddenError,
@@ -27,6 +27,12 @@ declare global {
     }
   }
 }
+
+/** Formato de un UUID (cualquier versión). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Código que recibe el frontend cuando la entidad está suspendida. */
+export const ENTIDAD_SUSPENDIDA = 'ENTIDAD_SUSPENDIDA';
 
 /** Verifica el token JWT de la cabecera `Authorization: Bearer <token>`. */
 export function autenticar(req: Request, _res: Response, next: NextFunction): void {
@@ -75,6 +81,10 @@ export function requireRole(...roles: Rol[]) {
  * - `GESTOR`: obligatoriamente scoped a su `entidad_id` (del JWT).
  * - `CLIENTE`: debe enviar su entidad activa en la cabecera `X-Entidad-Id` y,
  *   además, estar vinculado a esa entidad (membresía `usuarios_entidades`).
+ *
+ * En ambos casos la entidad debe estar activa: si el SUPERADMIN la suspende,
+ * sus gestores y clientes dejan de poder operar (403 `ENTIDAD_SUSPENDIDA`)
+ * hasta que se reactive.
  */
 export function requireTenantAccess() {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
@@ -95,6 +105,15 @@ export function requireTenantAccess() {
           next(new ForbiddenError('El gestor no tiene una entidad asignada'));
           return;
         }
+        if (!(await entidadActiva(auth.entidadId))) {
+          next(
+            new ForbiddenError(
+              'Tu entidad está suspendida: no puedes operar hasta que el administrador la reactive',
+              ENTIDAD_SUSPENDIDA,
+            ),
+          );
+          return;
+        }
         next();
         return;
       }
@@ -106,9 +125,22 @@ export function requireTenantAccess() {
         next(new BadRequestError('Falta la cabecera X-Entidad-Id con la entidad activa'));
         return;
       }
-      const vinculado = await pertenece(auth.usuarioId, cabecera);
-      if (!vinculado) {
+      if (!UUID.test(cabecera)) {
+        next(new BadRequestError('La cabecera X-Entidad-Id no es un identificador válido'));
+        return;
+      }
+      const acceso = await estadoAcceso(auth.usuarioId, cabecera);
+      if (!acceso.miembro) {
         next(new ForbiddenError('No tienes acceso a esta entidad'));
+        return;
+      }
+      if (!acceso.activa) {
+        next(
+          new ForbiddenError(
+            'Este centro está suspendido temporalmente. Elige otro o vuelve más tarde.',
+            ENTIDAD_SUSPENDIDA,
+          ),
+        );
         return;
       }
       auth.entidadId = cabecera;

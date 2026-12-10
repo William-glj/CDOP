@@ -4,7 +4,7 @@ import {
   actualizarEntidadSchema,
   crearEntidadSchema,
 } from '../dto/entidad.dto.js';
-import { autenticar, requireRole } from '../auth/auth.middleware.js';
+import { autenticar, requireRole, requireTenantAccess } from '../auth/auth.middleware.js';
 import { param } from '../http/request.js';
 import * as entidadesService from './entidades.service.js';
 
@@ -45,7 +45,7 @@ entidadesRouter.get('/:id', requireRole('SUPERADMIN', 'GESTOR'), async (req, res
   res.json(entidad);
 });
 
-entidadesRouter.patch('/:id', requireRole('SUPERADMIN', 'GESTOR'), async (req, res) => {
+entidadesRouter.patch('/:id', requireRole('SUPERADMIN', 'GESTOR'), requireTenantAccess(), async (req, res) => {
   const auth = req.auth!;
   const input = actualizarEntidadSchema.parse(req.body);
   const entidad = await entidadesService.actualizarEntidad(param(req, 'id'), input, auth);

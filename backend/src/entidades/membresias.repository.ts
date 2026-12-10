@@ -13,6 +13,41 @@ export async function pertenece(usuarioId: string, entidadId: string): Promise<b
   return rows[0]?.existe ?? false;
 }
 
+export interface EstadoAcceso {
+  /** El usuario está vinculado a la entidad. */
+  miembro: boolean;
+  /** La entidad existe y no está suspendida. */
+  activa: boolean;
+}
+
+/**
+ * Comprueba en una sola consulta si un usuario puede operar en una entidad:
+ * si es miembro y si la entidad sigue activa (no suspendida).
+ */
+export async function estadoAcceso(usuarioId: string, entidadId: string): Promise<EstadoAcceso> {
+  const { rows } = await pool.query<EstadoAcceso>(
+    `SELECT e.activa,
+            EXISTS (
+              SELECT 1 FROM usuarios_entidades ue
+               WHERE ue.usuario_id = $1 AND ue.entidad_id = e.id
+            ) AS miembro
+       FROM entidades e
+      WHERE e.id = $2`,
+    [usuarioId, entidadId],
+  );
+  const fila = rows[0];
+  return { miembro: fila?.miembro ?? false, activa: fila?.activa ?? false };
+}
+
+/** Indica si una entidad existe y está activa (no suspendida). */
+export async function entidadActiva(entidadId: string): Promise<boolean> {
+  const { rows } = await pool.query<{ activa: boolean }>(
+    'SELECT activa FROM entidades WHERE id = $1',
+    [entidadId],
+  );
+  return rows[0]?.activa ?? false;
+}
+
 /** Entidades a las que está vinculado un usuario (membresía). */
 export async function listarEntidadesDeUsuario(usuarioId: string): Promise<EntidadEntity[]> {
   const { rows } = await pool.query<EntidadEntity>(
