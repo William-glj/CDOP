@@ -387,7 +387,13 @@ const TONOS: Record<Tono, string> = {
 };
 
 /** Cifra destacada en una tarjeta de cristal con icono en degradado. */
-export function estadistica(nombreIcono: NombreIcono, valor: number, etiqueta: string, tono: Tono = 'marca'): HTMLElement {
+export function estadistica(
+  nombreIcono: NombreIcono,
+  valor: number | string,
+  etiqueta: string,
+  tono: Tono = 'marca',
+  nota?: string,
+): HTMLElement {
   return h(
     'div',
     { class: 'cristal flex items-center gap-3.5 rounded-[20px] px-4 py-4 sm:px-5', 'data-testid': 'estadistica' },
@@ -397,6 +403,7 @@ export function estadistica(nombreIcono: NombreIcono, valor: number, etiqueta: s
       { class: 'min-w-0' },
       h('p', { class: 'text-[28px] font-extrabold leading-none tracking-tight text-tinta' }, String(valor)),
       h('p', { class: 'mt-1 text-[13px] font-semibold leading-snug text-suave' }, etiqueta),
+      nota ? h('p', { class: 'mt-0.5 text-xs font-medium text-suave' }, nota) : null,
     ),
   );
 }

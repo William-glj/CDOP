@@ -10,9 +10,11 @@ import { vista403 } from '../components/paginas';
 import { vistaCartel } from '../gestor/cartel';
 import { vistaDetalleReclamacion, vistaReclamacionesGestor } from '../gestor/devoluciones';
 import { vistaEntidadGestor } from '../gestor/entidad';
+import { vistaEstadisticasGestor } from '../gestor/estadisticas';
 import { vistaHallazgosGestor } from '../gestor/hallazgos';
 import { vistaZonasGestor } from '../gestor/zonas';
 import { vistaSuperAdminPanel } from '../superadmin/panel';
+import { vistaEstadisticasSuperadmin } from '../superadmin/estadisticas';
 import { vistaSupervision } from '../superadmin/supervision';
 import { rutaInicio } from './router';
 import type { Ruta } from './router';
@@ -37,10 +39,12 @@ export const rutas: Ruta[] = [
   { ruta: '/gestor/zonas', vista: vistaZonasGestor, titulo: 'Zonas', roles: ['GESTOR'] },
   { ruta: '/gestor/entidad', vista: vistaEntidadGestor, titulo: 'Mi entidad', roles: ['GESTOR'] },
   { ruta: '/gestor/cartel', vista: vistaCartel, titulo: 'Cartel con QR', roles: ['GESTOR'] },
+  { ruta: '/gestor/estadisticas', vista: vistaEstadisticasGestor, titulo: 'Estadísticas', roles: ['GESTOR'] },
 
   // SUPERADMIN
   { ruta: '/admin', vista: vistaSuperAdminPanel, titulo: 'Administración', roles: ['SUPERADMIN'] },
   { ruta: '/admin/supervision', vista: vistaSupervision, titulo: 'Supervisión', roles: ['SUPERADMIN'] },
+  { ruta: '/admin/estadisticas', vista: vistaEstadisticasSuperadmin, titulo: 'Estadísticas', roles: ['SUPERADMIN'] },
 
   { ruta: '/403', vista: vista403, titulo: 'Acceso denegado' },
 ];

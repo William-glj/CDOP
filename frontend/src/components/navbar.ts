@@ -21,10 +21,12 @@ const MENU: Record<Rol | 'INVITADO', EnlaceMenu[]> = {
     { texto: 'Hallazgos', corto: 'Hallazgos', href: '/gestor/hallazgos', icono: 'caja' },
     { texto: 'Zonas', corto: 'Zonas', href: '/gestor/zonas', icono: 'ubicacion' },
     { texto: 'Mi entidad', corto: 'Entidad', href: '/gestor/entidad', icono: 'documento' },
+    { texto: 'Estadísticas', corto: 'Datos', href: '/gestor/estadisticas', icono: 'grafico' },
   ],
   SUPERADMIN: [
     { texto: 'Entidades', corto: 'Entidades', href: '/admin', icono: 'caja' },
     { texto: 'Supervisión', corto: 'Supervisión', href: '/admin/supervision', icono: 'buscar' },
+    { texto: 'Estadísticas', corto: 'Datos', href: '/admin/estadisticas', icono: 'grafico' },
   ],
   INVITADO: [
     { texto: 'Entrar', corto: 'Entrar', href: '/login', icono: 'usuario' },

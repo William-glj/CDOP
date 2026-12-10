@@ -32,6 +32,7 @@ const ICONOS = {
   camara: [['path', { d: 'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z' }], ['circle', { cx: '12', cy: '13', r: '3' }]],
   ampliar: [['path', { d: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7' }]],
   chispa: [['path', { d: 'M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z' }]],
+  grafico: [['path', { d: 'M3 3v16a2 2 0 0 0 2 2h16' }], ['path', { d: 'M8 17v-4' }], ['path', { d: 'M13 17V9' }], ['path', { d: 'M18 17V6' }]],
   // Categorías
   portatil: [['rect', { x: '4', y: '4', width: '16', height: '11', rx: '2' }], ['path', { d: 'M2 20h20' }]],
   reloj_mano: [['circle', { cx: '12', cy: '12', r: '6' }], ['path', { d: 'M12 10v2l1 1' }], ['path', { d: 'm16.1 7.7-.7-3.8a2 2 0 0 0-2-1.9h-2.8a2 2 0 0 0-2 1.9l-.7 3.8M7.9 16.3l.7 3.8a2 2 0 0 0 2 1.9h2.8a2 2 0 0 0 2-1.9l.7-3.8' }]],

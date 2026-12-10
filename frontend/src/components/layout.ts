@@ -88,13 +88,15 @@ export function crearLayout(opciones: { alCerrarSesion: () => void }): {
         {
           href,
           'aria-current': activo ? 'page' : null,
+          // Móvil: pestaña apilada (icono sobre etiqueta corta) para que quepan hasta cinco.
           class:
-            'flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition sm:flex-none sm:px-4 ' +
+            'flex min-h-12 min-w-0 flex-auto flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 text-[11px] font-semibold transition ' +
+            'sm:min-h-10 sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-sm ' +
             (activo ? 'bg-white text-tinta shadow-[0_2px_10px_-2px_rgb(60_40_120/0.25)]' : 'text-suave hover:bg-white/60 hover:text-tinta'),
         },
-        icono(nombreIcono, `hidden h-4 w-4 sm:block ${activo ? 'text-marca-500' : ''}`),
+        icono(nombreIcono, `h-[18px] w-[18px] sm:h-4 sm:w-4 ${activo ? 'text-marca-500' : ''}`),
         // Solo una de las dos etiquetas es visible (y por tanto forma el nombre accesible).
-        h('span', { class: 'sm:hidden' }, corto),
+        h('span', { class: 'whitespace-nowrap sm:hidden' }, corto),
         h('span', { class: 'hidden sm:inline' }, texto),
       );
     });

@@ -236,6 +236,67 @@ INSERT INTO reclamaciones (id, entidad_id, perdida_id, hallazgo_id, usuario_id, 
    now() - interval '27 days', NULL, NULL)
 ON CONFLICT (id) DO NOTHING;
 
+-- Devoluciones de las últimas semanas: dan vida al panel de estadísticas
+-- (objetos encontrados y entregados a su dueño unos días después).
+INSERT INTO hallazgos (id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, fecha_encuentro, imagen, estado, creado_en)
+SELECT id::uuid, entidad_id::uuid, zona_id::uuid, gestor_id::uuid,
+       categoria, descripcion_publica, nota_privada, registro::date, imagen, 'ENTREGADO'::estado_hallazgo, registro
+FROM (VALUES
+  ('40000000-0000-4000-8000-000000000025', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Papelería',
+   'Estuche de tela con cremallera olvidado en una mesa de la biblioteca.', 'Dentro hay un compás con la punta envuelta en papel de aluminio.',
+   now() - interval '47 days', '/ejemplos/estuche.jpg'),
+  ('40000000-0000-4000-8000-000000000026', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000002', 'Ropa',
+   'Sudadera gris con capucha encontrada en las gradas del gimnasio.', 'Tiene un parche cosido en el codo izquierdo.',
+   now() - interval '33 days', '/ejemplos/sudadera.jpg'),
+  ('40000000-0000-4000-8000-000000000027', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'Llaves',
+   'Llavero con tres llaves encontrado junto a la barra de la cafetería.', 'Una de las llaves es de buzón y lleva una pegatina amarilla.',
+   now() - interval '19 days', '/ejemplos/llavero.jpg'),
+  ('40000000-0000-4000-8000-000000000028', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000002', 'Accesorios',
+   'Gafas de sol de montura oscura olvidadas en el aula 3B.', 'La patilla derecha tiene una muesca hecha con un compás.',
+   now() - interval '10 days', '/ejemplos/gafas.jpg'),
+  ('40000000-0000-4000-8000-000000000033', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Documentación',
+   'Pasaporte dentro de una funda de plástico transparente, olvidado en la biblioteca.', 'Dentro de la funda hay una tarjeta de transporte con el nombre del titular.',
+   now() - interval '24 days', '/ejemplos/pasaportes.jpg'),
+  ('40000000-0000-4000-8000-000000000029', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000003', 'Accesorios',
+   'Toalla azul olvidada en la grada de la piscina.', 'Lleva bordadas las iniciales L.S. en una esquina.',
+   now() - interval '44 days', '/ejemplos/toalla.jpg'),
+  ('40000000-0000-4000-8000-000000000030', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000003', 'Accesorios',
+   'Botella térmica negra junto a la cinta de correr.', 'Tiene una abolladura en la base y una goma azul en el asa.',
+   now() - interval '30 days', '/ejemplos/botella.jpg'),
+  ('40000000-0000-4000-8000-000000000031', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000003', 'Llaves',
+   'Llave de taquilla con pulsera de goma encontrada en los vestuarios.', 'El número grabado en la pulsera es el 113.',
+   now() - interval '15 days', '/ejemplos/llavero.jpg'),
+  ('40000000-0000-4000-8000-000000000032', '10000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000003', 'Electrónica',
+   'Auriculares inalámbricos en su estuche, olvidados en recepción.', 'El estuche tiene una pegatina con un rayo.',
+   now() - interval '5 days', '/ejemplos/auriculares.jpg')
+) AS objetos(id, entidad_id, zona_id, gestor_id, categoria, descripcion_publica, nota_privada, registro, imagen)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO reclamaciones (id, entidad_id, perdida_id, hallazgo_id, usuario_id, respuesta_verificacion, estado, creado_en, fecha_aprobacion, fecha_entrega)
+SELECT id::uuid, entidad_id::uuid, NULL, hallazgo_id::uuid, usuario_id::uuid, respuesta, 'APROBADA'::estado_reclamacion,
+       now() - make_interval(days => creada), now() - make_interval(days => aprobada), now() - make_interval(days => entregada)
+FROM (VALUES
+  ('50000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000025', '00000000-0000-4000-8000-000000000006',
+   'Guardo el compás envuelto en papel de aluminio para no pincharme.', 46, 46, 45),
+  ('50000000-0000-4000-8000-000000000010', '10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000026', '00000000-0000-4000-8000-000000000007',
+   'Mi abuela le cosió un parche en el codo izquierdo.', 32, 31, 31),
+  ('50000000-0000-4000-8000-000000000011', '10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000027', '00000000-0000-4000-8000-000000000004',
+   'La llave del buzón tiene una pegatina amarilla.', 18, 18, 17),
+  ('50000000-0000-4000-8000-000000000012', '10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000028', '00000000-0000-4000-8000-000000000006',
+   'Les hice una muesca en la patilla derecha con el compás.', 9, 8, 7),
+  ('50000000-0000-4000-8000-000000000017', '10000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000033', '00000000-0000-4000-8000-000000000007',
+   'En la funda guardo también mi tarjeta de transporte.', 23, 23, 22),
+  ('50000000-0000-4000-8000-000000000013', '10000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000029', '00000000-0000-4000-8000-000000000008',
+   'Tiene mis iniciales L.S. bordadas en una esquina.', 43, 43, 42),
+  ('50000000-0000-4000-8000-000000000014', '10000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000030', '00000000-0000-4000-8000-000000000009',
+   'Está abollada por debajo y le puse una goma azul en el asa.', 29, 28, 27),
+  ('50000000-0000-4000-8000-000000000015', '10000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000031', '00000000-0000-4000-8000-000000000005',
+   'Es la de la taquilla 113.', 14, 14, 13),
+  ('50000000-0000-4000-8000-000000000016', '10000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000032', '00000000-0000-4000-8000-000000000006',
+   'En el estuche llevo una pegatina con un rayo.', 4, 3, 2)
+) AS datos(id, entidad_id, hallazgo_id, usuario_id, respuesta, creada, aprobada, entregada)
+ON CONFLICT (id) DO NOTHING;
+
 -- Las bases que ya tenían el seed antiguo mostraban la botella con la foto del balón.
 UPDATE hallazgos SET imagen = '/ejemplos/botella.jpg'
  WHERE id = '40000000-0000-4000-8000-000000000003' AND imagen = '/ejemplos/balon.jpg';
